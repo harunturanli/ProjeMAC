@@ -36,25 +36,33 @@ enum Feedback {
         return URL(string: "mailto:\(Self.address)?subject=\(encode(subject))&body=\(encode(body))")
     }
 
-    func compose() {
+    func compose() { Self.open(url) }
+
+    /// An empty message, for everything else.
+    static func writeToDeveloper() { open(URL(string: "mailto:\(address)")) }
+
+    private static func open(_ url: URL?) {
         guard let url, NSWorkspace.shared.urlForApplication(toOpen: url) != nil, NSWorkspace.shared.open(url) else {
             return offerAddress()
         }
     }
 
-    private func offerAddress() {
+    private static func offerAddress() {
         let alert = NSAlert()
         alert.messageText = L("E-posta uygulaması açılamadı")
-        alert.informativeText = L("Bize şu adresten yazabilirsiniz: \(Self.address)")
+        alert.informativeText = L("Bize şu adresten yazabilirsiniz: \(address)")
         alert.addButton(withTitle: L("Adresi Kopyala"))
         alert.addButton(withTitle: L("Vazgeç")).keyEquivalent = "\u{1b}"
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(Self.address, forType: .string)
+        NSPasteboard.general.setString(address, forType: .string)
     }
 
-    private static var appVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? L("bilinmiyor")
+    static var appVersion: String { info("CFBundleShortVersionString") }
+    static var buildNumber: String { info("CFBundleVersion") }
+
+    private static func info(_ key: String) -> String {
+        Bundle.main.infoDictionary?[key] as? String ?? L("bilinmiyor")
     }
 
     private static var systemVersion: String {

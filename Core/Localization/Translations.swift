@@ -3811,6 +3811,36 @@ en: Third-party notices
 de: Hinweise zu Drittanbietern
 fr: Mentions des tiers
 
+tr: Sürüm {} (derleme {})
+en: Version {0} (build {1})
+de: Version {0} (Build {1})
+fr: Version {0} (build {1})
+
+tr: Proje planlarını Mac'inizde hazırlamak ve izlemek için yerel proje yönetimi uygulaması.
+en: A native project management app for preparing and tracking project plans on your Mac.
+de: Eine native Projektmanagement-App zum Erstellen und Verfolgen von Projektplänen auf Ihrem Mac.
+fr: Une app native de gestion de projet pour préparer et suivre vos plans sur votre Mac.
+
+tr: Geliştirici
+en: Developer
+de: Entwickler
+fr: Développeur
+
+tr: Marka
+en: Brand
+de: Marke
+fr: Marque
+
+tr: İletişim
+en: Contact
+de: Kontakt
+fr: Contact
+
+tr: Diğer Projelerim
+en: My Other Projects
+de: Meine anderen Projekte
+fr: Mes autres projets
+
 # Errors in plain words
 
 tr: Beklenmeyen bir sorun oluştu. Yeniden deneyin.

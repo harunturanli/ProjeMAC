@@ -46,6 +46,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         AppLifecycle.shared.start(icon: NSApp.applicationIconImage)
         NSApp.activate(ignoringOtherApps: true)
         AppUpdater.shared.checkAtLaunch()
+        Task.detached(priority: .utility) { TemporaryFolder.removeAbandoned(in: FileManager.default.temporaryDirectory) }
     }
 
     /// The app goes on in the menu bar.
@@ -67,5 +68,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         AppUpdater.shared.installStagedUpdate()
+        TemporaryFolder.removeAll()
     }
 }

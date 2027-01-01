@@ -278,13 +278,10 @@ public enum BackupArchive {
     /// Opens a copy, which also shows that this version can bring it up to date. The file itself stays as it is.
     static func inspect(_ data: Data, name: String) throws -> (name: String, taskCount: Int) {
         guard data.starts(with: Data("SQLite format 3\0".utf8)) else { throw BackupError.unusableProject(name) }
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("ProjeMAC-check-\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let file = folder.appendingPathComponent("project.mproj")
-        try data.write(to: file)
+        let folder = try TemporaryFolder()
+        let file = try folder.makeFile("project.mproj", contents: data)
         do {
-            let database = try DatabaseManager(fileURL: file)
+            let database = try DatabaseManager(fileURL: file, in: folder)
             let result = try database.read { db -> (String, Int)? in
                 guard try String.fetchOne(db, sql: "PRAGMA quick_check(1)") == "ok", let project = try Project.fetchOne(db) else { return nil }
                 return (project.name, try TaskItem.fetchCount(db))

@@ -4,8 +4,12 @@ import GRDB
 public final class DatabaseManager: Sendable {
     public let dbWriter: any DatabaseWriter
     public let fileURL: URL?
+    /// Kept until nobody uses the database any more
+    private let folder: TemporaryFolder?
 
-    public init(fileURL: URL) throws {
+    /// `folder` is the one the file lies in, when it goes away with the database.
+    public init(fileURL: URL, in folder: TemporaryFolder? = nil) throws {
+        self.folder = folder
         var config = Configuration()
         config.foreignKeysEnabled = true
         config.prepareDatabase { db in
@@ -34,6 +38,7 @@ public final class DatabaseManager: Sendable {
         let queue = try DatabaseQueue(configuration: config)
         self.dbWriter = queue
         self.fileURL = nil
+        folder = nil
         try Self.migrator.migrate(queue)
     }
 

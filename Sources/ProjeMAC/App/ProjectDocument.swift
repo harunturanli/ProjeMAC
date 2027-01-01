@@ -21,12 +21,11 @@ public final class ProjectDocument: FileDocument, @unchecked Sendable {
     }
 
     init(creating makeProject: (DatabaseManager) throws -> Project) {
-        let tmpDir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("ProjeMAC-\(UUID().uuidString)", isDirectory: true)
-        let dbURL = tmpDir.appendingPathComponent("project.mproj")
-        self.tempDatabaseURL = dbURL
         do {
-            self.database = try DatabaseManager(fileURL: dbURL)
+            let folder = try TemporaryFolder()
+            let dbURL = try folder.makeFile("project.mproj")
+            self.tempDatabaseURL = dbURL
+            self.database = try DatabaseManager(fileURL: dbURL, in: folder)
             let project = try makeProject(database)
             self.projectId = project.id
         } catch {
@@ -62,12 +61,9 @@ public final class ProjectDocument: FileDocument, @unchecked Sendable {
     private static func open(_ contents: Data?) throws -> (URL, DatabaseManager, String) {
         guard let data = contents else { throw CocoaError(.fileReadCorruptFile) }
         try ImportFile.check(data, limit: ImportLimits.maxProjectFile)
-        let tmpDir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("ProjeMAC-\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.createDirectory(at: tmpDir, withIntermediateDirectories: true)
-        let dbURL = tmpDir.appendingPathComponent("project.mproj")
-        try data.write(to: dbURL, options: .atomic)
-        let database = try DatabaseManager(fileURL: dbURL)
+        let folder = try TemporaryFolder()
+        let dbURL = try folder.makeFile("project.mproj", contents: data)
+        let database = try DatabaseManager(fileURL: dbURL, in: folder)
         let existing = try TaskRepository(db: database).fetchProject()
         return (dbURL, database, try existing?.id ?? ProjectTemplateFactory.createEmptyProject(in: database).id)
     }
@@ -78,8 +74,9 @@ public final class ProjectDocument: FileDocument, @unchecked Sendable {
 
     /// The project as it is now, as a complete file.
     func snapshot() throws -> Data {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("ProjeMAC-export-\(UUID().uuidString).mproj")
-        defer { try? FileManager.default.removeItem(at: url) }
+        let folder = try TemporaryFolder()
+        defer { withExtendedLifetime(folder) {} }
+        let url = try folder.makeFile("export.mproj")
         try database.exportSnapshot(to: url)
         return try Data(contentsOf: url)
     }

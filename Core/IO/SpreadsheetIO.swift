@@ -159,7 +159,7 @@ public enum SpreadsheetIO {
 
         for (idx, row) in dataRows.enumerated() {
             guard mapping.nameColumn < row.count else { continue }
-            let name = row[mapping.nameColumn]
+            let name = plainText(row[mapping.nameColumn])
             guard !name.isEmpty else { continue }
 
             func cell(_ column: Int?) -> String { column.flatMap { $0 < row.count ? row[$0] : nil } ?? "" }
@@ -170,7 +170,7 @@ public enum SpreadsheetIO {
             if parsedDuration == nil && !durText.isEmpty { problem(L("süre anlaşılamadı, 1 gün yazıldı: \(durText)")) }
             let durMin = parsedDuration ?? Project.minutesPerDay(hours: hoursPerDay)
 
-            let wbs = mapping.wbsColumn.flatMap { $0 < row.count ? row[$0] : nil } ?? "\(idx + 1)"
+            let wbs = mapping.wbsColumn.flatMap { $0 < row.count ? plainText(row[$0]) : nil } ?? "\(idx + 1)"
             let level = min(max(0, wbs.split(separator: ".").count - 1), ImportLimits.maxOutlineLevel)
 
             let pctText = cell(mapping.percentColumn)
@@ -261,6 +261,15 @@ public enum SpreadsheetIO {
         return (tasks, deps, problems)
     }
 
+    /// Excel and others calculate text that begins like this, whoever wrote it.
+    private static func beginsLikeFormula(_ text: String) -> Bool {
+        text.unicodeScalars.first { $0 != "'" }.map { "=+-@\t\r\n".unicodeScalars.contains($0) } ?? false
+    }
+
+    /// With an apostrophe in front it stays text; `plainText` takes that away again.
+    static func guardedText(_ text: String) -> String { beginsLikeFormula(text) ? "'" + text : text }
+    static func plainText(_ text: String) -> String { text.hasPrefix("'") && beginsLikeFormula(text) ? String(text.dropFirst()) : text }
+
     private static func exportDateFormatter(_ format: String) -> DateFormatter {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
@@ -284,7 +293,7 @@ public enum SpreadsheetIO {
 
         let delimiter = formats.decimalSeparator == "," ? ";" : ","
         func csvCell(_ raw: String) -> String {
-            if raw.contains(delimiter) || raw.contains("\"") || raw.contains("\n") {
+            if raw.contains(delimiter) || raw.contains("\"") || raw.unicodeScalars.contains(where: { $0 == "\n" || $0 == "\r" }) {
                 return "\"\(raw.replacingOccurrences(of: "\"", with: "\"\""))\""
             }
             return raw
@@ -317,8 +326,8 @@ public enum SpreadsheetIO {
             ] : []
             lines.append(([
                 "\(idx + 1)",
-                csvCell(t.wbsCode),
-                csvCell(t.name),
+                csvCell(guardedText(t.wbsCode)),
+                csvCell(guardedText(t.name)),
                 t.taskType.rawValue,
                 dur,
                 start,

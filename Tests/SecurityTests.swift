@@ -112,4 +112,67 @@ struct SecurityTests {
             try HolidayCatalog(data: Data(#"{"version":1,"generated":"2099-01-01","firstYear":2025,"lastYear":900000000000,"names":[["A","","","",""]],"countries":{"TR":{"h":[[20260101,0,1]]}}}"#.utf8))
         }
     }
+
+    // MARK: SEC-05
+
+    @Test("Geçici proje kopyası belgeyle birlikte silinir ve yalnızca kullanıcıya açıktır")
+    func temporaryCopy() throws {
+        func permissions(_ url: URL) throws -> Int? {
+            try FileManager.default.attributesOfItem(atPath: url.path)[.posixPermissions] as? Int
+        }
+        var file: URL?
+        do {
+            let document = ProjectDocument()
+            let url = document.tempDatabaseURL
+            file = url
+            #expect(try permissions(url) == 0o600)
+            #expect(try permissions(url.deletingLastPathComponent()) == 0o700)
+            #expect(try permissions(URL(fileURLWithPath: url.path + "-wal")) == 0o600)
+            withExtendedLifetime(document) {}
+        }
+        let url = try #require(file)
+        #expect(!FileManager.default.fileExists(atPath: url.deletingLastPathComponent().path))
+    }
+
+    /// Yalnızca kendi açtığı klasörde çalışır; kullanıcının geçici klasörüne dokunmaz.
+    @Test("Çökmeden kalan kopyalar silinir; kullanılan, kilitsiz ve başka klasörler kalır")
+    func abandonedCopies() throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent("ProjeMAC-Test-\(UUID().uuidString)")
+        defer { try? fm.removeItem(at: root) }
+        func make(_ name: String, file: String) throws -> URL {
+            let url = root.appendingPathComponent(name)
+            try fm.createDirectory(at: url, withIntermediateDirectories: true)
+            try Data("x".utf8).write(to: url.appendingPathComponent(file))
+            return url
+        }
+        let crashed = try make("ProjeMAC-\(UUID().uuidString)", file: ".in-use")
+        let used = try TemporaryFolder(in: root)
+        let others = [
+            used.url, try make("ProjeMAC-\(UUID().uuidString)", file: "project.mproj"),
+            try make("ProjeMAC-Raporlar", file: ".in-use"), try make("Baska-\(UUID().uuidString)", file: ".in-use")
+        ]
+        TemporaryFolder.removeAbandoned(in: root)
+        #expect(!fm.fileExists(atPath: crashed.path))
+        #expect(others.allSatisfy { fm.fileExists(atPath: $0.path) })
+        withExtendedLifetime(used) {}
+    }
+
+    // MARK: SEC-07
+
+    @Test("CSV'de formül gibi başlayan adlar metin kalır ve aynen geri okunur", arguments: [false, true])
+    func formulas(isForCustomer: Bool) throws {
+        let names = ["=1+1", "+A", "-alt iş", "@SUM(A1)", "'=zaten", "'tırnak", "Olağan = ad"]
+        let project = Project(name: "P", startDate: Fixture.monday, defaultCalendarId: "c")
+        let tasks = names.enumerated().map {
+            TaskItem(projectId: project.id, wbsCode: "\($0 + 1)", sortOrder: $0, name: $1, startDate: Fixture.monday, endDate: Fixture.monday)
+        }
+        let data = SpreadsheetIO.exportCSV(project: project, tasks: tasks, dependencies: [], includesCosts: !isForCustomer)
+        let text = try #require(SpreadsheetIO.decode(data))
+        let mapping = try #require(SpreadsheetIO.detectMapping(inCSV: text))
+        let cells = SpreadsheetIO.parseCSV(text).dropFirst().map { $0[mapping.nameColumn] }
+        #expect(cells.count == names.count && cells.allSatisfy { !"=+-@".contains($0.first ?? "=") })
+        let imported = SpreadsheetIO.importTasks(fromCSV: text, projectId: "p", projectStart: Fixture.monday, mapping: mapping)
+        #expect(imported.tasks.map(\.name) == names)
+    }
 }

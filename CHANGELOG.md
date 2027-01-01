@@ -27,6 +27,7 @@
 - CSV'de formül gibi başlayan görev adları Excel'de metin olarak kalıyor.
 - Tam yedekte şifreleme seçili geliyor; şifreli bir yedek geri yüklenirken alınan güvenlik yedeği de şifreleniyor.
 - Güncelleyici, yayıncının imzasını denetleyebiliyor.
+- Şerit ve komut paleti yenilendi: simgeler işlevine göre renkli, seçili sekme ve görünüm belirgin, açık ekranın sekmesi her zaman işaretli. Seçim macOS'in vurgu rengine uyuyor. Her proje son bakılan sekme ve görünümle açılıyor.
 
 ## 1.2.2
 

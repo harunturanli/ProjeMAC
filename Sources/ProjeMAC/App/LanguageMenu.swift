@@ -59,13 +59,14 @@ struct LanguageMenu: View {
                 Image(systemName: "globe")
                 Text(language.rawValue.uppercased()).font(.system(size: 10, weight: .medium))
             }
+            .padding(.horizontal, 5)
+            .frame(height: 26)
         }
         .menuStyle(.button)
-        .buttonStyle(.plain)
+        .buttonStyle(NavButtonStyle())
         .fixedSize()
         .tip(L("Dil: \(language.name)"), L("Ekranların ve çıktıların dilini değiştirir"))
         .accessibilityLabel(L("Dil: \(language.name)"))
-        .padding(.horizontal, 4)
     }
 
     private func choose(_ new: AppLanguage) {

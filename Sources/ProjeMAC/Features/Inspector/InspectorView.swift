@@ -12,9 +12,9 @@ struct InspectorView: View {
                     .lineLimit(1)
                 Spacer()
                 Button { vm.inspectorOpen = false } label: {
-                    Image(systemName: "xmark").font(.system(size: 11))
+                    Image(systemName: "xmark").font(.system(size: 11)).frame(width: 24, height: 24)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(NavButtonStyle())
                 .accessibilityLabel(L("Paneli Kapat"))
                 .tip(L("Paneli Kapat") + " (⌘I)")
             }

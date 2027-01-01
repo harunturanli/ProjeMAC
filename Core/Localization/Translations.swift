@@ -4404,5 +4404,12 @@ tr: Güvenlik yedeği, bu yedeğin parolasıyla şifrelenir.
 en: The safety copy is encrypted with the password of this backup.
 de: Die Sicherheitskopie wird mit dem Passwort dieses Backups verschlüsselt.
 fr: La copie de sécurité est chiffrée avec le mot de passe de cette sauvegarde.
+
+# Navigation
+
+tr: Açık ekran: {}
+en: Open screen: {0}
+de: Geöffnete Ansicht: {0}
+fr: Écran ouvert : {0}
 """#
 }

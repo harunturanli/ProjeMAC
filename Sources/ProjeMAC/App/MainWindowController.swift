@@ -195,7 +195,11 @@ struct MainWorkspaceShellView: View {
         // Builds everything anew in the other language, the AppKit table included
         .id(language)
         .background(DocumentEditedMarker(vm: vm))
-        .onAppear { vm.adoptCompanyLogo() }
+        .onAppear {
+            vm.adoptCompanyLogo()
+            NavigationMemory.restore(vm)
+        }
+        .onChange(of: [vm.selectedRibbonTab.rawValue, vm.activeView.rawValue]) { NavigationMemory.save(vm) }
         .environment(\.pendingText, vm.pendingText)
         .sheet(isPresented: $vm.projectSettingsOpen) { ProjectSettingsView(vm: vm).environment(\.locale, vm.formats.locale) }
         .sheet(isPresented: $vm.customerInfoOpen) { CustomerInfoView(vm: vm).environment(\.locale, vm.formats.locale) }

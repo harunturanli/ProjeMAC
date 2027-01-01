@@ -16,13 +16,7 @@ enum DashboardColor {
     static let critical = dynamic(0xDC3C3D, 0xDC3C3D)
     static let neutral = dynamic(0xA9AFB8, 0x6E747D)
 
-    private static func dynamic(_ light: UInt32, _ dark: UInt32) -> Color {
-        func color(_ hex: UInt32) -> NSColor {
-            NSColor(srgbRed: CGFloat(hex >> 16 & 0xFF) / 255, green: CGFloat(hex >> 8 & 0xFF) / 255, blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
-        }
-        let pair = (light: color(light), dark: color(dark))
-        return Color(nsColor: NSColor(name: nil) { $0.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? pair.dark : pair.light })
-    }
+    private static func dynamic(_ light: UInt32, _ dark: UInt32) -> Color { Color(light: light, dark: dark) }
 }
 
 extension DashboardSummary.Status {

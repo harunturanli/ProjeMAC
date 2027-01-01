@@ -32,24 +32,27 @@ enum TaskContextMenu {
         let hasWork = selected.contains { $0.taskType != .summary }
         let menu = NSMenu()
         menu.autoenablesItems = false
-        func add(_ title: String, enabled: Bool = true, _ handler: @escaping () -> Void) {
-            menu.addItem(ActionMenuItem(title, enabled: enabled, handler: handler))
+        // Template images: macOS colors them itself for light, dark, highlighted and dimmed items
+        func add(_ title: String, _ icon: String, enabled: Bool = true, _ handler: @escaping () -> Void) {
+            let item = ActionMenuItem(title, enabled: enabled, handler: handler)
+            item.image = NSImage(systemSymbolName: icon, accessibilityDescription: nil)
+            menu.addItem(item)
         }
 
-        add(L("Kes")) { vm.cutSelectedTasks() }
-        add(L("Kopyala")) { vm.copySelectedTasks() }
-        add(L("Yapıştır"), enabled: vm.canPasteTasks) { vm.pasteTasks() }
+        add(L("Kes"), "scissors") { vm.cutSelectedTasks() }
+        add(L("Kopyala"), "doc.on.doc") { vm.copySelectedTasks() }
+        add(L("Yapıştır"), "doc.on.clipboard", enabled: vm.canPasteTasks) { vm.pasteTasks() }
         menu.addItem(.separator())
-        if !several { add(isSummary ? L("Altına Görev Ekle") : L("Görev Ekle")) { vm.addTask() } }
-        add(L("Çoğalt")) { vm.duplicateSelectedTask() }
+        if !several { add(isSummary ? L("Altına Görev Ekle") : L("Görev Ekle"), "plus") { vm.addTask() } }
+        add(L("Çoğalt"), "plus.square.on.square") { vm.duplicateSelectedTask() }
         menu.addItem(.separator())
-        add(L("Yukarı Taşı"), enabled: vm.canMoveSelectedTask(up: true)) { vm.moveSelectedTask(up: true) }
-        add(L("Aşağı Taşı"), enabled: vm.canMoveSelectedTask(up: false)) { vm.moveSelectedTask(up: false) }
-        add(L("Girintile")) { vm.indentSelectedTask() }
-        add(L("Çıkıntıla"), enabled: selected.contains { $0.outlineLevel > 0 }) { vm.outdentSelectedTask() }
+        add(L("Yukarı Taşı"), "arrow.up", enabled: vm.canMoveSelectedTask(up: true)) { vm.moveSelectedTask(up: true) }
+        add(L("Aşağı Taşı"), "arrow.down", enabled: vm.canMoveSelectedTask(up: false)) { vm.moveSelectedTask(up: false) }
+        add(L("Girintile"), "increase.indent") { vm.indentSelectedTask() }
+        add(L("Çıkıntıla"), "decrease.indent", enabled: selected.contains { $0.outlineLevel > 0 }) { vm.outdentSelectedTask() }
         menu.addItem(.separator())
-        add(several ? L("Seçilenleri Sırayla Bağla") : L("Üstteki Görevle Bağla"), enabled: several ? hasWork : !isSummary) { vm.linkWithPreviousTask() }
-        add(L("Bağı Kaldır"), enabled: vm.dependencies.contains { vm.selectedTaskIds.contains($0.successorId) }) { vm.unlinkSelectedTask() }
+        add(several ? L("Seçilenleri Sırayla Bağla") : L("Üstteki Görevle Bağla"), "link", enabled: several ? hasWork : !isSummary) { vm.linkWithPreviousTask() }
+        add(L("Bağı Kaldır"), "personalhotspot.slash", enabled: vm.dependencies.contains { vm.selectedTaskIds.contains($0.successorId) }) { vm.unlinkSelectedTask() }
 
         let progress = NSMenuItem(title: L("İlerleme"), action: nil, keyEquivalent: "")
         progress.isEnabled = hasWork
@@ -64,13 +67,13 @@ enum TaskContextMenu {
         menu.addItem(progress)
         menu.addItem(.separator())
         if isSummary && !several {
-            add(task.isCollapsed ? L("Genişlet") : L("Daralt")) { vm.setCollapsed(!task.isCollapsed, id: task.id) }
+            add(task.isCollapsed ? L("Genişlet") : L("Daralt"), task.isCollapsed ? "chevron.down" : "chevron.right") { vm.setCollapsed(!task.isCollapsed, id: task.id) }
         }
-        add(L("Tümünü Daralt")) { vm.setAllCollapsed(true) }
-        add(L("Tümünü Genişlet")) { vm.setAllCollapsed(false) }
+        add(L("Tümünü Daralt"), "rectangle.compress.vertical") { vm.setAllCollapsed(true) }
+        add(L("Tümünü Genişlet"), "rectangle.expand.vertical") { vm.setAllCollapsed(false) }
         menu.addItem(.separator())
-        add(L("Görev Bilgisi")) { vm.inspectorOpen = true }
-        add(several ? L("\(count) Görevi Sil") : (isSummary ? L("Alt Görevlerle Birlikte Sil") : L("Sil"))) { vm.deleteSelectedTask() }
+        add(L("Görev Bilgisi"), "info.circle") { vm.inspectorOpen = true }
+        add(several ? L("\(count) Görevi Sil") : (isSummary ? L("Alt Görevlerle Birlikte Sil") : L("Sil")), "trash") { vm.deleteSelectedTask() }
         return menu
     }
 }

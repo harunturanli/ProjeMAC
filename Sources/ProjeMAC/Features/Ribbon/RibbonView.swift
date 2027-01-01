@@ -7,6 +7,10 @@ struct RibbonView: View {
 
     /// In a narrow window the tools give way to the tabs in the middle.
     @State private var isNarrow = false
+    /// Draws the selection again after the accent color was changed in System Settings
+    @State private var accentChanges = 0
+    @Namespace private var tabs
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
 
     private var logoImage: NSImage? {
         if let url = Bundle.main.url(forResource: "logo", withExtension: "png")
@@ -21,7 +25,7 @@ struct RibbonView: View {
             // Top strip: project on the left, tabs centred, tools on the right
             ZStack {
                 tabPicker
-                HStack(spacing: 4) {
+                HStack(spacing: 2) {
                     Button { vm.projectSettingsOpen = true } label: {
                         HStack(spacing: 8) {
                             if let img = logoImage {
@@ -39,8 +43,11 @@ struct RibbonView: View {
                                 .frame(maxWidth: isNarrow ? 185 : 220)
                                 .fixedSize()
                         }
+                        .padding(.horizontal, 5)
+                        .frame(height: 34)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(NavButtonStyle())
+                    .padding(.leading, -5)
                     .tip(L("Proje Ayarları: \(vm.project.name)"), L("Proje adı, başlangıç tarihi ve para birimi"))
 
                     Spacer()
@@ -62,13 +69,12 @@ struct RibbonView: View {
                             }
                         }
                         .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 6)
-                        .background(Color.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
-                        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.secondary.opacity(0.28)))
+                        .background(Color.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: NavTheme.radius))
+                        .overlay(RoundedRectangle(cornerRadius: NavTheme.radius).strokeBorder(Color.secondary.opacity(0.28)))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(NavButtonStyle())
                     .tip(L("Komut Paleti") + " (⌘K)", L("Komutları, görünümleri ve görevleri adıyla bulur"))
                     .accessibilityLabel(L("Komut Paleti"))
 
@@ -81,55 +87,48 @@ struct RibbonView: View {
                         }
                         .pickerStyle(.inline)
                     } label: {
-                        Image(systemName: appearance.icon)
+                        toolIcon(appearance.icon)
                     }
                     .menuStyle(.button)
-                    .buttonStyle(.plain)
+                    .buttonStyle(NavButtonStyle())
                     .fixedSize()
                     .tip(L("Görünüm Modu: \(appearance.title)"), L("Açık, karanlık ya da Mac'in ayarıyla aynı"))
                     .accessibilityLabel(L("Görünüm Modu"))
-                    .padding(.horizontal, 4)
                     .onChange(of: appearance) { _, mode in mode.apply() }
 
                     LanguageMenu(vm: vm)
 
                     // Undo / Redo
-                    Button { vm.performUndo() } label: { Image(systemName: "arrow.uturn.backward") }
-                        .buttonStyle(.plain)
+                    Button { vm.performUndo() } label: { toolIcon("arrow.uturn.backward") }
+                        .buttonStyle(NavButtonStyle())
                         .disabled(!vm.undoManager.canUndo)
                         .accessibilityLabel(L("Geri Al"))
                         .tip(L("Geri Al (⌘Z)"), L("Son değişikliği geri alır"))
-                        .padding(.horizontal, 3)
 
-                    Button { vm.performRedo() } label: { Image(systemName: "arrow.uturn.forward") }
-                        .buttonStyle(.plain)
+                    Button { vm.performRedo() } label: { toolIcon("arrow.uturn.forward") }
+                        .buttonStyle(NavButtonStyle())
                         .disabled(!vm.undoManager.canRedo)
                         .accessibilityLabel(L("Yinele"))
                         .tip(L("Yinele (⌘⇧Z)"), L("Geri alınan değişikliği yeniden uygular"))
-                        .padding(.horizontal, 3)
 
                     Button {
                         vm.inspectorOpen.toggle()
                     } label: {
-                        Image(systemName: "sidebar.right")
-                            .foregroundStyle(vm.inspectorOpen ? Color.accentColor : .secondary)
+                        toolIcon("sidebar.right")
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(NavButtonStyle(isSelected: vm.inspectorOpen && !vm.showsDashboard))
                     .disabled(vm.showsDashboard)
                     .accessibilityLabel(L("Detay Paneli (⌘I)"))
                     .tip(L("Detay Paneli (⌘I)"), L("Seçili görevin ayrıntılarını gösterir ya da gizler"))
-                    .padding(.horizontal, 4)
 
                     Button {
-                        withAnimation(.easeInOut(duration: 0.14)) {
+                        withAnimation(reducesMotion ? nil : NavTheme.animation) {
                             vm.isRibbonCollapsed.toggle()
                         }
                     } label: {
-                        Image(systemName: vm.isRibbonCollapsed ? "chevron.down" : "chevron.up")
-                            .font(.system(size: 11))
-                            .foregroundStyle(.secondary)
+                        toolIcon(vm.isRibbonCollapsed ? "chevron.down" : "chevron.up", size: 11)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(NavButtonStyle())
                     .accessibilityLabel(vm.isRibbonCollapsed ? L("Şeridi Genişlet") : L("Şeridi Daralt"))
                     .tip(
                         vm.isRibbonCollapsed ? L("Şeridi Genişlet") : L("Şeridi Daralt"),
@@ -161,33 +160,39 @@ struct RibbonView: View {
             }
         }
         .background(.ultraThinMaterial)
+        .onReceive(NotificationCenter.default.publisher(for: NSColor.systemColorsDidChangeNotification)) { _ in accentChanges += 1 }
+    }
+
+    /// An icon of the top strip with a full-size click area.
+    private func toolIcon(_ name: String, size: CGFloat = 13) -> some View {
+        Image(systemName: name).font(.system(size: size)).frame(width: 26, height: 26)
     }
 
     private var tabPicker: some View {
         HStack(spacing: 2) {
             ForEach(RibbonTab.allCases) { tab in
-                let isActive = vm.selectedRibbonTab == tab && (!vm.isRibbonCollapsed || tab == .dashboard)
+                // Selected in a collapsed ribbon too: the tab and the open screen always show where the user is
+                let isSelected = vm.selectedRibbonTab == tab, isOwner = vm.screenTab == tab
                 Button {
-                    withAnimation(.easeInOut(duration: 0.14)) {
+                    withAnimation(reducesMotion ? nil : NavTheme.animation) {
                         vm.selectedRibbonTab = tab
                         vm.isRibbonCollapsed = false
                     }
                 } label: {
                     Text(tab.title)
-                        .font(.system(size: 12.5, weight: isActive ? .semibold : .regular))
+                        .font(.system(size: 12.5, weight: isSelected ? .semibold : .regular))
                         .padding(.horizontal, 14)
                         .padding(.vertical, 5)
-                        .background(isActive ? Color.accentColor.opacity(0.2) : Color.clear, in: Capsule())
-                        .foregroundStyle(isActive ? Color.accentColor : Color.primary)
-                        .contentShape(Capsule())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(NavTabStyle(isSelected: isSelected, isOwner: isOwner, namespace: tabs))
+                .accessibilityValue(isOwner ? L("Açık ekran: \(vm.screenTitle)") : "")
                 .tip(tab.title, tipDetail(of: tab))
             }
         }
         .padding(3)
         .background(Color.secondary.opacity(0.08), in: Capsule())
         .overlay(Capsule().stroke(Color.secondary.opacity(0.22)))
+        .id(accentChanges)
     }
 
     private func tipDetail(of tab: RibbonTab) -> String {
@@ -206,28 +211,28 @@ struct RibbonView: View {
     @ViewBuilder
     private var taskRibbonContent: some View {
         ribbonGroup(L("Ekle")) {
-            iconBtn("plus", L("Görev Ekle"), L("Seçili görevin altına yeni bir görev ekler")) { vm.addTask(type: .task) }
-            iconBtn("diamond", L("Kilometre Taşı Ekle"), L("Süresi olmayan önemli bir tarihi işaretler")) { vm.addTask(type: .milestone) }
-            iconBtn("folder.badge.plus", L("Özet Görev Ekle"), L("Altındaki görevleri tek başlıkta toplar")) { vm.addTask(type: .summary) }
-            iconBtn("trash", L("Görevi Sil"), L("Seçili görevleri alt görevleriyle birlikte siler")) { vm.deleteSelectedTask() }
+            iconBtn("plus", .positive, L("Görev Ekle"), L("Seçili görevin altına yeni bir görev ekler")) { vm.addTask(type: .task) }
+            iconBtn("diamond", .positive, L("Kilometre Taşı Ekle"), L("Süresi olmayan önemli bir tarihi işaretler")) { vm.addTask(type: .milestone) }
+            iconBtn("folder.badge.plus", .positive, L("Özet Görev Ekle"), L("Altındaki görevleri tek başlıkta toplar")) { vm.addTask(type: .summary) }
+            iconBtn("trash", .destructive, L("Görevi Sil"), L("Seçili görevleri alt görevleriyle birlikte siler")) { vm.deleteSelectedTask() }
         }
         ribbonGroup(L("Pano")) {
-            iconBtn("scissors", L("Kes (⌘X)"), L("Seçili görevleri alt görevleriyle birlikte panoya taşır")) { vm.cutSelectedTasks() }
-            iconBtn("doc.on.doc", L("Kopyala (⌘C)"), L("Seçili görevleri alt görevleriyle birlikte panoya kopyalar")) { vm.copySelectedTasks() }
-            iconBtn("doc.on.clipboard", L("Yapıştır (⌘V)"), L("Panodaki görevleri seçili görevin altına ekler")) { vm.pasteTasks() }
+            iconBtn("scissors", .neutral, L("Kes (⌘X)"), L("Seçili görevleri alt görevleriyle birlikte panoya taşır")) { vm.cutSelectedTasks() }
+            iconBtn("doc.on.doc", .neutral, L("Kopyala (⌘C)"), L("Seçili görevleri alt görevleriyle birlikte panoya kopyalar")) { vm.copySelectedTasks() }
+            iconBtn("doc.on.clipboard", .neutral, L("Yapıştır (⌘V)"), L("Panodaki görevleri seçili görevin altına ekler")) { vm.pasteTasks() }
         }
         ribbonGroup(L("Sıralama")) {
-            iconBtn("arrow.up", L("Yukarı Taşı (⌃⌘↑)"), L("Seçili görevi aynı düzeydeki öncekinin üstüne alır")) { vm.moveSelectedTask(up: true) }
-            iconBtn("arrow.down", L("Aşağı Taşı (⌃⌘↓)"), L("Seçili görevi aynı düzeydeki sonrakinin altına alır")) { vm.moveSelectedTask(up: false) }
-            iconBtn("plus.square.on.square", L("Çoğalt (⌘D)"), L("Seçili görevlerin alt görevleriyle birlikte kopyasını ekler")) { vm.duplicateSelectedTask() }
-            iconBtn("rectangle.compress.vertical", L("Tümünü Daralt"), L("Bütün özet görevlerin altını gizler")) { vm.setAllCollapsed(true) }
-            iconBtn("rectangle.expand.vertical", L("Tümünü Genişlet"), L("Bütün alt görevleri gösterir")) { vm.setAllCollapsed(false) }
+            iconBtn("arrow.up", .neutral, L("Yukarı Taşı (⌃⌘↑)"), L("Seçili görevi aynı düzeydeki öncekinin üstüne alır")) { vm.moveSelectedTask(up: true) }
+            iconBtn("arrow.down", .neutral, L("Aşağı Taşı (⌃⌘↓)"), L("Seçili görevi aynı düzeydeki sonrakinin altına alır")) { vm.moveSelectedTask(up: false) }
+            iconBtn("plus.square.on.square", .neutral, L("Çoğalt (⌘D)"), L("Seçili görevlerin alt görevleriyle birlikte kopyasını ekler")) { vm.duplicateSelectedTask() }
+            iconBtn("rectangle.compress.vertical", .neutral, L("Tümünü Daralt"), L("Bütün özet görevlerin altını gizler")) { vm.setAllCollapsed(true) }
+            iconBtn("rectangle.expand.vertical", .neutral, L("Tümünü Genişlet"), L("Bütün alt görevleri gösterir")) { vm.setAllCollapsed(false) }
         }
         ribbonGroup(L("Hiyerarşi & Bağ")) {
-            iconBtn("increase.indent", L("Girintile (Tab)"), L("Seçili görevi üstündekinin alt görevi yapar")) { vm.indentSelectedTask() }
-            iconBtn("decrease.indent", L("Çıkıntıla (⇧Tab)"), L("Seçili görevi bir üst düzeye çıkarır")) { vm.outdentSelectedTask() }
-            iconBtn("link", L("Üstteki Görevle Bağla (⌘L)"), L("Üstteki görev bitince başlatır; birden çok seçili görevi sırayla bağlar")) { vm.linkWithPreviousTask() }
-            iconBtn("personalhotspot.slash", L("Bağı Kaldır"), L("Seçili görevlerin öncüllerini kaldırır")) { vm.unlinkSelectedTask() }
+            iconBtn("increase.indent", .neutral, L("Girintile (Tab)"), L("Seçili görevi üstündekinin alt görevi yapar")) { vm.indentSelectedTask() }
+            iconBtn("decrease.indent", .neutral, L("Çıkıntıla (⇧Tab)"), L("Seçili görevi bir üst düzeye çıkarır")) { vm.outdentSelectedTask() }
+            iconBtn("link", .primary, L("Üstteki Görevle Bağla (⌘L)"), L("Üstteki görev bitince başlatır; birden çok seçili görevi sırayla bağlar")) { vm.linkWithPreviousTask() }
+            iconBtn("personalhotspot.slash", .warning, L("Bağı Kaldır"), L("Seçili görevlerin öncüllerini kaldırır")) { vm.unlinkSelectedTask() }
         }
         ribbonGroup(L("İlerleme")) {
             ForEach([0, 25, 50, 75, 100], id: \.self) { pct in
@@ -241,6 +246,7 @@ struct RibbonView: View {
         ribbonGroup(L("Planlama")) {
             iconBtn(
                 vm.selectedTask?.schedulingMode == .manual ? "hand.raised" : "bolt.fill",
+                vm.selectedTask?.schedulingMode == .manual ? .warning : .primary,
                 vm.selectedTask?.schedulingMode == .manual ? L("Planlama: Manuel") : L("Planlama: Otomatik"),
                 vm.selectedTask?.schedulingMode == .manual
                     ? L("Tarihleri siz belirlersiniz; tıklayınca otomatiğe geçer")
@@ -248,20 +254,20 @@ struct RibbonView: View {
             ) {
                 vm.toggleSchedulingModeOfSelection()
             }
-            iconBtn("info.circle", L("Görev Bilgisi"), L("Seçili görevin ayrıntı panelini açar")) { vm.inspectorOpen = true }
+            iconBtn("info.circle", .helper, L("Görev Bilgisi"), L("Seçili görevin ayrıntı panelini açar")) { vm.inspectorOpen = true }
         }
     }
 
     @ViewBuilder
     private var resourceRibbonContent: some View {
         ribbonGroup(L("Kaynak Yönetimi")) {
-            ribbonBtn("person.3", L("Kaynak Sayfası"), L("Kaynakları, ücretleri, izinleri ve yükleri listeler"), active: vm.activeView == .resourceSheet) {
+            ribbonBtn("person.3", .primary, L("Kaynak Sayfası"), L("Kaynakları, ücretleri, izinleri ve yükleri listeler"), active: vm.activeView == .resourceSheet) {
                 vm.activeView = .resourceSheet
             }
-            ribbonBtn("person.badge.plus", L("Detaydan Ata"), L("Seçili göreve kaynak atamak için ayrıntı panelini açar")) {
+            ribbonBtn("person.badge.plus", .positive, L("Detaydan Ata"), L("Seçili göreve kaynak atamak için ayrıntı panelini açar")) {
                 vm.inspectorOpen = true
             }
-            ribbonBtn("chart.bar.doc.horizontal", L("Kaynakları Dengele"), L("Aşırı yüklü görevleri, kaynakları boşalana kadar erteler")) { Task { await vm.levelResources() } }
+            ribbonBtn("chart.bar.doc.horizontal", .analysis, L("Kaynakları Dengele"), L("Aşırı yüklü görevleri, kaynakları boşalana kadar erteler")) { Task { await vm.levelResources() } }
                 .disabled(vm.isLeveling)
         }
     }
@@ -269,14 +275,14 @@ struct RibbonView: View {
     @ViewBuilder
     private var projectRibbonContent: some View {
         ribbonGroup(L("Proje")) {
-            ribbonBtn("gearshape", L("Proje Ayarları"), L("Proje adı, başlangıç tarihi ve para birimi")) { vm.projectSettingsOpen = true }
+            ribbonBtn("gearshape", .neutral, L("Proje Ayarları"), L("Proje adı, başlangıç tarihi ve para birimi")) { vm.projectSettingsOpen = true }
         }
         ribbonGroup(L("Takvim & Baseline")) {
-            ribbonBtn("calendar", L("Çalışma Takvimi"), L("Çalışma saatleri, molalar, tatiller ve özel günler")) { vm.calendarSettingsOpen = true }
-            ribbonBtn("calendar.badge.plus", L("Ülke Tatilleri"), L("Seçtiğiniz ülkenin resmi ve dini tatillerini takvime ekler")) { vm.holidaysOpen = true }
-            ribbonBtn("flag.checkered", L("Baseline Kaydet"), L("Şimdiki planı, sonradan karşılaştırmak için saklar")) { vm.captureBaseline0() }
-            ribbonBtn("flag.slash", L("Baseline Temizle"), L("Saklanan karşılaştırma planını siler")) { vm.clearBaseline0() }
-            ribbonBtn("arrow.triangle.2.circlepath", L("Yeniden Hesapla"), L("Bütün tarihleri ve kritik yolu yeniden hesaplar")) {
+            ribbonBtn("calendar", .primary, L("Çalışma Takvimi"), L("Çalışma saatleri, molalar, tatiller ve özel günler")) { vm.calendarSettingsOpen = true }
+            ribbonBtn("calendar.badge.plus", .positive, L("Ülke Tatilleri"), L("Seçtiğiniz ülkenin resmi ve dini tatillerini takvime ekler")) { vm.holidaysOpen = true }
+            ribbonBtn("flag.checkered", .positive, L("Baseline Kaydet"), L("Şimdiki planı, sonradan karşılaştırmak için saklar")) { vm.captureBaseline0() }
+            ribbonBtn("flag.slash", .destructive, L("Baseline Temizle"), L("Saklanan karşılaştırma planını siler")) { vm.clearBaseline0() }
+            ribbonBtn("arrow.triangle.2.circlepath", .primary, L("Yeniden Hesapla"), L("Bütün tarihleri ve kritik yolu yeniden hesaplar")) {
                 Task { await vm.rescheduleAndPersist() }
             }
         }
@@ -285,23 +291,23 @@ struct RibbonView: View {
                 Section(L("Maliyet, kaynak ve not içermez")) { CustomerExportButtons { vm } }
                 Button(L("Firma ve Müşteri Bilgileri…")) { vm.customerInfoOpen = true }
             } label: {
-                ribbonLabel("person.crop.rectangle", L("Müşteri Çıktısı ▾"))
+                ribbonLabel("person.crop.rectangle", .analysis, L("Müşteri Çıktısı ▾"))
             }
             .menuStyle(.button)
             .menuIndicator(.hidden)
-            .buttonStyle(.plain)
+            .buttonStyle(NavButtonStyle(role: .analysis))
             .fixedSize()
             .tip(L("Müşteri Çıktısı"), L("Müşteriye verilebilecek, maliyet içermeyen çıktılar"))
             .accessibilityLabel(L("Müşteri Çıktısı"))
         }
         ribbonGroup(L("İçe / Dışa Aktar")) {
-            ribbonBtn("square.and.arrow.down", L("XML İçe"), L("MS Project XML dosyasını açar; projedeki görevlerin yerine geçer")) { vm.importMSPDIXMLDialog() }
-            ribbonBtn("square.and.arrow.up", L("XML Dışa"), L("Projeyi MS Project'in açabildiği XML olarak kaydeder")) { vm.exportMSPDIXMLDialog() }
-            ribbonBtn("doc.badge.gearshape", L(".mpp İçe"), L("MS Project dosyasını açar; ayrıca kurulan dönüştürücü gerekir")) { vm.importMPPDialog() }
-            ribbonBtn("tablecells", L("CSV İçe"), L("Excel'den kaydedilen CSV'deki görevleri projeye ekler")) { vm.importCSVDialog() }
-            ribbonBtn("tablecells.badge.ellipsis", L("CSV Dışa"), L("Görevleri Excel'de açılan bir tablo olarak kaydeder")) { vm.exportCSVDialog() }
-            ribbonBtn("doc.richtext", L("PDF Baskı"), L("Tabloyu ve Gantt'ı baskıya hazır sayfalar olarak kaydeder")) { vm.exportPDFDialog() }
-            ribbonBtn("photo", L("PNG Çıktı"), L("Tabloyu ve Gantt'ı tek bir görsel olarak kaydeder")) { vm.exportPNGDialog() }
+            ribbonBtn("square.and.arrow.down", .primary, L("XML İçe"), L("MS Project XML dosyasını açar; projedeki görevlerin yerine geçer")) { vm.importMSPDIXMLDialog() }
+            ribbonBtn("square.and.arrow.up", .analysis, L("XML Dışa"), L("Projeyi MS Project'in açabildiği XML olarak kaydeder")) { vm.exportMSPDIXMLDialog() }
+            ribbonBtn("doc.badge.gearshape", .primary, L(".mpp İçe"), L("MS Project dosyasını açar; ayrıca kurulan dönüştürücü gerekir")) { vm.importMPPDialog() }
+            ribbonBtn("tablecells", .primary, L("CSV İçe"), L("Excel'den kaydedilen CSV'deki görevleri projeye ekler")) { vm.importCSVDialog() }
+            ribbonBtn("tablecells.badge.ellipsis", .analysis, L("CSV Dışa"), L("Görevleri Excel'de açılan bir tablo olarak kaydeder")) { vm.exportCSVDialog() }
+            ribbonBtn("doc.richtext", .analysis, L("PDF Baskı"), L("Tabloyu ve Gantt'ı baskıya hazır sayfalar olarak kaydeder")) { vm.exportPDFDialog() }
+            ribbonBtn("photo", .analysis, L("PNG Çıktı"), L("Tabloyu ve Gantt'ı tek bir görsel olarak kaydeder")) { vm.exportPNGDialog() }
         }
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
@@ -317,11 +323,11 @@ struct RibbonView: View {
     @ViewBuilder
     private var viewRibbonContent: some View {
         ribbonGroup(L("Görünümler")) {
-            ribbonBtn("chart.bar.xaxis", L("Gantt"), L("Görev tablosu ve zaman çizelgesi"), active: vm.activeView == .gantt) { vm.activeView = .gantt }
-            ribbonBtn("chart.bar.doc.horizontal", L("Tracking Gantt"), L("Planı baseline ile karşılaştırır ve gecikmeleri gösterir"), active: vm.activeView == .trackingGantt) {
+            ribbonBtn("chart.bar.xaxis", .primary, L("Gantt"), L("Görev tablosu ve zaman çizelgesi"), active: vm.activeView == .gantt) { vm.activeView = .gantt }
+            ribbonBtn("chart.bar.doc.horizontal", .analysis, L("Tracking Gantt"), L("Planı baseline ile karşılaştırır ve gecikmeleri gösterir"), active: vm.activeView == .trackingGantt) {
                 vm.activeView = .trackingGantt
             }
-            ribbonBtn("person.2", L("Kaynaklar"), L("Kaynakları, ücretleri, izinleri ve yükleri listeler"), active: vm.activeView == .resourceSheet) {
+            ribbonBtn("person.2", .primary, L("Kaynaklar"), L("Kaynakları, ücretleri, izinleri ve yükleri listeler"), active: vm.activeView == .resourceSheet) {
                 vm.activeView = .resourceSheet
             }
         }
@@ -330,7 +336,7 @@ struct RibbonView: View {
                 ForEach(GanttZoomLevel.allCases) { z in Text(z.title).tag(z) }
             }
             .pickerStyle(.segmented)
-            .frame(width: AppLanguage.current == .french ? 310 : 260)
+            .fixedSize() // as wide as the names in each language need
             .tip(L("Zaman Ölçeği (Zoom)"), L("Gantt'ta bir sütunun ne kadar süreyi gösterdiği"))
         }
         ribbonGroup(L("Filtre")) {
@@ -363,9 +369,9 @@ struct RibbonView: View {
     @ViewBuilder
     private var dashboardRibbonContent: some View {
         ribbonGroup(L("Proje")) {
-            ribbonBtn("gearshape", L("Proje Ayarları"), L("Proje adı, başlangıç tarihi ve para birimi")) { vm.projectSettingsOpen = true }
-            ribbonBtn("flag.checkered", L("Baseline Kaydet"), L("Şimdiki planı, sonradan karşılaştırmak için saklar")) { vm.captureBaseline0() }
-            ribbonBtn("chart.bar.doc.horizontal", L("Kaynakları Dengele"), L("Aşırı yüklü görevleri, kaynakları boşalana kadar erteler")) { Task { await vm.levelResources() } }
+            ribbonBtn("gearshape", .neutral, L("Proje Ayarları"), L("Proje adı, başlangıç tarihi ve para birimi")) { vm.projectSettingsOpen = true }
+            ribbonBtn("flag.checkered", .positive, L("Baseline Kaydet"), L("Şimdiki planı, sonradan karşılaştırmak için saklar")) { vm.captureBaseline0() }
+            ribbonBtn("chart.bar.doc.horizontal", .analysis, L("Kaynakları Dengele"), L("Aşırı yüklü görevleri, kaynakları boşalana kadar erteler")) { Task { await vm.levelResources() } }
                 .disabled(vm.isLeveling)
         }
         ribbonGroup(L("Müşteri")) {
@@ -373,11 +379,11 @@ struct RibbonView: View {
                 Section(L("Maliyet, kaynak ve kritik yol içermez")) { CustomerDashboardButtons { vm } }
                 Button(L("Firma ve Müşteri Bilgileri…")) { vm.customerInfoOpen = true }
             } label: {
-                ribbonLabel("person.crop.rectangle", L("Müşteri Özeti ▾"))
+                ribbonLabel("person.crop.rectangle", .analysis, L("Müşteri Özeti ▾"))
             }
             .menuStyle(.button)
             .menuIndicator(.hidden)
-            .buttonStyle(.plain)
+            .buttonStyle(NavButtonStyle(role: .analysis))
             .fixedSize()
             .tip(L("Müşteri Özeti"), L("Bu sayfanın müşteriye verilebilecek, maliyet içermeyen çıktısı"))
             .accessibilityLabel(L("Müşteri Özeti"))
@@ -397,40 +403,39 @@ struct RibbonView: View {
     }
 
     /// Icon without a caption; the popup shows its name.
-    private func iconBtn(_ icon: String, _ title: String, _ detail: String, action: @escaping () -> Void) -> some View {
+    private func iconBtn(_ icon: String, _ role: NavRole, _ title: String, _ detail: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: icon)
                 .font(.system(size: 15))
+                .foregroundStyle(role.color)
                 .frame(width: 32, height: 30)
-                .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(NavButtonStyle(role: role))
         .accessibilityLabel(title)
         .tip(title, detail)
     }
 
     private func ribbonBtn(
-        _ icon: String, _ title: String, _ detail: String, active: Bool = false, action: @escaping () -> Void
+        _ icon: String, _ role: NavRole, _ title: String, _ detail: String, active: Bool = false, action: @escaping () -> Void
     ) -> some View {
-        Button(action: action) { ribbonLabel(icon, title, active: active) }
-            .buttonStyle(.plain)
+        Button(action: action) { ribbonLabel(icon, role, title, active: active) }
+            .buttonStyle(NavButtonStyle(role: role, isSelected: active))
             .tip(title, detail)
     }
 
-    private func ribbonLabel(_ icon: String, _ title: String, active: Bool = false) -> some View {
+    /// The icon shows the kind of command; a selected one takes the color of the selection.
+    private func ribbonLabel(_ icon: String, _ role: NavRole, _ title: String, active: Bool = false) -> some View {
         VStack(spacing: 2) {
             Image(systemName: icon)
                 .font(.system(size: 13))
+                .foregroundStyle(active ? NavTheme.selectionText : role.color)
             Text(title)
-                .font(.system(size: 10))
+                .font(.system(size: 10, weight: active ? .semibold : .regular))
                 .lineLimit(1)
         }
         .padding(.horizontal, 7)
-        .padding(.vertical, 4)
-        .background(active ? Color.accentColor.opacity(0.18) : Color.clear)
-        .foregroundStyle(active ? Color.accentColor : .primary)
-        .clipShape(RoundedRectangle(cornerRadius: 6))
-        .contentShape(Rectangle()) // also the gap between icon and text
+        .padding(.top, 2)
+        .padding(.bottom, 6) // room for the mark of a selected button
     }
 }
 

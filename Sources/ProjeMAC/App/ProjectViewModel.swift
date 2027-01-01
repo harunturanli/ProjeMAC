@@ -31,7 +31,7 @@ public enum GanttZoomLevel: String, CaseIterable, Identifiable {
     /// Pixels per calendar day
     public var pixelsPerDay: CGFloat {
         switch self {
-        case .day: return 36
+        case .day: return 24
         case .week: return 18
         case .month: return 8
         case .quarter: return 3.5
@@ -126,6 +126,11 @@ public final class ProjectViewModel: ObservableObject {
         case .incomplete: return tasks.filter { $0.percentComplete < 100.0 }
         case .milestones: return tasks.filter { $0.taskType == .milestone || $0.taskType == .summary }
         }
+    }
+
+    /// True when the task is highlighted as part of the critical path.
+    public func showsAsCritical(_ task: TaskItem) -> Bool {
+        highlightCriticalPath && task.isCritical && task.taskType != .summary
     }
 
     public var selectedTask: TaskItem? {

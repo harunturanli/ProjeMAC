@@ -92,6 +92,20 @@ struct UIRegressionTests {
         #expect(abs(contentOffset() - 260) <= 1.5)
     }
 
+    @Test("Tablonun satırları Gantt satırlarıyla aynı yükseklikte başlar", arguments: [1400.0, 1024.0])
+    func rowsLineUpWithGantt(width: Double) async throws {
+        let window = try await host(SplitWBSGanttView(vm: await makeViewModel()))
+        defer { window.close() }
+        window.setContentSize(NSSize(width: width, height: 700))
+        try await pump(window)
+        let table = try #require(table(in: window.contentView))
+        let content = try #require(window.contentView)
+        let firstRowTop = table.convert(table.rect(ofRow: 0), to: nil).maxY
+        let secondRowTop = table.convert(table.rect(ofRow: 1), to: nil).maxY
+        #expect(abs(firstRowTop - (content.frame.height - GanttTimelineHeader.height)) <= 1)
+        #expect(abs(firstRowTop - secondRowTop - WBSTableView.rowHeight) <= 0.5)
+    }
+
     @Test("Bildirim çıkması hücrede yazılan metni silmez")
     func toastDoesNotCancelEditing() async throws {
         let vm = await makeViewModel()

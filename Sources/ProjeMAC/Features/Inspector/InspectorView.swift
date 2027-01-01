@@ -21,8 +21,9 @@ struct InspectorView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                Label("Görev Detayı", systemImage: "slider.horizontal.3")
-                    .font(.system(size: 12, weight: .semibold))
+                Label(vm.selectedTask.map { "\($0.wbsCode) \($0.name)" } ?? "Görev Detayı", systemImage: "slider.horizontal.3")
+                    .font(.system(size: 13, weight: .semibold))
+                    .lineLimit(1)
                 Spacer()
                 Button { vm.inspectorOpen = false } label: {
                     Image(systemName: "xmark").font(.system(size: 11))
@@ -30,164 +31,156 @@ struct InspectorView: View {
                 .buttonStyle(.plain)
             }
             .padding(.horizontal, 12)
-            .frame(height: 34)
+            .frame(height: GanttTimelineHeader.height)
             .background(.ultraThinMaterial)
 
             Divider()
 
             if let task = vm.selectedTask {
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 14) {
-                        // General
-                        GroupBox("Genel") {
-                            VStack(alignment: .leading, spacing: 8) {
-                                Text("Görev Adı (\(task.wbsCode))").font(.caption).foregroundStyle(.secondary)
-                                TextField("Görev Adı", text: $nameDraft)
-                                    .textFieldStyle(.roundedBorder)
-                                    .onSubmit { vm.updateTaskName(id: task.id, name: nameDraft) }
+                    VStack(alignment: .leading, spacing: 10) {
+                        card("Görev Adı") {
+                            TextField("Görev Adı", text: $nameDraft)
+                                .onSubmit { vm.updateTaskName(id: task.id, name: nameDraft) }
+                        }
 
-                                HStack {
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text("Süre").font(.caption).foregroundStyle(.secondary)
-                                        TextField("5g", text: $durationDraft)
-                                            .textFieldStyle(.roundedBorder)
-                                            .disabled(task.taskType == .summary)
-                                            .onSubmit { vm.updateTaskDuration(id: task.id, text: durationDraft) }
-                                    }
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text("Öncüller").font(.caption).foregroundStyle(.secondary)
-                                        TextField("2FS+1g", text: $predsDraft)
-                                            .textFieldStyle(.roundedBorder)
-                                            .disabled(task.taskType == .summary)
-                                            .onSubmit { vm.updatePredecessors(for: task.id, text: predsDraft) }
-                                    }
-                                }
-
-                                VStack(alignment: .leading, spacing: 2) {
-                                    HStack {
-                                        Text("İlerleme").font(.caption).foregroundStyle(.secondary)
-                                        Spacer()
-                                        Text("%\(Int(task.percentComplete))").font(.caption.monospacedDigit())
-                                    }
-                                    Slider(
-                                        value: Binding(
-                                            get: { task.percentComplete },
-                                            set: { vm.setPercentComplete(id: task.id, percent: $0.rounded()) }
-                                        ),
-                                        in: 0...100,
-                                        step: 5
-                                    )
+                        HStack(spacing: 10) {
+                            card("Süre") {
+                                TextField("5g", text: $durationDraft)
                                     .disabled(task.taskType == .summary)
-                                }
+                                    .onSubmit { vm.updateTaskDuration(id: task.id, text: durationDraft) }
                             }
-                            .padding(6)
+                            card("Öncüller") {
+                                TextField("2FS+1g", text: $predsDraft)
+                                    .disabled(task.taskType == .summary)
+                                    .onSubmit { vm.updatePredecessors(for: task.id, text: predsDraft) }
+                            }
                         }
 
-                        // Schedule & CPM
-                        GroupBox("Çizelgeleme & Kısıtlar") {
-                            VStack(alignment: .leading, spacing: 8) {
-                                infoRow("Başlangıç", dateFmt.string(from: Date(timeIntervalSince1970: TimeInterval(task.startDate))))
-                                infoRow("Bitiş", dateFmt.string(from: Date(timeIntervalSince1970: TimeInterval(task.endDate))))
-                                infoRow("Toplam Bolluk", DurationAndPredecessorParser.formatDuration(task.totalSlackMinutes))
-                                infoRow("Kritik Yol", task.isCritical ? "Evet (Kritik)" : "Hayır")
+                        card("Çizelge") {
+                            infoRow("Başlangıç", dateFmt.string(from: Date(timeIntervalSince1970: TimeInterval(task.startDate))))
+                            infoRow("Bitiş", dateFmt.string(from: Date(timeIntervalSince1970: TimeInterval(task.endDate))))
+                            infoRow("Toplam Bolluk", DurationAndPredecessorParser.formatDuration(task.totalSlackMinutes))
+                            if task.isCritical {
+                                Text("Kritik Yol")
+                                    .font(.caption.weight(.medium))
+                                    .foregroundStyle(.red)
+                                    .chipBackground(.red)
+                            }
+                        }
 
-                                Divider()
-
-                                Picker("Kısıt", selection: Binding(
-                                    get: { task.constraintType },
-                                    set: { newType in
-                                        vm.updateTaskField(id: task.id) { t in
-                                            // A start date used as a finish limit would conflict immediately.
-                                            let kindChanged = t.constraintType.limitsFinish != newType.limitsFinish
-                                            t.constraintType = newType
-                                            if newType != .ASAP && newType != .ALAP && (t.constraintDate == nil || kindChanged) {
-                                                t.constraintDate = newType.limitsFinish ? t.endDate : t.startDate
-                                            }
+                        card("Kısıt") {
+                            Picker("Kısıt", selection: Binding(
+                                get: { task.constraintType },
+                                set: { newType in
+                                    vm.updateTaskField(id: task.id) { t in
+                                        // A start date used as a finish limit would conflict immediately.
+                                        let kindChanged = t.constraintType.limitsFinish != newType.limitsFinish
+                                        t.constraintType = newType
+                                        if newType != .ASAP && newType != .ALAP && (t.constraintDate == nil || kindChanged) {
+                                            t.constraintDate = newType.limitsFinish ? t.endDate : t.startDate
                                         }
                                     }
-                                )) {
-                                    ForEach(ConstraintType.allCases, id: \.self) { c in
-                                        Text(c.rawValue).tag(c)
-                                    }
                                 }
+                            )) {
+                                ForEach(ConstraintType.allCases, id: \.self) { c in
+                                    Text(c.rawValue).tag(c)
+                                }
+                            }
+                            .labelsHidden()
+                            .fixedSize()
+
+                            if task.constraintType != .ASAP && task.constraintType != .ALAP {
+                                DatePicker(
+                                    "Kısıt Tarihi",
+                                    selection: Binding(
+                                        get: { Date(timeIntervalSince1970: TimeInterval(task.constraintDate ?? task.startDate)) },
+                                        set: { d in
+                                            vm.updateTaskField(id: task.id) { $0.constraintDate = Int64(d.timeIntervalSince1970) }
+                                        }
+                                    ),
+                                    displayedComponents: [.date]
+                                )
+                                .environment(\.timeZone, TimeZone(secondsFromGMT: 0) ?? .current)
                                 .font(.caption)
-
-                                if task.constraintType != .ASAP && task.constraintType != .ALAP {
-                                    DatePicker(
-                                        "Kısıt Tarihi",
-                                        selection: Binding(
-                                            get: { Date(timeIntervalSince1970: TimeInterval(task.constraintDate ?? task.startDate)) },
-                                            set: { d in
-                                                vm.updateTaskField(id: task.id) { $0.constraintDate = Int64(d.timeIntervalSince1970) }
-                                            }
-                                        ),
-                                        displayedComponents: [.date]
-                                    )
-                                    .environment(\.timeZone, TimeZone(secondsFromGMT: 0) ?? .current)
-                                    .font(.caption)
-                                }
                             }
-                            .padding(6)
                         }
 
-                        // Resource Assignments
                         if task.taskType != .summary {
-                            GroupBox("Kaynak Atamaları") {
-                                VStack(alignment: .leading, spacing: 6) {
-                                    let taskAsgs = vm.assignments.filter { $0.taskId == task.id }
-                                    ForEach(taskAsgs) { asg in
-                                        if let res = vm.resources.first(where: { $0.id == asg.resourceId }) {
-                                            HStack {
-                                                Text(res.name).font(.caption)
-                                                Spacer()
-                                                Text("\(Int(asg.units * 100))%").font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
-                                                Button(role: .destructive) {
-                                                    vm.removeAssignment(id: asg.id)
-                                                } label: { Image(systemName: "minus.circle").font(.caption) }
-                                                .buttonStyle(.plain)
-                                            }
+                            card("Kaynak Atamaları") {
+                                ForEach(vm.assignments.filter { $0.taskId == task.id }) { asg in
+                                    if let res = vm.resources.first(where: { $0.id == asg.resourceId }) {
+                                        HStack(spacing: 5) {
+                                            Text("\(res.name) \(Int(asg.units * 100))%").font(.caption).lineLimit(1)
+                                            Button(role: .destructive) {
+                                                vm.removeAssignment(id: asg.id)
+                                            } label: { Image(systemName: "xmark").font(.system(size: 8, weight: .bold)) }
+                                            .buttonStyle(.plain)
+                                            .help("Atamayı Kaldır")
                                         }
+                                        .chipBackground(.secondary)
                                     }
-                                    Menu("+ Kaynak Ata") {
-                                        ForEach(vm.resources) { res in
-                                            Button("\(res.name) (\(String(format: "%.0f", res.standardRate)) \(vm.project.currencyCode)/s)") {
-                                                vm.assignResource(resourceId: res.id, to: task.id, units: 1.0)
-                                            }
-                                        }
-                                    }
-                                    .controlSize(.small)
                                 }
-                                .padding(6)
+                                Menu("Kaynak Ata") {
+                                    ForEach(vm.resources) { res in
+                                        Button("\(res.name) (\(CurrencyText.format(res.standardRate, currencyCode: vm.project.currencyCode))/\(res.resourceType == .work ? "s" : "birim"))") {
+                                            vm.assignResource(resourceId: res.id, to: task.id, units: 1.0)
+                                        }
+                                    }
+                                }
+                                .controlSize(.small)
+                                .fixedSize()
+                                .disabled(vm.resources.isEmpty)
                             }
                         }
 
-                        // Cost & Notes
-                        GroupBox("Maliyet & Notlar") {
-                            VStack(alignment: .leading, spacing: 8) {
-                                HStack {
-                                    Text("Sabit Maliyet (\(vm.project.currencyCode))").font(.caption).foregroundStyle(.secondary)
-                                    TextField("0", text: $fixedCostDraft)
-                                        .textFieldStyle(.roundedBorder)
-                                        .onSubmit {
-                                            if let val = Double(fixedCostDraft.replacingOccurrences(of: ",", with: ".")) {
-                                                vm.updateTaskField(id: task.id) { $0.fixedCost = max(0, val) }
-                                            }
-                                        }
-                                }
-                                Text("Notlar").font(.caption).foregroundStyle(.secondary)
-                                TextEditor(text: $notesDraft)
-                                    .font(.system(size: 11.5))
-                                    .frame(height: 80)
-                                    .overlay(RoundedRectangle(cornerRadius: 5).stroke(Color.secondary.opacity(0.25)))
-                                    .onChange(of: notesDraft) { _, newVal in
-                                        if (task.notes ?? "") != newVal {
-                                            vm.updateTaskField(id: task.id) { $0.notes = newVal }
+                        card("Maliyet") {
+                            Text(CurrencyText.format(task.fixedCost + task.calculatedCost, currencyCode: vm.project.currencyCode))
+                            HStack {
+                                Text("Sabit Maliyet").font(.caption).foregroundStyle(.secondary)
+                                TextField("0", text: $fixedCostDraft)
+                                    .textFieldStyle(.roundedBorder)
+                                    .multilineTextAlignment(.trailing)
+                                    .onSubmit {
+                                        if let val = Double(fixedCostDraft.replacingOccurrences(of: ",", with: ".")) {
+                                            vm.updateTaskField(id: task.id) { $0.fixedCost = max(0, val) }
                                         }
                                     }
                             }
-                            .padding(6)
+                        }
+
+                        card("İlerleme") {
+                            HStack {
+                                Slider(
+                                    value: Binding(
+                                        get: { task.percentComplete },
+                                        set: { vm.setPercentComplete(id: task.id, percent: ($0 / 5).rounded() * 5) }
+                                    ),
+                                    in: 0...100
+                                )
+                                .controlSize(.small)
+                                .disabled(task.taskType == .summary)
+                                Text("\(Int(task.percentComplete))%")
+                                    .monospacedDigit()
+                                    .frame(width: 42, alignment: .trailing)
+                            }
+                        }
+
+                        card("Notlar") {
+                            TextEditor(text: $notesDraft)
+                                .font(.system(size: 12))
+                                .scrollContentBackground(.hidden)
+                                .scrollIndicators(.never)
+                                .frame(height: 70)
+                                .onChange(of: notesDraft) { _, newVal in
+                                    if (task.notes ?? "") != newVal {
+                                        vm.updateTaskField(id: task.id) { $0.notes = newVal }
+                                    }
+                                }
                         }
                     }
+                    .textFieldStyle(.plain)
+                    .font(.system(size: 13))
                     .padding(10)
                 }
                 .onAppear { syncDrafts(from: task) }
@@ -214,7 +207,7 @@ struct InspectorView: View {
                 }
             }
         }
-        .frame(width: 280)
+        .frame(width: 264)
         .background(Color(NSColor.windowBackgroundColor))
     }
 
@@ -252,11 +245,30 @@ struct InspectorView: View {
         fixedCostDraft = values.fixedCost
     }
 
+    private func card<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(title).font(.caption).foregroundStyle(.secondary)
+            content()
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 9))
+        .overlay(RoundedRectangle(cornerRadius: 9).stroke(Color.secondary.opacity(0.16)))
+    }
+
     private func infoRow(_ label: String, _ value: String) -> some View {
         HStack {
             Text(label).font(.caption).foregroundStyle(.secondary)
             Spacer()
             Text(value).font(.caption.weight(.medium))
         }
+    }
+}
+
+private extension View {
+    func chipBackground(_ color: Color) -> some View {
+        padding(.horizontal, 7)
+            .padding(.vertical, 3)
+            .background(color.opacity(0.16), in: RoundedRectangle(cornerRadius: 5))
     }
 }

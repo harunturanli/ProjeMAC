@@ -1,5 +1,12 @@
 # Sürüm Notları
 
+## 1.0.3
+
+- Komut Paleti'nin yanındaki düğmeyle görünüm seçilebiliyor: Sistem, Açık veya Karanlık. Seçim uygulama kapanınca da korunur.
+- Yenilenen tasarım: ortalı sekmeler, simge grupları, kartlı görev paneli, tamamlanan kısmı içinde gösteren Gantt çubukları ve "Bugün" etiketi.
+- Kritik görevler kırmızı yazı yerine kırmızı satır zeminiyle gösteriliyor; tutarlar `₺35.000` biçiminde yazılıyor.
+- Tablo ve Gantt satırları tam hizalı.
+
 ## 1.0.2
 
 ### Yeni: Proje Ayarları

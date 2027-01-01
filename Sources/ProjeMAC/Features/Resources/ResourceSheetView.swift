@@ -49,7 +49,7 @@ struct ResourceSheetView: View {
 
                 Spacer()
 
-                Text("Toplam Proje Maliyeti: \(String(format: "%.0f %@", totalProjectCost, vm.project.currencyCode))")
+                Text("Toplam Proje Maliyeti: \(CurrencyText.format(totalProjectCost, currencyCode: vm.project.currencyCode))")
                     .font(.system(size: 12, weight: .semibold, design: .monospaced))
                     .foregroundStyle(.tint)
             }

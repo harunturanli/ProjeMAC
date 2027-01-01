@@ -2,7 +2,7 @@ import Foundation
 import SwiftUI
 
 struct GanttTimelineHeader: View {
-    static let height: CGFloat = 36
+    static let height: CGFloat = 42
 
     let timelineStart: Int64
     let totalDays: Int
@@ -10,10 +10,10 @@ struct GanttTimelineHeader: View {
     let zoomLevel: GanttZoomLevel
 
     private let dayFmt: DateFormatter = {
-        let f = DateFormatter(); f.dateFormat = "dd"; f.timeZone = TimeZone(secondsFromGMT: 0); return f
+        let f = DateFormatter(); f.dateFormat = "d"; f.timeZone = TimeZone(secondsFromGMT: 0); return f
     }()
     private let monthFmt: DateFormatter = {
-        let f = DateFormatter(); f.dateFormat = "MMM yyyy"; f.locale = Locale(identifier: "tr_TR"); f.timeZone = TimeZone(secondsFromGMT: 0); return f
+        let f = DateFormatter(); f.dateFormat = "LLLL yyyy"; f.locale = Locale(identifier: "tr_TR"); f.timeZone = TimeZone(secondsFromGMT: 0); return f
     }()
 
     var body: some View {
@@ -29,8 +29,8 @@ struct GanttTimelineHeader: View {
                 Path { p in
                     p.move(to: CGPoint(x: 0, y: size.height - 0.5))
                     p.addLine(to: CGPoint(x: size.width, y: size.height - 0.5))
-                    p.move(to: CGPoint(x: 0, y: 18))
-                    p.addLine(to: CGPoint(x: size.width, y: 18))
+                    p.move(to: CGPoint(x: 0, y: 21))
+                    p.addLine(to: CGPoint(x: size.width, y: 21))
                 },
                 with: .color(Color.secondary.opacity(0.25)),
                 lineWidth: 1
@@ -46,8 +46,8 @@ struct GanttTimelineHeader: View {
                 if monthKey != lastMonthKey {
                     lastMonthKey = monthKey
                     ctx.draw(
-                        Text(monthKey).font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary),
-                        at: CGPoint(x: x + 4, y: 9),
+                        Text(monthKey).font(.system(size: 11, weight: .medium)).foregroundStyle(.primary),
+                        at: CGPoint(x: x + 5, y: 10.5),
                         anchor: .leading
                     )
                     ctx.stroke(
@@ -68,10 +68,12 @@ struct GanttTimelineHeader: View {
                 }
 
                 if showLabel {
+                    let isWeekend = weekday == 1 || weekday == 7
                     ctx.draw(
-                        Text(dayFmt.string(from: date)).font(.system(size: 9.5, design: .monospaced)).foregroundStyle(.secondary),
-                        at: CGPoint(x: x + 3, y: 27),
-                        anchor: .leading
+                        Text(dayFmt.string(from: date)).font(.system(size: 10.5).monospacedDigit())
+                            .foregroundStyle(isWeekend ? .secondary : .primary),
+                        at: CGPoint(x: zoomLevel == .day ? x + pixelsPerDay / 2 : x + 3, y: 31.5),
+                        anchor: zoomLevel == .day ? .center : .leading
                     )
                 }
             }

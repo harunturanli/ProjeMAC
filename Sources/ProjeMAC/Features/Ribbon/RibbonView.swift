@@ -3,6 +3,7 @@ import SwiftUI
 
 struct RibbonView: View {
     @ObservedObject var vm: ProjectViewModel
+    @AppStorage(AppAppearance.storageKey) private var appearance: AppAppearance = .system
 
     private var logoImage: NSImage? {
         if let url = Bundle.main.url(forResource: "logo", withExtension: "png")
@@ -14,123 +15,118 @@ struct RibbonView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            // Top Ribbon Tab Strip
-            HStack(spacing: 4) {
-                HStack(spacing: 6) {
-                    if let img = logoImage {
-                        Image(nsImage: img)
-                            .resizable()
-                            .aspectRatio(contentMode: .fit)
-                            .frame(width: 22, height: 22)
-                    } else {
-                        Image(systemName: "calendar.badge.clock")
-                            .foregroundStyle(.tint)
-                    }
+            // Top strip: project on the left, tabs centred, tools on the right
+            ZStack {
+                tabPicker
+                HStack(spacing: 4) {
                     Button { vm.projectSettingsOpen = true } label: {
-                        Text(vm.project.name)
-                            .font(.system(size: 12, weight: .semibold))
-                            .lineLimit(1)
-                            .frame(maxWidth: 260)
-                            .fixedSize()
+                        HStack(spacing: 8) {
+                            if let img = logoImage {
+                                Image(nsImage: img)
+                                    .resizable()
+                                    .aspectRatio(contentMode: .fit)
+                                    .frame(width: 30, height: 30)
+                            } else {
+                                Image(systemName: "calendar.badge.clock")
+                                    .foregroundStyle(.tint)
+                            }
+                            Text(vm.project.name)
+                                .font(.system(size: 14, weight: .semibold))
+                                .lineLimit(1)
+                                .frame(maxWidth: 220)
+                                .fixedSize()
+                        }
                     }
                     .buttonStyle(.plain)
                     .help("Proje Ayarları: \(vm.project.name)")
-                }
-                .padding(.trailing, 10)
 
-                ForEach(RibbonTab.allCases) { tab in
+                    Spacer()
+
+                    // Quick Command Palette button (Cmd+K)
                     Button {
-                        withAnimation(.easeInOut(duration: 0.14)) {
-                            if vm.selectedRibbonTab == tab && vm.isRibbonCollapsed {
-                                vm.isRibbonCollapsed = false
-                            } else {
-                                vm.selectedRibbonTab = tab
-                                vm.isRibbonCollapsed = false
-                            }
-                        }
+                        vm.commandPaletteOpen = true
                     } label: {
-                        Text(tab.rawValue)
-                            .font(.system(size: 12, weight: vm.selectedRibbonTab == tab ? .semibold : .regular))
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 5)
-                            .background(
-                                vm.selectedRibbonTab == tab && !vm.isRibbonCollapsed
-                                    ? Color.accentColor.opacity(0.16)
-                                    : Color.clear
-                            )
-                            .foregroundStyle(vm.selectedRibbonTab == tab ? Color.accentColor : Color.primary)
-                            .clipShape(RoundedRectangle(cornerRadius: 6))
-                    }
-                    .buttonStyle(.plain)
-                }
-
-                Spacer()
-
-                // Quick Command Palette button (Cmd+K)
-                Button {
-                    vm.commandPaletteOpen = true
-                } label: {
-                    HStack(spacing: 5) {
-                        Image(systemName: "magnifyingglass")
-                        Text("Komut Paleti")
-                        Text("⌘K")
-                            .font(.system(size: 10, design: .monospaced))
-                            .padding(.horizontal, 4)
-                            .padding(.vertical, 1)
-                            .background(Color.secondary.opacity(0.16))
-                            .clipShape(RoundedRectangle(cornerRadius: 3))
-                    }
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .background(Color.secondary.opacity(0.08))
-                    .clipShape(RoundedRectangle(cornerRadius: 6))
-                }
-                .buttonStyle(.plain)
-
-                // Undo / Redo
-                Button { vm.performUndo() } label: { Image(systemName: "arrow.uturn.backward") }
-                    .buttonStyle(.plain)
-                    .disabled(!vm.undoManager.canUndo)
-                    .help("Geri Al (⌘Z)")
-                    .padding(.horizontal, 3)
-
-                Button { vm.performRedo() } label: { Image(systemName: "arrow.uturn.forward") }
-                    .buttonStyle(.plain)
-                    .disabled(!vm.undoManager.canRedo)
-                    .help("Yinele (⌘⇧Z)")
-                    .padding(.horizontal, 3)
-
-                Button {
-                    vm.inspectorOpen.toggle()
-                } label: {
-                    Image(systemName: "sidebar.right")
-                        .foregroundStyle(vm.inspectorOpen ? Color.accentColor : .secondary)
-                }
-                .buttonStyle(.plain)
-                .help("Detay Paneli (⌘I)")
-                .padding(.horizontal, 4)
-
-                Button {
-                    withAnimation(.easeInOut(duration: 0.14)) {
-                        vm.isRibbonCollapsed.toggle()
-                    }
-                } label: {
-                    Image(systemName: vm.isRibbonCollapsed ? "chevron.down" : "chevron.up")
+                        HStack(spacing: 5) {
+                            Image(systemName: "magnifyingglass")
+                            Text("Komut Paleti")
+                            Text("⌘K")
+                                .font(.system(size: 10, design: .monospaced))
+                                .padding(.horizontal, 4)
+                                .padding(.vertical, 1)
+                                .background(Color.secondary.opacity(0.16))
+                                .clipShape(RoundedRectangle(cornerRadius: 3))
+                        }
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 6)
+                        .background(Color.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
+                        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.secondary.opacity(0.28)))
+                    }
+                    .buttonStyle(.plain)
+
+                    // Light / dark mode
+                    Menu {
+                        Picker("Görünüm Modu", selection: $appearance) {
+                            ForEach(AppAppearance.allCases) { mode in
+                                Label(mode.rawValue, systemImage: mode.icon).tag(mode)
+                            }
+                        }
+                        .pickerStyle(.inline)
+                    } label: {
+                        Image(systemName: appearance.icon)
+                    }
+                    .menuStyle(.button)
+                    .buttonStyle(.plain)
+                    .fixedSize()
+                    .help("Görünüm Modu: \(appearance.rawValue)")
+                    .accessibilityLabel("Görünüm Modu")
+                    .padding(.horizontal, 4)
+                    .onChange(of: appearance) { _, mode in mode.apply() }
+
+                    // Undo / Redo
+                    Button { vm.performUndo() } label: { Image(systemName: "arrow.uturn.backward") }
+                        .buttonStyle(.plain)
+                        .disabled(!vm.undoManager.canUndo)
+                        .help("Geri Al (⌘Z)")
+                        .padding(.horizontal, 3)
+
+                    Button { vm.performRedo() } label: { Image(systemName: "arrow.uturn.forward") }
+                        .buttonStyle(.plain)
+                        .disabled(!vm.undoManager.canRedo)
+                        .help("Yinele (⌘⇧Z)")
+                        .padding(.horizontal, 3)
+
+                    Button {
+                        vm.inspectorOpen.toggle()
+                    } label: {
+                        Image(systemName: "sidebar.right")
+                            .foregroundStyle(vm.inspectorOpen ? Color.accentColor : .secondary)
+                    }
+                    .buttonStyle(.plain)
+                    .help("Detay Paneli (⌘I)")
+                    .padding(.horizontal, 4)
+
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.14)) {
+                            vm.isRibbonCollapsed.toggle()
+                        }
+                    } label: {
+                        Image(systemName: vm.isRibbonCollapsed ? "chevron.down" : "chevron.up")
+                            .font(.system(size: 11))
+                            .foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.plain)
+                    .help(vm.isRibbonCollapsed ? "Şeridi Genişlet" : "Şeridi Daralt")
                 }
-                .buttonStyle(.plain)
-                .help(vm.isRibbonCollapsed ? "Şeridi Genişlet" : "Şeridi Daralt")
             }
-            .padding(.horizontal, 12)
-            .frame(height: 34)
+            .padding(.horizontal, 14)
+            .frame(height: 46)
 
             if !vm.isRibbonCollapsed {
                 Divider()
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 14) {
+                    HStack(spacing: 12) {
                         switch vm.selectedRibbonTab {
                         case .task: taskRibbonContent
                         case .resource: resourceRibbonContent
@@ -139,13 +135,39 @@ struct RibbonView: View {
                         case .format: formatRibbonContent
                         }
                     }
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 6)
+                    .padding(.horizontal, 14)
+                    .frame(maxHeight: .infinity)
                 }
-                .frame(height: 54)
+                .frame(height: 58)
             }
         }
         .background(.ultraThinMaterial)
+    }
+
+    private var tabPicker: some View {
+        HStack(spacing: 2) {
+            ForEach(RibbonTab.allCases) { tab in
+                let isActive = vm.selectedRibbonTab == tab && !vm.isRibbonCollapsed
+                Button {
+                    withAnimation(.easeInOut(duration: 0.14)) {
+                        vm.selectedRibbonTab = tab
+                        vm.isRibbonCollapsed = false
+                    }
+                } label: {
+                    Text(tab.rawValue)
+                        .font(.system(size: 12.5, weight: isActive ? .semibold : .regular))
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 5)
+                        .background(isActive ? Color.accentColor.opacity(0.2) : Color.clear, in: Capsule())
+                        .foregroundStyle(isActive ? Color.accentColor : Color.primary)
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(3)
+        .background(Color.secondary.opacity(0.08), in: Capsule())
+        .overlay(Capsule().stroke(Color.secondary.opacity(0.22)))
     }
 
     // MARK: Ribbon Tab Contents
@@ -153,19 +175,17 @@ struct RibbonView: View {
     @ViewBuilder
     private var taskRibbonContent: some View {
         ribbonGroup("Ekle") {
-            ribbonBtn("plus.rectangle", "Görev") { vm.addTask(type: .task) }
-            ribbonBtn("diamond.fill", "Kilometre Taşı") { vm.addTask(type: .milestone) }
-            ribbonBtn("folder.badge.plus", "Özet") { vm.addTask(type: .summary) }
-            ribbonBtn("trash", "Sil") { vm.deleteSelectedTask() }
+            iconBtn("plus", "Görev Ekle") { vm.addTask(type: .task) }
+            iconBtn("diamond", "Kilometre Taşı Ekle") { vm.addTask(type: .milestone) }
+            iconBtn("folder.badge.plus", "Özet Görev Ekle") { vm.addTask(type: .summary) }
+            iconBtn("trash", "Görevi Sil") { vm.deleteSelectedTask() }
         }
-        Divider().frame(height: 36)
         ribbonGroup("Hiyerarşi & Bağ") {
-            ribbonBtn("increase.indent", "Girintile") { vm.indentSelectedTask() }
-            ribbonBtn("decrease.indent", "Çıkıntıla") { vm.outdentSelectedTask() }
-            ribbonBtn("link", "Bağla (⌘L)") { vm.linkWithPreviousTask() }
-            ribbonBtn("link.badge.plus", "Bağı Kaldır") { vm.unlinkSelectedTask() }
+            iconBtn("increase.indent", "Girintile (Tab)") { vm.indentSelectedTask() }
+            iconBtn("decrease.indent", "Çıkıntıla (⇧Tab)") { vm.outdentSelectedTask() }
+            iconBtn("link", "Üstteki Görevle Bağla (⌘L)") { vm.linkWithPreviousTask() }
+            iconBtn("personalhotspot.slash", "Bağı Kaldır") { vm.unlinkSelectedTask() }
         }
-        Divider().frame(height: 36)
         ribbonGroup("İlerleme") {
             ForEach([0, 25, 50, 75, 100], id: \.self) { pct in
                 Button("\(pct)%") {
@@ -174,15 +194,14 @@ struct RibbonView: View {
                 .controlSize(.small)
             }
         }
-        Divider().frame(height: 36)
         ribbonGroup("Planlama") {
-            ribbonBtn(
+            iconBtn(
                 vm.selectedTask?.schedulingMode == .manual ? "hand.raised" : "bolt.fill",
-                vm.selectedTask?.schedulingMode == .manual ? "Manuel" : "Otomatik"
+                vm.selectedTask?.schedulingMode == .manual ? "Planlama: Manuel" : "Planlama: Otomatik"
             ) {
                 if let id = vm.selectedTaskId { vm.toggleSchedulingMode(id: id) }
             }
-            ribbonBtn("info.circle", "Görev Bilgisi") { vm.inspectorOpen = true }
+            iconBtn("info.circle", "Görev Bilgisi") { vm.inspectorOpen = true }
         }
     }
 
@@ -203,7 +222,6 @@ struct RibbonView: View {
         ribbonGroup("Proje") {
             ribbonBtn("gearshape", "Proje Ayarları") { vm.projectSettingsOpen = true }
         }
-        Divider().frame(height: 36)
         ribbonGroup("Takvim & Baseline") {
             ribbonBtn("calendar.badge.plus", "TR Tatilleri Yükle") { vm.loadTurkeyHolidays() }
             ribbonBtn("flag.checkered", "Baseline Kaydet") { vm.captureBaseline0() }
@@ -212,7 +230,6 @@ struct RibbonView: View {
                 Task { await vm.rescheduleAndPersist() }
             }
         }
-        Divider().frame(height: 36)
         ribbonGroup("İçe / Dışa Aktar") {
             ribbonBtn("square.and.arrow.down", "XML İçe") { vm.importMSPDIXMLDialog() }
             ribbonBtn("square.and.arrow.up", "XML Dışa") { vm.exportMSPDIXMLDialog() }
@@ -222,7 +239,6 @@ struct RibbonView: View {
             ribbonBtn("doc.richtext", "PDF Baskı") { vm.exportPDFDialog() }
             ribbonBtn("photo", "PNG Çıktı") { vm.exportPNGDialog() }
         }
-        Divider().frame(height: 36)
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("CPM Süresi: \(String(format: "%.1f", vm.lastScheduleMs)) ms")
@@ -245,7 +261,6 @@ struct RibbonView: View {
                 vm.activeView = .resourceSheet
             }
         }
-        Divider().frame(height: 36)
         ribbonGroup("Zaman Ölçeği (Zoom)") {
             Picker("", selection: $vm.zoomLevel) {
                 ForEach(GanttZoomLevel.allCases) { z in Text(z.rawValue).tag(z) }
@@ -253,7 +268,6 @@ struct RibbonView: View {
             .pickerStyle(.segmented)
             .frame(width: 260)
         }
-        Divider().frame(height: 36)
         ribbonGroup("Filtre") {
             Picker("", selection: $vm.filterMode) {
                 ForEach(TaskFilterMode.allCases) { f in Text(f.rawValue).tag(f) }
@@ -276,14 +290,26 @@ struct RibbonView: View {
     }
 
     private func ribbonGroup<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 6) {
-                content()
-            }
-            Text(title)
-                .font(.system(size: 9))
-                .foregroundStyle(.secondary)
+        HStack(spacing: 2) { content() }
+            .padding(.horizontal, 5)
+            .frame(height: 40)
+            .background(Color.secondary.opacity(0.06), in: RoundedRectangle(cornerRadius: 9))
+            .overlay(RoundedRectangle(cornerRadius: 9).stroke(Color.secondary.opacity(0.28)))
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(title)
+    }
+
+    /// Icon without a caption; the name is shown as tooltip.
+    private func iconBtn(_ icon: String, _ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: icon)
+                .font(.system(size: 15))
+                .frame(width: 32, height: 30)
+                .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .help(title)
+        .accessibilityLabel(title)
     }
 
     private func ribbonBtn(_ icon: String, _ title: String, active: Bool = false, action: @escaping () -> Void) -> some View {

@@ -70,7 +70,15 @@ struct GanttCanvasView: View {
                             let isHoliday = vm.calendarExceptions.contains { !$0.isWorking && dayEpoch <= $0.endDate && (dayEpoch + 86_399) >= $0.startDate }
                             if isWeekend || isHoliday {
                                 let rect = CGRect(x: CGFloat(d) * pixelsPerDay, y: 0, width: pixelsPerDay, height: size.height)
-                                ctx.fill(Path(rect), with: .color(isHoliday ? Color.orange.opacity(0.10) : Color.secondary.opacity(0.07)))
+                                ctx.fill(Path(rect), with: .color(isHoliday ? Color.orange.opacity(0.10) : Color.secondary.opacity(0.10)))
+                            }
+                            if vm.zoomLevel == .day {
+                                let x = CGFloat(d) * pixelsPerDay
+                                ctx.stroke(
+                                    Path { p in p.move(to: CGPoint(x: x, y: 0)); p.addLine(to: CGPoint(x: x, y: size.height)) },
+                                    with: .color(Color.secondary.opacity(0.10)),
+                                    lineWidth: 0.5
+                                )
                             }
                         }
 
@@ -78,7 +86,9 @@ struct GanttCanvasView: View {
                         for (i, t) in tasks.enumerated() {
                             let y = CGFloat(i) * rowHeight
                             if t.id == vm.selectedTaskId {
-                                ctx.fill(Path(CGRect(x: 0, y: y, width: size.width, height: rowHeight)), with: .color(Color.accentColor.opacity(0.10)))
+                                ctx.fill(Path(CGRect(x: 0, y: y, width: size.width, height: rowHeight)), with: .color(Color.accentColor.opacity(0.18)))
+                            } else if vm.showsAsCritical(t) {
+                                ctx.fill(Path(CGRect(x: 0, y: y, width: size.width, height: rowHeight)), with: .color(Color.red.opacity(0.10)))
                             }
                             ctx.stroke(
                                 Path { p in p.move(to: CGPoint(x: 0, y: y + rowHeight)); p.addLine(to: CGPoint(x: size.width, y: y + rowHeight)) },
@@ -96,6 +106,13 @@ struct GanttCanvasView: View {
                                     with: .color(Color.red.opacity(0.65)),
                                     style: StrokeStyle(lineWidth: 1.2, dash: [4, 3])
                                 )
+                                // The canvas moves up while scrolling; keep the label at the bottom of the visible part.
+                                let visibleBottom = vm.syncedScrollY + viewport.size.height - GanttTimelineHeader.height
+                                ctx.draw(
+                                    Text("Bugün").font(.system(size: 10, weight: .medium)).foregroundStyle(.red),
+                                    at: CGPoint(x: todayX + 5, y: min(size.height, visibleBottom) - 22),
+                                    anchor: .leading
+                                )
                             }
                         }
 
@@ -109,9 +126,7 @@ struct GanttCanvasView: View {
                             let startY = CGFloat(pRow) * rowHeight + rowHeight * 0.5
                             let endX = dep.type == .FF || dep.type == .SF ? xPos(for: sTask.endDate) : xPos(for: sTask.startDate)
                             let endY = CGFloat(sRow) * rowHeight + rowHeight * 0.5
-
-                            let isCritLink = vm.highlightCriticalPath && pTask.isCritical && sTask.isCritical
-                            let strokeColor = isCritLink ? Color.red.opacity(0.75) : Color.secondary.opacity(0.55)
+                            let strokeColor = Color.secondary.opacity(0.8)
 
                             var path = Path()
                             path.move(to: CGPoint(x: startX, y: startY))
@@ -127,7 +142,7 @@ struct GanttCanvasView: View {
                                 path.addLine(to: CGPoint(x: endX - 8, y: endY))
                                 path.addLine(to: CGPoint(x: endX, y: endY))
                             }
-                            ctx.stroke(path, with: .color(strokeColor), lineWidth: 1.1)
+                            ctx.stroke(path, with: .color(strokeColor), style: StrokeStyle(lineWidth: 1.2, lineJoin: .round))
 
                             // Arrowhead
                             var head = Path()
@@ -154,7 +169,7 @@ struct GanttCanvasView: View {
                             if (isTracking || vm.showBaselineBars), let bt = baseMap[task.id] {
                                 let bsx = xPos(for: bt.startDate)
                                 let bex = xPos(for: bt.endDate)
-                                let baseRect = CGRect(x: bsx, y: y + rowHeight - 7, width: max(4, bex - bsx), height: 4)
+                                let baseRect = CGRect(x: bsx, y: y + rowHeight - 9, width: max(4, bex - bsx), height: 5)
                                 ctx.fill(Path(roundedRect: baseRect, cornerRadius: 1.5), with: .color(Color.gray.opacity(0.65)))
                             }
 
@@ -172,49 +187,56 @@ struct GanttCanvasView: View {
 
                             switch task.taskType {
                             case .summary:
-                                let barRect = CGRect(x: sx, y: y + 7, width: barW, height: 6)
-                                ctx.fill(Path(barRect), with: .color(Color.primary.opacity(0.75)))
+                                let barRect = CGRect(x: sx, y: y + 10, width: barW, height: 7)
+                                ctx.fill(Path(barRect), with: .color(Color.gray))
                                 // Left & Right bracket tips
                                 var leftTip = Path()
-                                leftTip.move(to: CGPoint(x: sx, y: y + 13))
-                                leftTip.addLine(to: CGPoint(x: sx + 5, y: y + 13))
-                                leftTip.addLine(to: CGPoint(x: sx, y: y + 18))
+                                leftTip.move(to: CGPoint(x: sx, y: y + 17))
+                                leftTip.addLine(to: CGPoint(x: sx + 6, y: y + 17))
+                                leftTip.addLine(to: CGPoint(x: sx, y: y + 23))
                                 leftTip.closeSubpath()
-                                ctx.fill(leftTip, with: .color(Color.primary.opacity(0.75)))
+                                ctx.fill(leftTip, with: .color(Color.gray))
 
                                 var rightTip = Path()
-                                rightTip.move(to: CGPoint(x: ex, y: y + 13))
-                                rightTip.addLine(to: CGPoint(x: ex - 5, y: y + 13))
-                                rightTip.addLine(to: CGPoint(x: ex, y: y + 18))
+                                rightTip.move(to: CGPoint(x: ex, y: y + 17))
+                                rightTip.addLine(to: CGPoint(x: ex - 6, y: y + 17))
+                                rightTip.addLine(to: CGPoint(x: ex, y: y + 23))
                                 rightTip.closeSubpath()
-                                ctx.fill(rightTip, with: .color(Color.primary.opacity(0.75)))
+                                ctx.fill(rightTip, with: .color(Color.gray))
 
                             case .milestone:
                                 let cy = y + rowHeight * 0.5
-                                let r: CGFloat = 6
+                                let r: CGFloat = 8
                                 var diamond = Path()
                                 diamond.move(to: CGPoint(x: sx, y: cy - r))
                                 diamond.addLine(to: CGPoint(x: sx + r, y: cy))
                                 diamond.addLine(to: CGPoint(x: sx, y: cy + r))
                                 diamond.addLine(to: CGPoint(x: sx - r, y: cy))
                                 diamond.closeSubpath()
-                                ctx.fill(diamond, with: .color(task.isCritical && vm.highlightCriticalPath ? Color.red : Color.accentColor))
+                                ctx.fill(diamond, with: .color(Color.orange))
 
                             case .task:
-                                let barH: CGFloat = (isTracking || vm.showBaselineBars) ? 11 : 14
-                                let barY = y + (isTracking ? 4 : 6)
+                                // Leave room for the baseline bar below when there is one
+                                let hasBaseline = (isTracking || vm.showBaselineBars) && baseMap[task.id] != nil
+                                let barH: CGFloat = hasBaseline ? 15 : 18
+                                let barY = y + (hasBaseline ? 5 : 7)
                                 let barRect = CGRect(x: sx, y: barY, width: barW, height: barH)
-                                let barColor = (task.isCritical && vm.highlightCriticalPath)
-                                    ? Color.red.opacity(0.82)
-                                    : Color.accentColor.opacity(0.82)
-                                ctx.fill(Path(roundedRect: barRect, cornerRadius: 3), with: .color(barColor))
+                                let barColor = vm.showsAsCritical(task) ? Color.red : Color.accentColor
+                                let bar = Path(roundedRect: barRect, cornerRadius: 4)
 
-                                // Progress fill inside bar
+                                // Pale bar for the whole duration, solid part for the completed share
+                                ctx.fill(bar, with: .color(barColor.opacity(0.38)))
                                 if task.percentComplete > 0 {
+                                    var done = ctx
+                                    done.clip(to: bar)
                                     let progW = barW * CGFloat(task.percentComplete / 100.0)
-                                    let progRect = CGRect(x: sx, y: barY + barH - 4, width: progW, height: 3)
-                                    ctx.fill(Path(roundedRect: progRect, cornerRadius: 1), with: .color(Color.white.opacity(0.85)))
+                                    done.fill(Path(CGRect(x: sx, y: barY, width: progW, height: barH)), with: .color(barColor.opacity(0.9)))
                                 }
+                                ctx.stroke(
+                                    Path(roundedRect: barRect.insetBy(dx: 0.5, dy: 0.5), cornerRadius: 3.5),
+                                    with: .color(barColor),
+                                    lineWidth: 1
+                                )
                             }
 
                             // Variance label in Tracking Gantt

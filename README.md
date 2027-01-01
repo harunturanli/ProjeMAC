@@ -27,12 +27,12 @@ Swift 6 + SwiftUI + AppKit (`NSTableView` & `CoreGraphics`) + SQLite (`GRDB.swif
 
 <div align="center">
   <img src="docs/assets/screenshot-gantt-dark.png" alt="ProjeMAC Dark Mode WBS & Gantt" width="880" />
-  <p><em>Karanlık Mod — Ribbon, WBS Tablosu, Gantt, Kritik Yol ve Görev Detayı paneli (örnek proje)</em></p>
+  <p><em>Karanlık Mod — Görev sekmesi: WBS tablosu, Gantt, Kritik Yol ve görev paneli (örnek proje)</em></p>
 </div>
 
 <div align="center">
   <img src="docs/assets/screenshot-tracking-light.png" alt="ProjeMAC Light Mode Tracking Gantt" width="880" />
-  <p><em>Aydınlık Mod — Tracking Gantt: gri Baseline çubukları ve gün cinsinden sapmalar (örnek proje)</em></p>
+  <p><em>Açık Mod — Görünüm sekmesi: Tracking Gantt, gri Baseline çubukları ve gün cinsinden sapmalar; görev paneli kapalı (örnek proje)</em></p>
 </div>
 
 ---
@@ -49,7 +49,7 @@ Swift 6 + SwiftUI + AppKit (`NSTableView` & `CoreGraphics`) + SQLite (`GRDB.swif
 - **Türkiye Resmi & Dini Tatilleri (2025–2035):** Tek tıkla çalışma takvimine 100 tatil kaydı yükleme.
 
 ### 📊 Alışkanlık Koruyan Modern Apple Arayüzü
-- **Modern Apple Ribbon:** `.ultraThinMaterial` arka plan, SF Symbols, daraltılabilir *Görev*, *Kaynak*, *Proje*, *Görünüm* ve *Biçim* sekmeleri; tam Light/Dark Mode uyumu.
+- **Modern Apple Ribbon:** `.ultraThinMaterial` arka plan, SF Symbols, daraltılabilir *Görev*, *Kaynak*, *Proje*, *Görünüm* ve *Biçim* sekmeleri; Komut Paleti'nin yanından seçilebilen **Sistem / Açık / Karanlık** görünüm.
 - **Excel Hızında WBS Tablosu (`NSTableView`):** Hücre içi düzenleme, `Tab` / `Shift+Tab` ile anında girintileme/çıkıntılama, otomatik WBS kodlama (`1`, `1.1`, `1.1.1`) ve özet görev yuvarlama.
 - **Hızlı Süre & Öncül Girişi:** `5g` / `5d`, `4s` / `4h`, `2hf`, `0g` (otomatik Kilometre Taşı) ve `2, 3SS+2g, 4FF-1g` sözdizimi.
 - **Etkileşimli Gantt & Tracking Gantt:** Çubuk sürükleyerek tarih kaydırma, sağ uçtan süre uzatma/kısaltma, ortogonal bağımlılık okları, bolluk çizgisi, Baseline gri çubuğu ve gecikme sapması (`+1.0g`).

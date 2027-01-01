@@ -28,7 +28,7 @@ final class KeyboardWBSTableView: NSTableView {
 
 struct WBSTableView: NSViewRepresentable {
     @ObservedObject var vm: ProjectViewModel
-    static let rowHeight: CGFloat = 26
+    static let rowHeight: CGFloat = 32
 
     func makeCoordinator() -> Coordinator { Coordinator(vm: vm) }
 
@@ -41,25 +41,27 @@ struct WBSTableView: NSViewRepresentable {
         scroll.clipsToBounds = true
 
         let table = KeyboardWBSTableView()
+        // The automatic style can add padding above the first row, which would shift the rows against the Gantt.
+        table.style = .fullWidth
         table.rowHeight = Self.rowHeight
         table.intercellSpacing = NSSize(width: 4, height: 0)
-        table.usesAlternatingRowBackgroundColors = true
-        table.gridStyleMask = [.solidHorizontalGridLineMask, .solidVerticalGridLineMask]
+        table.usesAlternatingRowBackgroundColors = false
+        table.gridStyleMask = .solidHorizontalGridLineMask
         table.allowsColumnReordering = true
         table.allowsColumnResizing = true
         table.columnAutoresizingStyle = .noColumnAutoresizing
-        table.headerView?.frame.size.height = 36
+        table.headerView?.frame.size.height = GanttTimelineHeader.height
 
         let columns: [(String, String, CGFloat)] = [
-            ("id", "#", 34),
-            ("info", "!", 26),
-            ("wbs", "WBS", 52),
-            ("name", "Görev Adı", 220),
-            ("duration", "Süre", 58),
-            ("start", "Başlangıç", 84),
-            ("end", "Bitiş", 84),
-            ("preds", "Öncüller", 76),
-            ("pct", "%", 44),
+            ("id", "#", 28),
+            ("info", "!", 24),
+            ("wbs", "WBS", 42),
+            ("name", "Görev Adı", 196),
+            ("duration", "Süre", 44),
+            ("start", "Başlangıç", 76),
+            ("end", "Bitiş", 76),
+            ("preds", "Öncüller", 60),
+            ("pct", "%", 42),
             ("cost", "Maliyet", 78)
         ]
 
@@ -162,7 +164,7 @@ struct WBSTableView: NSViewRepresentable {
 
         private let dateFormatter: DateFormatter = {
             let f = DateFormatter()
-            f.dateFormat = "dd.MM.yy"
+            f.dateFormat = "dd.MM.yyyy"
             f.timeZone = TimeZone(secondsFromGMT: 0)
             return f
         }()
@@ -191,6 +193,15 @@ struct WBSTableView: NSViewRepresentable {
             }
         }
 
+        func tableView(_ tableView: NSTableView, rowViewForRow row: Int) -> NSTableRowView? {
+            let id = NSUserInterfaceItemIdentifier("task-row")
+            let view = tableView.makeView(withIdentifier: id, owner: self) as? TaskRowView ?? TaskRowView()
+            view.identifier = id
+            let list = vm.visibleTasks
+            view.isCriticalTask = row < list.count && vm.showsAsCritical(list[row])
+            return view
+        }
+
         func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
             let list = vm.visibleTasks
             guard row < list.count, let colId = tableColumn?.identifier.rawValue else { return nil }
@@ -202,7 +213,7 @@ struct WBSTableView: NSViewRepresentable {
             if let reused = tableView.makeView(withIdentifier: cellId, owner: self) as? NSTextField {
                 tf = reused
             } else {
-                tf = NSTextField()
+                tf = CenteredTextField()
                 tf.identifier = cellId
                 tf.isBordered = false
                 tf.drawsBackground = false
@@ -214,9 +225,7 @@ struct WBSTableView: NSViewRepresentable {
             tf.font = isSummary
                 ? NSFont.systemFont(ofSize: 12, weight: .semibold)
                 : NSFont.systemFont(ofSize: 12, weight: .regular)
-            tf.textColor = (task.isCritical && vm.highlightCriticalPath && !isSummary)
-                ? NSColor.systemRed
-                : NSColor.labelColor
+            tf.textColor = .labelColor
             tf.tag = row
             tf.isEditable = false
 
@@ -237,7 +246,18 @@ struct WBSTableView: NSViewRepresentable {
             case "name":
                 let indent = String(repeating: "   ", count: task.outlineLevel)
                 let prefix = task.taskType == .milestone ? "◆ " : (isSummary ? "▾ " : "")
-                tf.stringValue = "\(indent)\(prefix)\(task.name)"
+                let text = NSMutableAttributedString(string: "\(indent)\(prefix)\(task.name)")
+                let all = NSRange(location: 0, length: text.length)
+                let paragraph = NSMutableParagraphStyle()
+                paragraph.lineBreakMode = .byTruncatingTail
+                text.addAttributes(
+                    [.font: tf.font ?? .systemFont(ofSize: 12), .foregroundColor: NSColor.labelColor, .paragraphStyle: paragraph],
+                    range: all
+                )
+                if task.taskType == .milestone {
+                    text.addAttribute(.foregroundColor, value: NSColor.systemOrange, range: NSRange(location: indent.utf16.count, length: 1))
+                }
+                tf.attributedStringValue = text
                 tf.isEditable = true
             case "duration":
                 tf.stringValue = DurationAndPredecessorParser.formatDuration(task.durationMinutes, hoursPerDay: vm.project.hoursPerDay)
@@ -263,9 +283,8 @@ struct WBSTableView: NSViewRepresentable {
                 tf.isEditable = !isSummary
             case "cost":
                 let total = task.fixedCost + task.calculatedCost
-                tf.stringValue = total > 0 ? String(format: "%.0f %@", total, vm.project.currencyCode) : "-"
+                tf.stringValue = CurrencyText.format(total, currencyCode: vm.project.currencyCode)
                 tf.alignment = .right
-                tf.textColor = .secondaryLabelColor
             default:
                 tf.stringValue = ""
             }
@@ -275,6 +294,8 @@ struct WBSTableView: NSViewRepresentable {
         func controlTextDidEndEditing(_ obj: Notification) {
             guard let tf = obj.object as? NSTextField,
                   let table = tableView else { return }
+            // The editor leaves plain text behind; reloading brings back the formatting of the cell.
+            needsReload = true
             defer {
                 // Show what changed (or was rejected) meanwhile, unless editing moved on to another cell.
                 DispatchQueue.main.async { [weak self] in

@@ -26,13 +26,13 @@ Swift 6 + SwiftUI + AppKit (`NSTableView` & `CoreGraphics`) + SQLite (`GRDB.swif
 ## Ekran Görüntüleri
 
 <div align="center">
-  <img src="docs/assets/screenshot-gantt-dark.jpg" alt="ProjeMAC Dark Mode WBS & Gantt" width="880" />
-  <p><em>Karanlık Mod — Modern Apple Ribbon, Excel Hızlı WBS Tablosu, Etkileşimli Gantt, Kritik Yol ve Sağ Inspector</em></p>
+  <img src="docs/assets/screenshot-gantt-dark.png" alt="ProjeMAC Dark Mode WBS & Gantt" width="880" />
+  <p><em>Karanlık Mod — Ribbon, WBS Tablosu, Gantt, Kritik Yol ve Görev Detayı paneli (örnek proje)</em></p>
 </div>
 
 <div align="center">
-  <img src="docs/assets/screenshot-tracking-light.jpg" alt="ProjeMAC Light Mode Tracking Gantt & Command Palette" width="880" />
-  <p><em>Aydınlık Mod — Tracking Gantt (Baseline & Sapmalar) ve Spotlight Tarzı ⌘K Komut Paleti</em></p>
+  <img src="docs/assets/screenshot-tracking-light.png" alt="ProjeMAC Light Mode Tracking Gantt" width="880" />
+  <p><em>Aydınlık Mod — Tracking Gantt: gri Baseline çubukları ve gün cinsinden sapmalar (örnek proje)</em></p>
 </div>
 
 ---

@@ -96,6 +96,7 @@ enum ProjectWindows {
 
     static func register(_ vm: ProjectViewModel?, for window: NSWindow) {
         viewModels.setObject(vm, forKey: window)
+        MenuState.shared.refreshSoon()
     }
 
     /// The windows that show a project, with what they show.
@@ -106,22 +107,6 @@ enum ProjectWindows {
     /// Nil while a sheet such as the save panel has the keyboard.
     static var keyViewModel: ProjectViewModel? {
         NSApp.keyWindow.flatMap { viewModels.object(forKey: $0) }
-    }
-}
-
-/// Edit > Undo/Redo for the text being typed or the project in the front window. (FocusedValues stay empty here until a SwiftUI
-/// control has the focus, which is not the case while the AppKit table is used.)
-struct UndoCommands: Commands {
-    /// Rebuilds the menus when it changes
-    let language: AppLanguage
-
-    var body: some Commands {
-        CommandGroup(replacing: .undoRedo) {
-            Button(L("Geri Al")) { TypingMonitor.shared.undo() }
-                .keyboardShortcut("z", modifiers: .command)
-            Button(L("Yinele")) { TypingMonitor.shared.redo() }
-                .keyboardShortcut("z", modifiers: [.command, .shift])
-        }
     }
 }
 
@@ -209,20 +194,6 @@ struct MainWorkspaceShellView: View {
         }
         // Builds everything anew in the other language, the AppKit table included
         .id(language)
-        .background(
-            // Hidden keyboard shortcut receivers for Cmd+K, Cmd+I, Cmd+L (undo/redo: see UndoCommands)
-            Group {
-                Button("") { vm.commandPaletteOpen.toggle() }
-                    .keyboardShortcut("k", modifiers: .command)
-                Button("") { vm.inspectorOpen.toggle() }
-                    .keyboardShortcut("i", modifiers: .command)
-                    .disabled(vm.showsDashboard)
-                Button("") { vm.linkWithPreviousTask() }
-                    .keyboardShortcut("l", modifiers: .command)
-            }
-            .opacity(0)
-            .frame(width: 0, height: 0)
-        )
         .background(DocumentEditedMarker(vm: vm))
         .environment(\.pendingText, vm.pendingText)
         .sheet(isPresented: $vm.projectSettingsOpen) { ProjectSettingsView(vm: vm).environment(\.locale, AppLanguage.current.locale) }

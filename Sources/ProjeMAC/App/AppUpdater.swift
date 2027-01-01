@@ -227,17 +227,3 @@ final class AppUpdater {
         progressPanel = panel
     }
 }
-
-/// ProjeMAC > Güncellemeleri Denetle…
-struct UpdateCommands: Commands {
-    /// Rebuilds the menus when it changes
-    let language: AppLanguage
-    @AppStorage(AppUpdater.automaticKey) private var automatic = true
-
-    var body: some Commands {
-        CommandGroup(after: .appInfo) {
-            Button(L("Güncellemeleri Denetle…")) { Task { await AppUpdater.shared.check(userInitiated: true) } }
-            Toggle(L("Güncellemeleri Otomatik Denetle"), isOn: $automatic)
-        }
-    }
-}

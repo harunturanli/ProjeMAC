@@ -97,6 +97,7 @@ final class AppLifecycle: NSObject, NSMenuDelegate, NSMenuItemValidation {
             item.target = self
             item.action = #selector(closeFromMenu(_:))
         }
+        SystemMenus.translate()
     }
 
     @objc private func closeFromMenu(_ sender: Any?) {

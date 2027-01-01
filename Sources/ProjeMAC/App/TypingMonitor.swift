@@ -46,6 +46,8 @@ final class TypingMonitor: NSObject {
         return text.undoManager
     }
 
+    var isTyping: Bool { textUndo != nil }
+
     /// Undoes typing first; only then the last change of the project.
     func undo() {
         if let text = textUndo, text.canUndo { text.undo() } else { ProjectWindows.keyViewModel?.performUndo() }

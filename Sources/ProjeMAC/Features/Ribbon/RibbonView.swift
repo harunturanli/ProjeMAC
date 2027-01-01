@@ -216,7 +216,7 @@ struct RibbonView: View {
             iconBtn("doc.on.doc", L("Kopyala (⌘C)"), L("Seçili görevleri alt görevleriyle birlikte panoya kopyalar")) { vm.copySelectedTasks() }
             iconBtn("doc.on.clipboard", L("Yapıştır (⌘V)"), L("Panodaki görevleri seçili görevin altına ekler")) { vm.pasteTasks() }
         }
-        ribbonGroup(L("Düzen")) {
+        ribbonGroup(L("Sıralama")) {
             iconBtn("arrow.up", L("Yukarı Taşı (⌃⌘↑)"), L("Seçili görevi aynı düzeydeki öncekinin üstüne alır")) { vm.moveSelectedTask(up: true) }
             iconBtn("arrow.down", L("Aşağı Taşı (⌃⌘↓)"), L("Seçili görevi aynı düzeydeki sonrakinin altına alır")) { vm.moveSelectedTask(up: false) }
             iconBtn("plus.square.on.square", L("Çoğalt (⌘D)"), L("Seçili görevlerin alt görevleriyle birlikte kopyasını ekler")) { vm.duplicateSelectedTask() }

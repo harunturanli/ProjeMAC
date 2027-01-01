@@ -1934,10 +1934,10 @@ en: Language: {0}
 de: Sprache: {0}
 fr: Langue : {0}
 
-tr: Dil: Türkçe. Dosya ve Düzen gibi macOS menüleri, uygulama yeniden açıldığında değişir.
-en: Language: English. macOS menus such as File and Edit change when the app is reopened.
-de: Sprache: Deutsch. macOS-Menüs wie „Ablage“ und „Bearbeiten“ ändern sich nach dem nächsten Öffnen der App.
-fr: Langue : français. Les menus macOS comme Fichier et Édition changent à la réouverture de l'app.
+tr: Dil: Türkçe. macOS'in kendi eklediği bazı menü satırları ve dosya pencereleri, uygulama yeniden açıldığında değişir.
+en: Language: English. Some menu items added by macOS and its file panels change when the app is reopened.
+de: Sprache: Deutsch. Einige von macOS ergänzte Menüeinträge und die Dateifenster ändern sich nach dem nächsten Öffnen der App.
+fr: Langue : français. Certains éléments de menu ajoutés par macOS et ses fenêtres de fichiers changent à la réouverture de l'app.
 
 tr: Sistem
 en: System
@@ -2139,7 +2139,7 @@ en: Paste (⌘V)
 de: Einfügen (⌘V)
 fr: Coller (⌘V)
 
-tr: Düzen
+tr: Sıralama
 en: Arrange
 de: Anordnen
 fr: Organisation
@@ -3696,5 +3696,147 @@ tr: Adresi Kopyala
 en: Copy Address
 de: Adresse kopieren
 fr: Copier l'adresse
+
+# Menu bar
+
+tr: Dosya
+en: File
+de: Ablage
+fr: Fichier
+
+tr: Düzen
+en: Edit
+de: Bearbeiten
+fr: Édition
+
+tr: Pencere
+en: Window
+de: Fenster
+fr: Fenêtre
+
+tr: Yardım
+en: Help
+de: Hilfe
+fr: Aide
+
+tr: Araçlar
+en: Tools
+de: Werkzeuge
+fr: Outils
+
+tr: ProjeMAC Hakkında
+en: About ProjeMAC
+de: Über ProjeMAC
+fr: À propos de ProjeMAC
+
+tr: Ayarlar…
+en: Settings…
+de: Einstellungen …
+fr: Réglages…
+
+tr: ProjeMAC'i Gizle
+en: Hide ProjeMAC
+de: ProjeMAC ausblenden
+fr: Masquer ProjeMAC
+
+tr: Diğerlerini Gizle
+en: Hide Others
+de: Andere ausblenden
+fr: Masquer les autres
+
+tr: Tümünü Göster
+en: Show All
+de: Alle einblenden
+fr: Tout afficher
+
+tr: ProjeMAC'ten Çık
+en: Quit ProjeMAC
+de: ProjeMAC beenden
+fr: Quitter ProjeMAC
+
+tr: Yeni
+en: New
+de: Neu
+fr: Nouveau
+
+tr: Aç…
+en: Open…
+de: Öffnen …
+fr: Ouvrir…
+
+tr: Menüyü Temizle
+en: Clear Menu
+de: Einträge löschen
+fr: Effacer le menu
+
+tr: Kapat
+en: Close
+de: Schließen
+fr: Fermer
+
+tr: Yeniden Adlandır…
+en: Rename…
+de: Umbenennen …
+fr: Renommer…
+
+tr: Taşı…
+en: Move To…
+de: Bewegen …
+fr: Déplacer vers…
+
+tr: Tümünü Seç
+en: Select All
+de: Alles auswählen
+fr: Tout sélectionner
+
+tr: Simge Durumuna Küçült
+en: Minimize
+de: Im Dock ablegen
+fr: Placer dans le Dock
+
+tr: Büyüt
+en: Zoom
+de: Zoomen
+fr: Réduire/agrandir
+
+tr: Tümünü Öne Getir
+en: Bring All to Front
+de: Alle nach vorne bringen
+fr: Tout ramener au premier plan
+
+tr: İçe Aktar
+en: Import
+de: Importieren
+fr: Importer
+
+tr: Dışa Aktar
+en: Export
+de: Exportieren
+fr: Exporter
+
+tr: Görevi Çoğalt
+en: Duplicate Task
+de: Vorgang duplizieren
+fr: Dupliquer la tâche
+
+tr: Zaman Ölçeğini Yakınlaştır
+en: Zoom In Timescale
+de: Zeitskala vergrößern
+fr: Agrandir l'échelle de temps
+
+tr: Zaman Ölçeğini Uzaklaştır
+en: Zoom Out Timescale
+de: Zeitskala verkleinern
+fr: Réduire l'échelle de temps
+
+tr: Detay Paneli
+en: Details Panel
+de: Detailbereich
+fr: Panneau de détails
+
+tr: ProjeMAC Yardım
+en: ProjeMAC Help
+de: ProjeMAC-Hilfe
+fr: Aide ProjeMAC
 """#
 }

@@ -35,6 +35,7 @@ extension AppLanguage {
         }
         current = language
         language.store()
+        MenuState.shared.refreshSoon()
         for (_, vm) in ProjectWindows.all {
             // Writes the messages about conflicts again
             Task { await vm.rescheduleAndPersist() }
@@ -70,6 +71,6 @@ struct LanguageMenu: View {
     private func choose(_ new: AppLanguage) {
         guard new != language else { return }
         AppLanguage.choose(new)
-        vm.showToast(L("Dil: Türkçe. Dosya ve Düzen gibi macOS menüleri, uygulama yeniden açıldığında değişir."))
+        vm.showToast(L("Dil: Türkçe. macOS'in kendi eklediği bazı menü satırları ve dosya pencereleri, uygulama yeniden açıldığında değişir."))
     }
 }

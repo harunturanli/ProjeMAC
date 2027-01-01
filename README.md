@@ -136,8 +136,12 @@ To quit the app completely, use `⌘Q` or **Quit** from its menu bar icon.
 | Shortcut | Action |
 | :--- | :--- |
 | `⌘K` | Command & Task Palette |
+| `⌘1` – `⌘4` | Gantt / Tracking Gantt / Resource Sheet / Dashboard |
+| `⌘+` / `⌘-` | Zoom Timescale In / Out |
+| `⌘R` | Recalculate |
+| `⌘,` / `⇧⌘,` | App Settings / Project Settings |
 | `⌘I` | Details Panel (Inspector) |
-| `Tab` / `⇧Tab` | Indent / Outdent Task |
+| `Tab` / `⇧Tab` or `⌘]` / `⌘[` | Indent / Outdent Task |
 | `⌘L` | Link to Task Above (FS) |
 | `⌘X` / `⌘C` / `⌘V` | Cut / Copy / Paste Tasks |
 | `⇧` / `⌘` + click | Select Several Tasks |
@@ -161,7 +165,7 @@ Turkish, English, German and French. You choose the language on first launch and
 - Projects are kept only in `.mproj` files, where you choose to save them. The working copy of an open project is kept in the macOS temporary folder.
 - Settings such as language, appearance and company details are stored in your user account on this Mac.
 - There is no account, cloud sync or usage tracking.
-- The app checks GitHub for a new version at most once a day and sends no project data. You can turn this off in the ProjeMAC menu.
+- The app checks GitHub for a new version at most once a day and sends no project data. You can turn this off in ProjeMAC > Settings.
 - **Help > Report a Bug** and **Make a Suggestion** open a draft in your mail app that contains only the app and macOS versions. Sending it is up to you.
 
 ---

@@ -2,7 +2,7 @@
 
 ## Yayınlanmamış
 
-- ProjeMAC artık Türkçenin yanında İngilizce, Almanca ve Fransızca. Dil, üst şeritte görünüm modunun yanındaki küre düğmesinden seçiliyor ve açık bütün pencerelerde hemen değişiyor. Dosya ve Düzen gibi macOS menüleri uygulama yeniden açılınca değişiyor.
+- ProjeMAC artık Türkçenin yanında İngilizce, Almanca ve Fransızca. Dil, üst şeritte görünüm modunun yanındaki küre düğmesinden seçiliyor ve açık bütün pencerelerde hemen değişiyor. macOS'in kendi eklediği bazı menü satırları uygulama yeniden açılınca değişiyor.
 - Ekranlar, mesajlar, Dashboard, PDF, PNG, CSV, müşteri çıktıları, tatil adları ve örnek proje seçilen dilde. Tarih, sayı, para ve süre birimleri de dile uyuyor (`5g`, `5d`, `5T`, `5j`). Projenize yazdığınız adlar ve notlar çevrilmiyor.
 - Süre birimleri ve CSV başlıkları hangi dilde yazılmış olursa olsun tanınıyor. İngilizce CSV'de sütunlar virgülle ayrılıyor.
 - İlk açılışta uygulama dilini soruyor; Türkçe seçili geliyor. Güncelleyenlerde dil ve ayarlar korunuyor.
@@ -10,6 +10,7 @@
 - Düğmelerin üzerine gelince adını, kısayolunu ve ne yaptığını anlatan küçük bir etiket açılıyor; seçilen dilde ve etkin olmayan düğmelerde de.
 - Son pencere kapatılınca ProjeMAC menü çubuğunda çalışmaya devam ediyor. Dock, Finder ya da menü çubuğundan açınca proje, seçim ve geri alma adımlarıyla kaldığı yerden dönüyor. Uygulama Çık ya da `⌘Q` ile kapanıyor.
 - ProjeMAC'in ikinci bir kopyası açılmıyor; açılmak istenen dosya çalışan kopyaya gidiyor.
+- Menü çubuğu yeniden düzenlendi: Dosya, Düzen, Görünüm, Proje, Araçlar, Pencere ve Yardım. Yapılamayacak komutlar soluk görünüyor. Dil, görünüm ve güncelleme seçenekleri yeni Ayarlar penceresinde (`⌘,`).
 - Yardım menüsüne "Hata Bildir" ve "Öneride Bulun" eklendi; e-posta uygulamanızda hazır bir taslak açılıyor.
 - Dar pencerede üst şeritteki düğmeler sekmelerin üstüne binmiyor.
 

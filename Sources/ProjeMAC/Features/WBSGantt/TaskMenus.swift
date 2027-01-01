@@ -74,27 +74,3 @@ enum TaskContextMenu {
         return menu
     }
 }
-
-/// "Görev" in the menu bar, for the project in the front window.
-struct TaskCommands: Commands {
-    /// Rebuilds the menus when it changes
-    let language: AppLanguage
-
-    var body: some Commands {
-        CommandMenu(L("Görev")) {
-            Button(L("Çoğalt")) { ProjectWindows.keyViewModel?.duplicateSelectedTask() }
-                .keyboardShortcut("d", modifiers: .command)
-            Button(L("Yukarı Taşı")) { ProjectWindows.keyViewModel?.moveSelectedTask(up: true) }
-                .keyboardShortcut(.upArrow, modifiers: [.command, .control])
-            Button(L("Aşağı Taşı")) { ProjectWindows.keyViewModel?.moveSelectedTask(up: false) }
-                .keyboardShortcut(.downArrow, modifiers: [.command, .control])
-            Divider()
-            Button(L("Tümünü Daralt")) { ProjectWindows.keyViewModel?.setAllCollapsed(true) }
-            Button(L("Tümünü Genişlet")) { ProjectWindows.keyViewModel?.setAllCollapsed(false) }
-        }
-        CommandMenu(L("Müşteri")) {
-            Section(L("Maliyetsiz Müşteri Çıktısı")) { CustomerExportButtons { ProjectWindows.keyViewModel } }
-            Button(L("Firma ve Müşteri Bilgileri…")) { ProjectWindows.keyViewModel?.customerInfoOpen = true }
-        }
-    }
-}

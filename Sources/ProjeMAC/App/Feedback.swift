@@ -1,6 +1,5 @@
 import AppKit
 import ProjeMACCore
-import SwiftUI
 
 /// Prepares an e-mail to the developer in the user's own mail app. Nothing is sent from here, and apart from the
 /// versions of ProjeMAC and macOS nothing about the user or the project is filled in.
@@ -61,18 +60,5 @@ enum Feedback {
     private static var systemVersion: String {
         let version = ProcessInfo.processInfo.operatingSystemVersion
         return "\(version.majorVersion).\(version.minorVersion).\(version.patchVersion)"
-    }
-}
-
-/// Help > Hata Bildir, Öneride Bulun
-struct FeedbackCommands: Commands {
-    /// Rebuilds the menus when it changes
-    let language: AppLanguage
-
-    var body: some Commands {
-        CommandGroup(after: .help) {
-            Button(L("Hata Bildir")) { Feedback.bug.compose() }
-            Button(L("Öneride Bulun")) { Feedback.suggestion.compose() }
-        }
     }
 }

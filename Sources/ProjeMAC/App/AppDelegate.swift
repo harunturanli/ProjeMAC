@@ -7,6 +7,7 @@ struct ProjeMACApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
 
     @AppStorage(AppLanguage.storageKey) private var language: AppLanguage = .turkish
+    @StateObject private var menu = MenuState.shared
 
     init() { AppLanguage.start() }
 
@@ -17,11 +18,9 @@ struct ProjeMACApp: App {
         }
         .defaultSize(width: 1400, height: 860)
         .commands {
-            UndoCommands(language: language)
-            TaskCommands(language: language)
-            UpdateCommands(language: language)
-            FeedbackCommands(language: language)
+            MainMenuCommands(language: language, state: menu.now)
         }
+        Settings { SettingsView() }
     }
 }
 

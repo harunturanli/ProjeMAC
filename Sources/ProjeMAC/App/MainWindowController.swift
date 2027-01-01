@@ -195,6 +195,7 @@ struct MainWorkspaceShellView: View {
         // Builds everything anew in the other language, the AppKit table included
         .id(language)
         .background(DocumentEditedMarker(vm: vm))
+        .onAppear { vm.adoptCompanyLogo() }
         .environment(\.pendingText, vm.pendingText)
         .sheet(isPresented: $vm.projectSettingsOpen) { ProjectSettingsView(vm: vm).environment(\.locale, AppLanguage.current.locale) }
         .sheet(isPresented: $vm.customerInfoOpen) { CustomerInfoView(vm: vm).environment(\.locale, AppLanguage.current.locale) }

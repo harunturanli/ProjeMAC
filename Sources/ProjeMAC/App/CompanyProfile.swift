@@ -1,7 +1,8 @@
 import AppKit
 import ProjeMACCore
 
-/// Name and logo of the user's own company. They belong to this Mac, not to a project.
+/// Name of the user's own company, and the logo that new projects start with. Every project keeps its own copy of the
+/// logo, so this one can be missing.
 struct CompanyProfile: Equatable {
     var name = ""
     var logo: Data?
@@ -28,14 +29,23 @@ struct CompanyProfileStore {
         defaults.set(profile.name, forKey: Self.nameKey)
     }
 
-    /// Nil when the file is not an image.
-    static func logo(from url: URL) -> Data? {
-        guard let data = try? Data(contentsOf: url) else { return nil }
-        if let png = LogoImage.png(from: data) { return png }
-        // Drawings such as SVG and PDF have no pixels of their own
-        guard let image = NSImage(data: data), image.size.width > 0, image.size.height > 0 else { return nil }
-        let scale = 1000 / max(image.size.width, image.size.height)
-        var rect = CGRect(x: 0, y: 0, width: image.size.width * scale, height: image.size.height * scale)
-        return image.cgImage(forProposedRect: &rect, context: nil, hints: nil).flatMap(LogoImage.png)
+    /// The image in a file as PNG, or the reason why it cannot be used.
+    static func logo(from url: URL) throws -> Data {
+        // Before reading it
+        if let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize, size > LogoImage.maxFileSize { throw LogoImage.tooBig }
+        let data = try Data(contentsOf: url)
+        if let png = try LogoImage.checked(data) { return png }
+        // Drawings have no pixels of their own
+        let start = String(decoding: data.prefix(4096), as: UTF8.self)
+        guard start.hasPrefix("%PDF") || start.range(of: "<svg", options: .caseInsensitive) != nil,
+              let image = NSImage(data: data), image.size.width > 0, image.size.height > 0 else { throw notAnImage }
+        let size = Letterhead.fit(width: image.size.width, height: image.size.height, in: CGSize(width: 1000, height: 1000))
+        var rect = CGRect(origin: .zero, size: size)
+        guard let png = image.cgImage(forProposedRect: &rect, context: nil, hints: nil).flatMap(LogoImage.png) else { throw notAnImage }
+        return png
+    }
+
+    private static var notAnImage: UserError {
+        UserError(L("Bu dosya kullanılabilir bir görsel değil. PNG, JPEG, HEIC, TIFF, GIF, BMP, WebP, SVG ya da PDF seçin."))
     }
 }

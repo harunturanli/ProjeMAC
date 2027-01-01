@@ -12,6 +12,7 @@ public struct ProjectSnapshot: Sendable, Equatable {
     /// Nil when the snapshot says nothing about the baseline
     public let baselineTasks: [BaselineTask]?
     public let baseline: Baseline?
+    public let logos: ProjectLogos?
     public let label: String
 
     public init(
@@ -25,6 +26,7 @@ public struct ProjectSnapshot: Sendable, Equatable {
         resourceLeaves: [CalendarException]? = nil,
         baseline: Baseline? = nil,
         baselineTasks: [BaselineTask]? = nil,
+        logos: ProjectLogos? = nil,
         label: String
     ) {
         self.tasks = tasks
@@ -37,6 +39,7 @@ public struct ProjectSnapshot: Sendable, Equatable {
         self.resourceLeaves = resourceLeaves
         self.baseline = baseline
         self.baselineTasks = baselineTasks
+        self.logos = logos
         self.label = label
     }
 }

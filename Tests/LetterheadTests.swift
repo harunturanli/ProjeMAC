@@ -108,7 +108,19 @@ struct LetterheadTests {
         }
     }
 
-    @Test("Firma bilgisi bütün projelerde, müşteri adı yalnızca kendi projesinde kullanılır ve geri alınır")
+    @Test("Müşteri logosu sağda, firma logosu solda durur ve adlarla üst üste binmez", arguments: [true, false])
+    func bothLogos(withNames: Bool) throws {
+        let png = try PDFExportEngine.exportPNG(
+            project: Project(name: "P", startDate: Fixture.monday, defaultCalendarId: "c"), tasks: [],
+            letterhead: Letterhead(companyName: withNames ? "F" : "", customerName: withNames ? "M" : "", customerLogo: logo(400, 200))
+        )
+        let area = logoArea(try #require(NSBitmapImageRep(data: png)))
+        let box = area.green.union(area.purple)
+        #expect(box.minX > 2200 && box.maxX <= 2506 && box.height <= 76, "\(box)")
+        #expect(area.green.maxY <= area.purple.minY + 4, "Müşteri logosu ters")
+    }
+
+    @Test("Logolar projeyle saklanır, yedeğe girer, geri alınır; firma adı bütün projelerde kullanılır")
     func storage() async throws {
         let (store, clean) = store()
         defer { clean() }
@@ -118,43 +130,117 @@ struct LetterheadTests {
         await settle(vm)
         vm.loadSmallProject()
         await settle(vm)
-        let image = try logo(300, 100)
-        #expect(vm.updateCustomerInfo(company: CompanyProfile(name: "  Işık A.Ş. ", logo: image), customerName: " Deniz Ltd. "))
+        let company = try logo(300, 100), customer = try logo(100, 100)
+        #expect(vm.updateCustomerInfo(
+            companyName: "  Işık A.Ş. ", customerName: " Deniz Ltd. ", companyLogo: company, customerLogo: customer, isLogoForNewProjects: false
+        ))
         await settle(vm)
-        #expect(ProjectViewModel(document: document).project.customerName == "Deniz Ltd.")
-        #expect(store.load() == CompanyProfile(name: "Işık A.Ş.", logo: image))
+        #expect(store.load() == CompanyProfile(name: "Işık A.Ş.", logo: nil), "Logo bu Mac'te kalmamalı")
+        let reopened = ProjectViewModel(document: document)
+        #expect(reopened.project.customerName == "Deniz Ltd." && reopened.logos == ProjectLogos(company: company, customer: customer))
 
-        for (model, hasCustomer) in [(vm, true), (ProjectViewModel(document: ProjectDocument()), false)] {
-            model.companyStore = store
-            await settle(model)
-            if model.tasks.isEmpty { model.loadSmallProject(); await settle(model) }
-            try withTemporaryFile(Data(), ext: "pdf") { url in
-                try withSavePanelReturning(url) { model.exportForCustomerDialog(.pdf) }
-                let text = try #require(PDFDocument(url: url)?.string)
-                #expect(text.contains("Işık A.Ş.") && text.contains("Deniz Ltd.") == hasCustomer)
-            }
+        let copy = FileManager.default.temporaryDirectory.appendingPathComponent("ProjeMAC-Test-\(UUID().uuidString).mproj")
+        defer { try? FileManager.default.removeItem(at: copy) }
+        try document.database.exportSnapshot(to: copy)
+        let restored = try ProjectStateRepository(db: DatabaseManager(fileURL: copy)).fetchLogos(projectId: vm.project.id)
+        #expect(restored == vm.logos, "Kopya dosya logoları içermeli")
+
+        try withTemporaryFile(Data(), ext: "pdf") { url in
+            try withSavePanelReturning(url) { vm.exportForCustomerDialog(.pdf) }
+            let text = try #require(PDFDocument(url: url)?.string)
+            #expect(text.contains("Işık A.Ş.") && text.contains("Deniz Ltd."))
         }
-        #expect(vm.updateCustomerInfo(company: CompanyProfile(name: "", logo: nil), customerName: "Deniz Ltd."))
-        #expect(store.load() == CompanyProfile(), "Logo kaldırılınca dosyası da silinmeli")
         vm.performUndo()
         await settle(vm)
-        #expect(vm.project.customerName == nil && !vm.tasks.isEmpty)
+        #expect(vm.project.customerName == nil && vm.logos.customer == nil && vm.logos.company == nil && !vm.tasks.isEmpty)
+        vm.performRedo()
+        await settle(vm)
+        #expect(ProjectViewModel(document: document).logos == ProjectLogos(company: company, customer: customer))
+    }
+
+    @Test("Eski proje bu Mac'teki logoyu devralır; bilerek kaldırılan logo geri gelmez")
+    func adoption() async throws {
+        let (store, clean) = store()
+        defer { clean() }
+        let company = try logo(300, 100)
+        try store.save(CompanyProfile(name: "", logo: company))
+        let document = ProjectDocument()
+        let vm = ProjectViewModel(document: document)
+        vm.companyStore = store
+        await settle(vm)
+        #expect(vm.logos == ProjectLogos())
+        vm.adoptCompanyLogo()
+        #expect(vm.logos.company == company && !vm.undoManager.canUndo)
+        #expect(vm.updateCustomerInfo(companyName: "", customerName: "", companyLogo: nil, customerLogo: nil, isLogoForNewProjects: false))
+        await settle(vm)
+        let reopened = ProjectViewModel(document: document)
+        reopened.companyStore = store
+        reopened.adoptCompanyLogo()
+        #expect(reopened.logos.company == nil && store.load().logo == company)
     }
 
     @Test("Logo kaydedilemezse bildirilir ve proje değişmez")
     func unwritableFolder() async throws {
         let vm = ProjectViewModel(document: ProjectDocument())
         await settle(vm)
-        vm.companyStore.folder = URL(fileURLWithPath: "/dev/null/yok")
-        #expect(!vm.updateCustomerInfo(company: CompanyProfile(name: "A", logo: try logo(10, 10)), customerName: "B"))
-        #expect(vm.project.customerName == nil)
+        vm.companyStore = CompanyProfileStore(defaults: store().store.defaults, folder: URL(fileURLWithPath: "/dev/null/yok"))
+        #expect(!vm.updateCustomerInfo(
+            companyName: "A", customerName: "B", companyLogo: try logo(40, 40), customerLogo: nil, isLogoForNewProjects: true
+        ))
+        #expect(vm.project.customerName == nil && vm.logos == ProjectLogos())
+    }
+
+    @Test("Excel dosyası açılabilir bir pakettir; logolar ancak varsa içindedir", arguments: [true, false])
+    func excel(withLogos: Bool) throws {
+        let task = TaskItem(projectId: "p", wbsCode: "1", name: "A & B <1>", startDate: Fixture.monday, endDate: Fixture.monday + 86_400)
+        let head = withLogos ? Letterhead(companyName: "F", customerName: "M", logo: try logo(400, 200), customerLogo: try logo(100, 200)) : Letterhead()
+        let data = ExcelExport.workbook(
+            project: Project(name: "P", startDate: Fixture.monday, defaultCalendarId: "c"), tasks: [task], dependencies: [], letterhead: head
+        )
+        try withTemporaryFile(data, ext: "xlsx") { url in
+            func unzip(_ arguments: [String]) throws -> (status: Int32, output: Data) {
+                let process = Process(), pipe = Pipe()
+                process.executableURL = URL(fileURLWithPath: "/usr/bin/unzip")
+                process.arguments = arguments
+                process.standardOutput = pipe
+                try process.run()
+                let output = pipe.fileHandleForReading.readDataToEndOfFile()
+                process.waitUntilExit()
+                return (process.terminationStatus, output)
+            }
+            #expect(try unzip(["-t", url.path]).status == 0)
+            let names = String(decoding: try unzip(["-Z1", url.path]).output, as: UTF8.self).split(separator: "\n").map(String.init)
+            #expect(names.filter { $0.hasSuffix(".png") }.count == (withLogos ? 2 : 0))
+            for name in names where !name.hasSuffix(".png") {
+                // Köşeli ayraç unzip için kalıp işaretidir
+                let pattern = name.replacingOccurrences(of: "[", with: "\\[")
+                #expect(XMLParser(data: try unzip(["-p", url.path, pattern]).output).parse(), "\(name)")
+            }
+            let sheet = String(decoding: try unzip(["-p", url.path, "xl/worksheets/sheet1.xml"]).output, as: UTF8.self)
+            #expect(sheet.contains("A &amp; B &lt;1&gt;") && sheet.contains("<drawing") == withLogos)
+        }
+    }
+
+    @Test("Görsel olmayan, bozuk, çok küçük ve çok büyük dosyalar reddedilir")
+    func rejectedLogos() throws {
+        func isRejected(_ data: Data, _ ext: String = "png") throws -> Bool {
+            var result = false
+            try withTemporaryFile(data, ext: ext) { url in
+                do { _ = try CompanyProfileStore.logo(from: url) } catch is UserError { result = true }
+            }
+            return result
+        }
+        let good = try logo(400, 200)
+        #expect(try !isRejected(good) && !isRejected(good, "jpg"), "Uzantı değil içerik önemlidir")
+        #expect(try isRejected(Data("metin".utf8)) && isRejected(Data()) && isRejected(good.prefix(good.count / 2)))
+        #expect(try isRejected(logo(16, 16)) && isRejected(Data(count: LogoImage.maxFileSize + 1)))
     }
 
     @Test("PNG, JPEG, SVG ve PDF logo olarak okunur, büyük resim küçültülür, resim olmayan dosya reddedilir")
     func logoFormats() throws {
         func read(_ data: Data, _ ext: String) throws -> NSBitmapImageRep? {
             var result: NSBitmapImageRep?
-            try withTemporaryFile(data, ext: ext) { result = CompanyProfileStore.logo(from: $0).flatMap(NSBitmapImageRep.init(data:)) }
+            try withTemporaryFile(data, ext: ext) { result = (try? CompanyProfileStore.logo(from: $0)).flatMap(NSBitmapImageRep.init(data:)) }
             return result
         }
         let big = try logo(3000, 1500)
@@ -182,7 +268,9 @@ struct LetterheadTests {
             try old.migrate(queue)
             try queue.write { try $0.execute(sql: "INSERT INTO projects (id, name, start_date, default_calendar_id, created_at, updated_at) VALUES ('p', 'Eski', 1, 'c', 1, 1)") }
         }
-        let project = try #require(try TaskRepository(db: DatabaseManager(fileURL: url)).fetchProject())
+        let db = try DatabaseManager(fileURL: url)
+        let project = try #require(try TaskRepository(db: db).fetchProject())
         #expect(project.name == "Eski" && project.customerName == nil)
+        #expect(try ProjectStateRepository(db: db).fetchLogos(projectId: "p") == ProjectLogos())
     }
 }

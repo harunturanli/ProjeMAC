@@ -34,10 +34,7 @@ struct CustomerDashboardPage: View {
     private var header: some View {
         VStack(spacing: 14) {
             HStack(spacing: 14) {
-                if let logo = letterhead.logo.flatMap(NSImage.init(data:)), logo.size.width > 0, logo.size.height > 0 {
-                    let scale = min(170 / logo.size.width, 44 / logo.size.height)
-                    Image(nsImage: logo).resizable().frame(width: logo.size.width * scale, height: logo.size.height * scale)
-                }
+                logo(letterhead.logo)
                 Text(letterhead.companyName).font(.system(size: 17, weight: .semibold)).lineLimit(2)
                 Spacer(minLength: 20)
                 if !letterhead.customerName.isEmpty {
@@ -47,8 +44,17 @@ struct CustomerDashboardPage: View {
                     }
                     .frame(maxWidth: 260, alignment: .trailing)
                 }
+                logo(letterhead.customerLogo)
             }
             Rectangle().fill(DashboardColor.grid).frame(height: 1)
+        }
+    }
+
+    @ViewBuilder
+    private func logo(_ data: Data?) -> some View {
+        if let image = data.flatMap(NSImage.init(data:)), image.size.width > 0, image.size.height > 0 {
+            let size = Letterhead.fit(width: image.size.width, height: image.size.height, in: CGSize(width: 170, height: 44))
+            Image(nsImage: image).resizable().interpolation(.high).frame(width: size.width, height: size.height)
         }
     }
 

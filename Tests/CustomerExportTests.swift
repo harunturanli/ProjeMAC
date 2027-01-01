@@ -34,7 +34,7 @@ struct CustomerExportTests {
         return data
     }
 
-    @Test("CSV, XML ve PDF hiçbir iç bilgi içermez ama tüm görevleri içerir", arguments: [CustomerExport.Format.csv, .xml, .pdf])
+    @Test("CSV, Excel, XML ve PDF hiçbir iç bilgi içermez ama tüm görevleri içerir", arguments: [CustomerExport.Format.csv, .xlsx, .xml, .pdf])
     func noInternals(format: CustomerExport.Format) async throws {
         let vm = try await project()
         vm.filterMode = .critical // ekrandaki filtre müşteri çıktısından görev eksiltmemeli

@@ -58,7 +58,7 @@ public enum PDFExportEngine {
         let footerHeight: CGFloat = 22
         let rowHeight: CGFloat = 20
         let top = margin + (letterhead.isEmpty ? 0 : letterheadHeight)
-        let logo = letterhead.logoImage
+        let logos = (company: letterhead.logoImage, customer: letterhead.customerLogoImage)
         let usableHeight = pageSize.height - top - margin - headerHeight - footerHeight
         let rowsPerPage = max(1, Int(usableHeight / rowHeight))
         let totalPages = max(1, Int(ceil(Double(max(1, tasks.count)) / Double(rowsPerPage))))
@@ -74,7 +74,7 @@ public enum PDFExportEngine {
             ctx.translateBy(x: 0, y: pageSize.height)
             ctx.scaleBy(x: 1, y: -1)
 
-            drawLetterhead(letterhead, logo: logo, in: ctx, margin: margin, width: pageSize.width - margin * 2)
+            drawLetterhead(letterhead, logos: logos, in: ctx, margin: margin, width: pageSize.width - margin * 2)
             drawPage(
                 in: ctx,
                 pageSize: pageSize,
@@ -143,7 +143,9 @@ public enum PDFExportEngine {
         let minStart = tasks.map(\.startDate).min() ?? project.startDate
         let maxEnd = max(minStart + 86_400, tasks.map(\.endDate).max() ?? (minStart + 7 * 86_400))
 
-        drawLetterhead(letterhead, logo: letterhead.logoImage, in: ctx, margin: margin, width: width - margin * 2)
+        drawLetterhead(
+            letterhead, logos: (letterhead.logoImage, letterhead.customerLogoImage), in: ctx, margin: margin, width: width - margin * 2
+        )
         drawPage(
             in: ctx,
             pageSize: CGSize(width: width, height: height),
@@ -181,31 +183,43 @@ public enum PDFExportEngine {
 
     private static let letterheadHeight: CGFloat = 48
 
-    /// Logo and company on the left, the customer on the right.
-    private static func drawLetterhead(_ letterhead: Letterhead, logo: CGImage?, in ctx: CGContext, margin: CGFloat, width: CGFloat) {
+    /// The company on the left, the customer on the right, each with its logo at the outer edge.
+    private static func drawLetterhead(
+        _ letterhead: Letterhead, logos: (company: CGImage?, customer: CGImage?), in ctx: CGContext, margin: CGFloat, width: CGFloat
+    ) {
         let height: CGFloat = 36
-        let customerW = letterhead.customerName.isEmpty ? 0 : width * 0.4
-        var x = margin
-        if let logo {
-            let scale = min(170 / CGFloat(logo.width), height / CGFloat(logo.height))
-            let size = CGSize(width: CGFloat(logo.width) * scale, height: CGFloat(logo.height) * scale)
+        let gap: CGFloat = 10
+        let hasCustomer = !letterhead.customerName.isEmpty || logos.customer != nil
+        let customerW = hasCustomer ? width * (logos.customer == nil ? 0.4 : 0.5) : 0
+        let companyW = width - customerW - (hasCustomer ? gap : 0)
+
+        /// Returns the width taken.
+        func draw(_ logo: CGImage?, in side: CGFloat, hasName: Bool, x: (CGFloat) -> CGFloat) -> CGFloat {
+            guard let logo else { return 0 }
+            // Leaves room for the name on narrow pages
+            let box = CGSize(width: min(170, hasName ? side * 0.6 : side), height: height)
+            let size = Letterhead.fit(width: CGFloat(logo.width), height: CGFloat(logo.height), in: box)
             ctx.saveGState()
             // The page is flipped to a top-left origin; flip back so the logo stays upright
-            ctx.translateBy(x: x, y: margin + (height + size.height) / 2)
+            ctx.translateBy(x: x(size.width), y: margin + (height + size.height) / 2)
             ctx.scaleBy(x: 1, y: -1)
             ctx.interpolationQuality = .high
             ctx.draw(logo, in: CGRect(origin: .zero, size: size))
             ctx.restoreGState()
-            x += size.width + 10
+            return size.width + gap
         }
+
+        let left = draw(logos.company, in: companyW, hasName: !letterhead.companyName.isEmpty) { _ in margin }
         drawText(
-            letterhead.companyName, in: ctx, x: x, baseline: margin + height / 2 + 5,
-            maxWidth: margin + width - customerW - 10 - x, size: 14, bold: true
+            letterhead.companyName, in: ctx, x: margin + left, baseline: margin + height / 2 + 5,
+            maxWidth: companyW - left, size: 14, bold: true
         )
-        guard customerW > 0 else { return }
+        guard hasCustomer else { return }
+        let right = draw(logos.customer, in: customerW, hasName: !letterhead.customerName.isEmpty) { margin + width - $0 }
+        guard !letterhead.customerName.isEmpty else { return }
         let customerX = margin + width - customerW
-        drawText(L("Müşteri"), in: ctx, x: customerX, baseline: margin + 12, maxWidth: customerW, size: 8, alignRight: true)
-        drawText(letterhead.customerName, in: ctx, x: customerX, baseline: margin + 27, maxWidth: customerW, size: 12, bold: true, alignRight: true)
+        drawText(L("Müşteri"), in: ctx, x: customerX, baseline: margin + 12, maxWidth: customerW - right, size: 8, alignRight: true)
+        drawText(letterhead.customerName, in: ctx, x: customerX, baseline: margin + 27, maxWidth: customerW - right, size: 12, bold: true, alignRight: true)
     }
 
     private static func drawPage(

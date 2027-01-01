@@ -3,7 +3,7 @@ import GRDB
 
 /// Writes the complete in-memory project state in a single transaction, so the file always
 /// matches what is on screen: rows missing from memory are deleted and a failure changes nothing.
-/// `baselines` are those of slot 0, the only one in use; nil leaves the stored ones as they are.
+/// `baselines` are those of slot 0, the only one in use; nil leaves the stored ones as they are, and so it does for `logos`.
 public struct ProjectStateRepository: Sendable {
     private let db: DatabaseManager
 
@@ -20,7 +20,8 @@ public struct ProjectStateRepository: Sendable {
         baselineTasks: [BaselineTask],
         calendars: [WorkCalendar] = [],
         calendarExceptions: [CalendarException] = [],
-        baselines: [Baseline]? = nil
+        baselines: [Baseline]? = nil,
+        logos: ProjectLogos? = nil
     ) throws {
         let pid = project.id
         let taskIds = Set(tasks.map(\.id))
@@ -42,6 +43,7 @@ public struct ProjectStateRepository: Sendable {
             // A task may reference a parent that is written later in the same transaction.
             try db.execute(sql: "PRAGMA defer_foreign_keys = ON")
             try project.save(db)
+            if let logos { try Self.save(logos, projectId: pid, in: db) }
             // Empty only when the caller has no calendars to manage
             if !calendars.isEmpty {
                 for calendar in calendars { try calendar.save(db) }
@@ -107,6 +109,35 @@ public struct ProjectStateRepository: Sendable {
             for assignment in validAssignments { try assignment.save(db) }
             // Deleting a task cascades to its baseline rows; undoing the deletion has to restore them.
             for row in baselineTasks where taskIds.contains(row.taskId) { try row.save(db) }
+        }
+    }
+
+    // MARK: Logos
+
+    public func fetchLogos(projectId: String) throws -> ProjectLogos {
+        try db.read { db in
+            func image(_ kind: String) throws -> Data? {
+                try Data.fetchOne(db, sql: "SELECT image FROM project_logos WHERE project_id = ? AND kind = ?", arguments: [projectId, kind])
+            }
+            let company = try image("company")
+            return ProjectLogos(
+                company: company.flatMap { $0.isEmpty ? nil : $0 }, customer: try image("customer"), isCompanyDecided: company != nil
+            )
+        }
+    }
+
+    private static func save(_ logos: ProjectLogos, projectId: String, in db: Database) throws {
+        let company = logos.company ?? (logos.isCompanyDecided ? Data() : nil)
+        for (kind, image) in [("company", company), ("customer", logos.customer)] {
+            if let image {
+                // The project is saved after every change, its logos hardly ever differ
+                try db.execute(sql: """
+                    INSERT INTO project_logos (project_id, kind, image) VALUES (?, ?, ?)
+                    ON CONFLICT(project_id, kind) DO UPDATE SET image = excluded.image WHERE image IS NOT excluded.image
+                    """, arguments: [projectId, kind, image])
+            } else {
+                try db.execute(sql: "DELETE FROM project_logos WHERE project_id = ? AND kind = ?", arguments: [projectId, kind])
+            }
         }
     }
 }

@@ -35,7 +35,13 @@ struct MainMenuCommands: Commands {
 
     // MARK: File
 
+    @CommandsBuilder
     private var fileCommands: some Commands {
+        CommandGroup(replacing: .printItem) {
+            Button(L("Yazdır…")) { vm?.printPlan() }
+                .keyboardShortcut("p", modifiers: .command)
+                .disabled(state.isEmpty)
+        }
         CommandGroup(replacing: .importExport) {
             Menu(L("İçe Aktar")) {
                 Button(dialog("MS Project (XML)")) { vm?.importMSPDIXMLDialog() }
@@ -47,6 +53,7 @@ struct MainMenuCommands: Commands {
                 Button(dialog("PDF")) { vm?.exportPDFDialog() }
                     .keyboardShortcut("e", modifiers: [.command, .shift])
                 Button(dialog(L("PNG Görsel"))) { vm?.exportPNGDialog() }
+                Button(dialog("Excel (XLSX)")) { vm?.exportExcelDialog() }
                 Button(dialog("Excel (CSV)")) { vm?.exportCSVDialog() }
                 Button(dialog("MS Project (XML)")) { vm?.exportMSPDIXMLDialog() }
             }

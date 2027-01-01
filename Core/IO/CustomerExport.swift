@@ -4,13 +4,14 @@ import Foundation
 /// rates, resources with their assignments and days off, notes and the critical path.
 public enum CustomerExport {
     public enum Format: String, CaseIterable, Identifiable, Sendable {
-        case pdf, png, csv, xml
+        case pdf, png, xlsx, csv, xml
 
         public var id: String { rawValue }
         public var title: String {
             switch self {
             case .pdf: return "PDF"
             case .png: return L("PNG Görsel")
+            case .xlsx: return "Excel (XLSX)"
             case .csv: return "Excel (CSV)"
             case .xml: return "MS Project (XML)"
             }
@@ -19,6 +20,7 @@ public enum CustomerExport {
             switch self {
             case .pdf: return "doc.richtext"
             case .png: return "photo"
+            case .xlsx: return "tablecells.fill"
             case .csv: return "tablecells"
             case .xml: return "square.and.arrow.up"
             }
@@ -44,6 +46,8 @@ public enum CustomerExport {
                 project: project, tasks: tasks, options: PDFExportOptions(highlightCritical: false), letterhead: letterhead
             )
         case .png: return try PDFExportEngine.exportPNG(project: project, tasks: tasks, highlightCritical: false, letterhead: letterhead)
+        case .xlsx:
+            return ExcelExport.workbook(project: project, tasks: tasks, dependencies: dependencies, letterhead: letterhead, includesCosts: false)
         case .csv: return SpreadsheetIO.exportCSV(project: project, tasks: tasks, dependencies: dependencies, includesCosts: false)
         case .xml:
             return Data(MSPDIXMLExporter.exportXML(

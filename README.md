@@ -100,8 +100,8 @@ The screenshots show the Turkish interface; the app is also available in English
 - **Portable `.mproj` Format:** Each project file is a complete SQLite (WAL) database; changes are written in a single transaction.
 - **MS Project XML (`.xml` / MSPDI):** Imports and exports tasks, hierarchy, dependencies, constraints, resources, assignments, the project calendar and personal leave without external dependencies (baselines, task calendars and resource-specific working hours are not transferred).
 - **MS Project `.mpp` Bridge (optional):** The `mpxj-bridge` helper does not come with the app; build it from `Tools/mpxj-bridge/` and place it in `ProjeMAC.app/Contents/Helpers/`. Alternative: save the file as `.xml` in MS Project.
-- **Customer Output:** PDF, PNG, CSV and MS Project XML without costs, rates, resources, leave, notes or critical path, from its own menu on the Project tab. The one-page **Status Summary**, the Dashboard without costs, is available as PDF or PNG. A logo, company name and customer name can be added to PDF and PNG.
-- **CSV (UTF-8 BOM) & Print-Ready PDF / PNG:** CSV for Excel (columns are recognized by their headers; constraints and manual scheduling included), multi-page vector **PDF** (`A4/A3/Letter`) and a **PNG** Gantt chart with all tasks (2x Retina; 1x for very long projects).
+- **Customer Output:** PDF, PNG, Excel, CSV and MS Project XML without costs, rates, resources, leave, notes or critical path, from its own menu on the Project tab. The one-page **Status Summary**, the Dashboard without costs, is available as PDF or PNG. The names and logos of your company and the customer appear at the top of PDF, PNG, Excel and printed pages; both logos are stored in the project file.
+- **Excel (XLSX), CSV (UTF-8 BOM) & Print-Ready PDF / PNG:** Excel workbook with real dates and numbers, CSV for Excel (columns are recognized by their headers; constraints and manual scheduling included), multi-page vector **PDF** (`A4/A3/Letter`) and a **PNG** Gantt chart with all tasks (2x Retina; 1x for very long projects).
 
 ---
 
@@ -140,6 +140,7 @@ To quit the app completely, use `⌘Q` or **Quit** from its menu bar icon.
 | `⌘+` / `⌘-` | Zoom Timescale In / Out |
 | `⌘R` | Recalculate |
 | `⌘,` / `⇧⌘,` | App Settings / Project Settings |
+| `⌘P` | Print |
 | `⌘I` | Details Panel (Inspector) |
 | `Tab` / `⇧Tab` or `⌘]` / `⌘[` | Indent / Outdent Task |
 | `⌘L` | Link to Task Above (FS) |

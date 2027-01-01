@@ -98,8 +98,8 @@ ProjeMAC, proje planlarını Mac'inizde hazırlamak ve izlemek için yerel bir u
 - **Taşınabilir `.mproj` Formatı:** Her proje dosyası kendi başına tam bir SQLite (WAL) veritabanıdır; değişiklikler tek işlemde (transaction) yazılır.
 - **MS Project XML (`.xml` / MSPDI):** Harici bağımlılık olmadan görev, hiyerarşi, bağımlılık, kısıt, kaynak, atama, proje takvimi ve kişisel izinleri içe ve dışa aktarma (baseline, göreve özel takvimler ve kaynağa özel çalışma saatleri aktarılmaz).
 - **MS Project `.mpp` Köprüsü (isteğe bağlı):** `mpxj-bridge` yan servisi uygulamayla birlikte gelmez; `Tools/mpxj-bridge/` kaynağından derleyip `ProjeMAC.app/Contents/Helpers/` içine koymanız gerekir. Alternatif: dosyayı MS Project'te `.xml` olarak kaydedin.
-- **Müşteri Çıktısı:** Maliyet, ücret, kaynak, izin, not ve kritik yol içermeyen PDF, PNG, CSV ve MS Project XML; Proje sekmesindeki ayrı menüden. Dashboard'un maliyetsiz hâli olan tek sayfalık **Durum Özeti** de PDF veya PNG olarak alınabilir. PDF ve PNG'ye logo, firma ve müşteri adı eklenebilir.
-- **CSV (UTF-8 BOM) & Baskıya Hazır PDF / PNG:** Türkçe Excel uyumlu CSV (sütunlar başlıklarından tanınır; kısıtlar ve manuel planlama dahil), çok sayfalı vektör **PDF** (`A4/A3/Letter`) ve tüm görevleri içeren **PNG** Gantt çıktısı (2x Retina; çok uzun projelerde 1x).
+- **Müşteri Çıktısı:** Maliyet, ücret, kaynak, izin, not ve kritik yol içermeyen PDF, PNG, Excel, CSV ve MS Project XML; Proje sekmesindeki ayrı menüden. Dashboard'un maliyetsiz hâli olan tek sayfalık **Durum Özeti** de PDF veya PNG olarak alınabilir. Firmanızın ve müşterinin adı ile logosu PDF, PNG, Excel ve baskıların üstünde görünür; iki logo da proje dosyasında saklanır.
+- **Excel (XLSX), CSV (UTF-8 BOM) & Baskıya Hazır PDF / PNG:** Gerçek tarih ve sayılar içeren Excel dosyası, Türkçe Excel uyumlu CSV (sütunlar başlıklarından tanınır; kısıtlar ve manuel planlama dahil), çok sayfalı vektör **PDF** (`A4/A3/Letter`) ve tüm görevleri içeren **PNG** Gantt çıktısı (2x Retina; çok uzun projelerde 1x).
 
 ---
 
@@ -138,6 +138,7 @@ Uygulamayı tamamen kapatmak için `⌘Q` ya da menü çubuğundaki simgeden **�
 | `⌘+` / `⌘-` | Zaman Ölçeğini Yakınlaştır / Uzaklaştır |
 | `⌘R` | Yeniden Hesapla |
 | `⌘,` / `⇧⌘,` | Uygulama Ayarları / Proje Ayarları |
+| `⌘P` | Yazdır |
 | `⌘I` | Sağ Detay Paneli (Inspector) |
 | `Tab` / `⇧Tab` veya `⌘]` / `⌘[` | Görevi Girintile (Indent) / Çıkıntıla (Outdent) |
 | `⌘L` | Üstteki Görevle Bağla (FS) |

@@ -14,7 +14,7 @@ public enum MSPDIXMLExporter {
         return "PT\(h)H\(m)M0S"
     }
 
-    private static func escapeXML(_ text: String) -> String {
+    static func escapeXML(_ text: String) -> String {
         // Invisible control characters, as some programs leave them in copied text, make a file unreadable
         String(String.UnicodeScalarView(text.unicodeScalars.filter {
             $0.value >= 0x20 && $0.value != 0xFFFE && $0.value != 0xFFFF || $0 == "\t" || $0 == "\n" || $0 == "\r"

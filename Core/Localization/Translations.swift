@@ -2565,11 +2565,6 @@ en: Company Name
 de: Firmenname
 fr: Nom de la société
 
-tr: Logo
-en: Logo
-de: Logo
-fr: Logo
-
 tr: Seçili logo
 en: Selected logo
 de: Ausgewähltes Logo
@@ -2595,11 +2590,6 @@ en: Your Company
 de: Ihre Firma
 fr: Votre société
 
-tr: Bu Mac'teki bütün projelerde kullanılır. Logoda firma adı yazıyorsa adı boş bırakabilirsiniz.
-en: Used in all projects on this Mac. You can leave the name empty if the logo contains it.
-de: Wird in allen Projekten auf diesem Mac verwendet. Enthält das Logo den Firmennamen, können Sie den Namen leer lassen.
-fr: Utilisé dans tous les projets de ce Mac. Si le logo contient le nom, vous pouvez laisser le nom vide.
-
 tr: Müşteri Adı
 en: Customer Name
 de: Kundenname
@@ -2610,20 +2600,10 @@ en: Used only in this project.
 de: Wird nur in diesem Projekt verwendet.
 fr: Utilisé uniquement dans ce projet.
 
-tr: Müşteri PDF ve PNG'sinin üstünde görünür.
-en: Shown at the top of the customer PDF and PNG.
-de: Erscheint oben auf PDF und PNG für den Kunden.
-fr: Affiché en haut du PDF et du PNG client.
-
 tr: Logo bu Mac'e kaydedilemedi.
 en: The logo could not be saved on this Mac.
 de: Das Logo konnte nicht auf diesem Mac gesichert werden.
 fr: Le logo n'a pas pu être enregistré sur ce Mac.
-
-tr: Bu dosya resim olarak okunamadı.
-en: This file could not be read as an image.
-de: Diese Datei konnte nicht als Bild gelesen werden.
-fr: Ce fichier n'a pas pu être lu comme une image.
 
 
 # Dashboard
@@ -3541,11 +3521,6 @@ en: Adds days on which the resource does not work
 de: Fügt Tage hinzu, an denen die Ressource nicht arbeitet
 fr: Ajoute des jours où la ressource ne travaille pas
 
-tr: PDF ve PNG çıktılarının üstünde görünen görsel
-en: The image at the top of PDF and PNG exports
-de: Das Bild oben auf PDF- und PNG-Ausgaben
-fr: L'image en haut des documents PDF et PNG
-
 tr: Logoyu çıktılardan kaldırır
 en: Removes the logo from the exports
 de: Entfernt das Logo aus den Ausgaben
@@ -3937,5 +3912,82 @@ tr: .mpp dosyası okunamadı. Dosyayı MS Project'te XML olarak kaydedip o dosya
 en: The .mpp file could not be read. Save the file as XML in MS Project and import that file.
 de: Die .mpp-Datei konnte nicht gelesen werden. Speichern Sie die Datei in MS Project als XML und importieren Sie diese.
 fr: Le fichier .mpp n'a pas pu être lu. Enregistrez le fichier au format XML dans MS Project, puis importez-le.
+
+# Logos, Excel and printing
+
+tr: Firma Logosu
+en: Company Logo
+de: Firmenlogo
+fr: Logo de la société
+
+tr: Müşteri Logosu
+en: Customer Logo
+de: Kundenlogo
+fr: Logo du client
+
+tr: Logoyu yeni projelerde de kullan
+en: Use this logo in new projects too
+de: Logo auch in neuen Projekten verwenden
+fr: Utiliser aussi ce logo dans les nouveaux projets
+
+tr: Firma adı bu Mac'teki bütün projelerde kullanılır, logo ise bu projeyle saklanır. Logoda firma adı yazıyorsa adı boş bırakabilirsiniz.
+en: The company name is used in all projects on this Mac; the logo is stored with this project. You can leave the name empty if the logo contains it.
+de: Der Firmenname wird in allen Projekten auf diesem Mac verwendet, das Logo wird mit diesem Projekt gesichert. Enthält das Logo den Namen, können Sie ihn leer lassen.
+fr: Le nom de la société est utilisé dans tous les projets de ce Mac ; le logo est enregistré avec ce projet. Si le logo contient le nom, vous pouvez laisser le nom vide.
+
+tr: PDF, PNG, Excel ve yazdırma çıktılarının üstünde görünür.
+en: Shown at the top of PDF, PNG, Excel and printed pages.
+de: Erscheint oben auf PDF, PNG, Excel und Ausdrucken.
+fr: Affiché en haut des PDF, PNG, fichiers Excel et impressions.
+
+tr: PDF, PNG, Excel ve baskıların üstünde görünen görsel
+en: The image at the top of PDF, PNG, Excel and printed pages
+de: Das Bild oben auf PDF, PNG, Excel und Ausdrucken
+fr: L'image en haut des PDF, PNG, fichiers Excel et impressions
+
+tr: Dosya çok büyük. En fazla 20 MB boyutunda bir görsel seçin.
+en: The file is too large. Choose an image of at most 20 MB.
+de: Die Datei ist zu groß. Wählen Sie ein Bild mit höchstens 20 MB.
+fr: Le fichier est trop volumineux. Choisissez une image de 20 Mo au maximum.
+
+tr: Görselin çözünürlüğü çok yüksek. En fazla 100 megapiksel olabilir.
+en: The resolution of the image is too high. It can have at most 100 megapixels.
+de: Die Auflösung des Bildes ist zu hoch. Erlaubt sind höchstens 100 Megapixel.
+fr: La résolution de l'image est trop élevée. Elle peut avoir 100 mégapixels au maximum.
+
+tr: Görsel çok küçük. Uzun kenarı en az 32 piksel olmalı.
+en: The image is too small. Its longer side must have at least 32 pixels.
+de: Das Bild ist zu klein. Die längere Seite muss mindestens 32 Pixel haben.
+fr: L'image est trop petite. Son plus grand côté doit avoir au moins 32 pixels.
+
+tr: Görsel dosyası eksik ya da bozuk.
+en: The image file is incomplete or damaged.
+de: Die Bilddatei ist unvollständig oder beschädigt.
+fr: Le fichier image est incomplet ou endommagé.
+
+tr: Bu dosya kullanılabilir bir görsel değil. PNG, JPEG, HEIC, TIFF, GIF, BMP, WebP, SVG ya da PDF seçin.
+en: This file is not a usable image. Choose a PNG, JPEG, HEIC, TIFF, GIF, BMP, WebP, SVG or PDF.
+de: Diese Datei ist kein verwendbares Bild. Wählen Sie PNG, JPEG, HEIC, TIFF, GIF, BMP, WebP, SVG oder PDF.
+fr: Ce fichier n'est pas une image utilisable. Choisissez un fichier PNG, JPEG, HEIC, TIFF, GIF, BMP, WebP, SVG ou PDF.
+
+tr: Yazdır…
+en: Print…
+de: Drucken …
+fr: Imprimer…
+
+tr: Yazdırılamadı: {}
+en: Printing failed: {0}
+de: Drucken fehlgeschlagen: {0}
+fr: Échec de l'impression : {0}
+
+tr: Excel dosyası dışa aktarıldı.
+en: Excel file exported.
+de: Excel-Datei exportiert.
+fr: Fichier Excel exporté.
+
+tr: Excel dosyası yazılamadı: {}
+en: The Excel file could not be written: {0}
+de: Die Excel-Datei konnte nicht geschrieben werden: {0}
+fr: Le fichier Excel n'a pas pu être écrit : {0}
 """#
 }

@@ -37,6 +37,7 @@ public final class DatabaseManager: Sendable {
         var migrator = DatabaseMigrator()
         V1_InitialSchema.register(in: &migrator)
         V2_CustomerName.register(in: &migrator)
+        V3_ProjectLogos.register(in: &migrator)
         return migrator
     }
 

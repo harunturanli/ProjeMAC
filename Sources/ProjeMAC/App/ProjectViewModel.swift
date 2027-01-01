@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import PDFKit
 import ProjeMACCore
 import SwiftUI
 
@@ -104,6 +105,7 @@ public final class ProjectViewModel: ObservableObject {
     @Published public var commandPaletteOpen: Bool = false
     @Published public var projectSettingsOpen: Bool = false
     @Published public var customerInfoOpen = false
+    @Published public internal(set) var logos = ProjectLogos()
     var companyStore = CompanyProfileStore()
     @Published public var calendarSettingsOpen: Bool = false
     @Published public var toastMessage: String?
@@ -207,6 +209,7 @@ public final class ProjectViewModel: ObservableObject {
                 .flatMap { try calendarRepo.fetchExceptions(calendarId: $0.id) }
             baseline = try baselineRepo.fetchBaselines(projectId: pid).first { $0.slotNumber == 0 }
             baselineTasks = try baseline.map { try baselineRepo.fetchBaselineTasks(baselineId: $0.id) } ?? []
+            logos = try stateRepo.fetchLogos(projectId: pid)
             isFullyLoaded = true
         } catch {
             isFullyLoaded = false
@@ -236,6 +239,7 @@ public final class ProjectViewModel: ObservableObject {
             resourceLeaves: resourceLeaves,
             baseline: baseline,
             baselineTasks: baselineTasks,
+            logos: logos,
             label: label
         )
     }
@@ -249,6 +253,7 @@ public final class ProjectViewModel: ObservableObject {
         resources = snapshot.resources
         assignments = snapshot.assignments
         if let p = snapshot.project { project = p }
+        if let l = snapshot.logos, l != logos { logos = l }
         if let c = snapshot.calendars, c != calendars { calendars = c }
         if let e = snapshot.calendarExceptions, e != calendarExceptions { calendarExceptions = e }
         if let l = snapshot.resourceLeaves, l != resourceLeaves { resourceLeaves = l }
@@ -337,7 +342,8 @@ public final class ProjectViewModel: ObservableObject {
             baselineTasks: baselineTasks,
             calendars: calendars,
             calendarExceptions: calendarExceptions + resourceLeaves,
-            baselines: baseline.map { [$0] } ?? []
+            baselines: baseline.map { [$0] } ?? [],
+            logos: logos
         )
     }
 
@@ -474,15 +480,49 @@ public final class ProjectViewModel: ObservableObject {
         panel.nameFieldStringValue = "\(project.name).pdf"
         if panel.runModal() == .OK, let url = panel.url {
             do {
-                let data = try PDFExportEngine.exportPDF(
-                    project: project,
-                    tasks: filteredTasks,
-                    options: PDFExportOptions(paperSize: .a4, landscape: true, highlightCritical: highlightCriticalPath)
-                )
-                try data.write(to: url, options: .atomic)
+                try planPDF().write(to: url, options: .atomic)
                 showToast(L("Çok sayfalı vektör PDF dışa aktarıldı."))
             } catch {
                 showToast(L("PDF hatası: \(UserMessage.text(for: error))"))
+            }
+        }
+    }
+
+    private func planPDF() throws -> Data {
+        try PDFExportEngine.exportPDF(
+            project: project,
+            tasks: filteredTasks,
+            options: PDFExportOptions(paperSize: .a4, landscape: true, highlightCritical: highlightCriticalPath),
+            letterhead: letterhead()
+        )
+    }
+
+    /// Prints the same pages as the PDF.
+    func printPlan() {
+        do {
+            let info = NSPrintInfo.shared.copy() as? NSPrintInfo ?? NSPrintInfo()
+            info.orientation = .landscape
+            guard let pages = PDFDocument(data: try planPDF()),
+                  let operation = pages.printOperation(for: info, scalingMode: .pageScaleToFit, autoRotate: true) else {
+                throw UserError(L("Sayfa çizilemedi."), detail: "print operation")
+            }
+            operation.jobTitle = project.name
+            operation.run()
+        } catch {
+            showToast(L("Yazdırılamadı: \(UserMessage.text(for: error))"))
+        }
+    }
+
+    public func exportExcelDialog() {
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = "\(project.name).xlsx"
+        if panel.runModal() == .OK, let url = panel.url {
+            do {
+                let data = ExcelExport.workbook(project: project, tasks: tasks, dependencies: dependencies, letterhead: letterhead())
+                try data.write(to: url, options: .atomic)
+                showToast(L("Excel dosyası dışa aktarıldı."))
+            } catch {
+                showToast(L("Excel dosyası yazılamadı: \(UserMessage.text(for: error))"))
             }
         }
     }
@@ -495,7 +535,8 @@ public final class ProjectViewModel: ObservableObject {
                 let data = try PDFExportEngine.exportPNG(
                     project: project,
                     tasks: filteredTasks,
-                    highlightCritical: highlightCriticalPath
+                    highlightCritical: highlightCriticalPath,
+                    letterhead: letterhead()
                 )
                 try data.write(to: url, options: .atomic)
                 showToast(L("Yüksek çözünürlüklü PNG dışa aktarıldı."))
@@ -505,18 +546,41 @@ public final class ProjectViewModel: ObservableObject {
         }
     }
 
-    /// Returns false when the company could not be stored; then nothing changes.
-    func updateCustomerInfo(company: CompanyProfile, customerName: String) -> Bool {
-        var company = company
-        company.name = company.name.trimmingCharacters(in: .whitespacesAndNewlines)
-        if company != companyStore.load() {
+    /// Gives a project from before logos were part of the file the one that was kept on this Mac. It is written with
+    /// the next change, so that looking at a file does not change it.
+    func adoptCompanyLogo() {
+        guard isFullyLoaded, !logos.isCompanyDecided, let logo = companyStore.load().logo else { return }
+        logos.company = logo
+        logos.isCompanyDecided = true
+    }
+
+    private func letterhead() -> Letterhead {
+        adoptCompanyLogo()
+        return Letterhead(
+            companyName: companyStore.load().name, customerName: project.customerName ?? "", logo: logos.company, customerLogo: logos.customer
+        )
+    }
+
+    /// Returns false when the logo for new projects could not be stored; then nothing changes.
+    func updateCustomerInfo(
+        companyName: String, customerName: String, companyLogo: Data?, customerLogo: Data?, isLogoForNewProjects: Bool
+    ) -> Bool {
+        let stored = companyStore.load()
+        var company = stored
+        company.name = companyName.trimmingCharacters(in: .whitespacesAndNewlines)
+        if isLogoForNewProjects { company.logo = companyLogo }
+        if company != stored {
             do { try companyStore.save(company) } catch { return false }
         }
         let trimmed = customerName.trimmingCharacters(in: .whitespacesAndNewlines)
         let customer = trimmed.isEmpty ? nil : trimmed
-        guard customer != project.customerName else { return true }
-        recordUndo(L("Müşteri Adı"))
+        let newLogos = ProjectLogos(
+            company: companyLogo, customer: customerLogo, isCompanyDecided: logos.isCompanyDecided || companyLogo != logos.company
+        )
+        guard customer != project.customerName || newLogos != logos else { return true }
+        recordUndo(L("Firma ve Müşteri Bilgileri"))
         project.customerName = customer
+        logos = newLogos
         Task { await rescheduleAndPersist() }
         return true
     }
@@ -547,9 +611,8 @@ public final class ProjectViewModel: ObservableObject {
         let panel = NSSavePanel()
         panel.nameFieldStringValue = "\(project.name) - \(kind).\(format.rawValue)"
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        let company = companyStore.load()
         do {
-            let data = try makeData(Letterhead(companyName: company.name, customerName: project.customerName ?? "", logo: company.logo))
+            let data = try makeData(letterhead())
             try data.write(to: url, options: .atomic)
             showToast(L("Müşteri çıktısı hazır: maliyet, kaynak ve not içermez."))
         } catch {

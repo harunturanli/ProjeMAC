@@ -232,20 +232,7 @@ private struct BackupView: View {
             }
             work.step(L("Yedek yazılıyor ve denetleniyor…"))
             try await work.inBackground { [work] in
-                // Checked under another name first, so that an older backup is only replaced by a good one
-                let fm = FileManager.default
-                let folder = try fm.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: url, create: true)
-                defer { try? fm.removeItem(at: folder) }
-                let draft = folder.appendingPathComponent(url.lastPathComponent)
-                try output.data.write(to: draft)
-                let check = try BackupArchive.read(try Data(contentsOf: draft), password: secret, progress: work.report)
-                guard check.manifest == output.manifest else { throw BackupError.damaged }
-                try Task.checkCancellation()
-                if fm.fileExists(atPath: url.path) {
-                    _ = try fm.replaceItemAt(url, withItemAt: draft)
-                } else {
-                    try fm.moveItem(at: draft, to: url)
-                }
+                try BackupArchive.write(output, to: url, password: secret, progress: work.report)
             }
             password = ""
             repeated = ""

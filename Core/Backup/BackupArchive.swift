@@ -160,7 +160,9 @@ public enum BackupArchive {
             progress(Double(i + 1) / Double(sources.count) * 0.8)
         }
         let manifest = BackupManifest(
-            schemaVersion: DatabaseManager.schemaVersion, appVersion: appVersion, appBuild: appBuild, createdAt: date,
+            // The file holds whole seconds; with more here, what is read back would never be equal
+            schemaVersion: DatabaseManager.schemaVersion, appVersion: appVersion, appBuild: appBuild,
+            createdAt: Date(timeIntervalSince1970: date.timeIntervalSince1970.rounded(.down)),
             settings: settings, entries: entries
         )
         let list = try encoder.encode(manifest)
@@ -186,6 +188,23 @@ public enum BackupArchive {
         data.append(Data(SHA256.hash(data: data)))
         progress(1)
         return Output(data: data, manifest: manifest, skipped: skipped)
+    }
+
+    /// Writes a backup and reads it back under another name first, so that an older one is only replaced by a good one.
+    public static func write(_ output: Output, to url: URL, password: String? = nil, progress: (Double) -> Void = { _ in }) throws {
+        let fm = FileManager.default
+        let folder = try fm.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: url, create: true)
+        defer { try? fm.removeItem(at: folder) }
+        let draft = folder.appendingPathComponent(url.lastPathComponent)
+        try output.data.write(to: draft)
+        let check = try read(try Data(contentsOf: draft), password: password, progress: progress)
+        guard check.manifest == output.manifest else { throw BackupError.damaged }
+        try Task.checkCancellation()
+        if fm.fileExists(atPath: url.path) {
+            _ = try fm.replaceItemAt(url, withItemAt: draft)
+        } else {
+            try fm.moveItem(at: draft, to: url)
+        }
     }
 
     // MARK: Reading

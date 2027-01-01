@@ -55,6 +55,39 @@ struct BackupTests {
         }
     }
 
+    @Test("Yedek her anda yazılır ve denetimden geçer; eskisinin yerini alır", arguments: [0, 0.37, 0.999], [nil, "doğru parola"])
+    func written(fraction: Double, password: String?) async throws {
+        let (_, data) = try await project("A")
+        let output = try BackupArchive.make(
+            [.project(name: "A", folder: nil, content: .data(data))], settings: settings, appVersion: "1.3.0", appBuild: "11",
+            password: password, date: Date(timeIntervalSince1970: 1_800_000_000 + fraction)
+        )
+        try await withFolder { folder in
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let url = folder.appendingPathComponent("Yedek.projemacbackup")
+            try Data("eski".utf8).write(to: url)
+            try BackupArchive.write(output, to: url, password: password)
+            #expect(try Data(contentsOf: url) == output.data)
+            #expect(try BackupArchive.read(Data(contentsOf: url), password: password).manifest == output.manifest)
+        }
+    }
+
+    @Test("Yazılırken denetimden geçmeyen yedek eskisinin yerini almaz")
+    func writtenDamaged() async throws {
+        let (_, data) = try await project("A")
+        let good = try BackupArchive.make(
+            [.project(name: "A", folder: nil, content: .data(data))], settings: settings, appVersion: "1.3.0", appBuild: "11"
+        )
+        let bad = BackupArchive.Output(data: Data(good.data.dropLast(10)), manifest: good.manifest, skipped: [])
+        try await withFolder { folder in
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let url = folder.appendingPathComponent("Yedek.projemacbackup")
+            try Data("eski".utf8).write(to: url)
+            #expect(throws: BackupError.damaged) { try BackupArchive.write(bad, to: url) }
+            #expect(try Data(contentsOf: url) == Data("eski".utf8))
+        }
+    }
+
     @Test("Yanlış parola, bozuk, kesilmiş, yabancı ve daha yeni dosyalar reddedilir")
     func rejected() async throws {
         let (_, data) = try await project("A")

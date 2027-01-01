@@ -1,5 +1,10 @@
 # Sürüm Notları
 
+## 1.0.4
+
+- ProjeMAC menüsüne "Güncellemeleri Denetle…" eklendi. Yeni sürüm varsa yenilikleri gösterir; onaylarsanız indirir, doğrular, kurar ve uygulamayı yeniden açar.
+- Uygulama açılışta günde en fazla bir kez kendiliğinden denetler. Aynı menüden kapatılabilir.
+
 ## 1.0.3
 
 - Komut Paleti'nin yanındaki düğmeyle görünüm seçilebiliyor: Sistem, Açık veya Karanlık. Seçim uygulama kapanınca da korunur.

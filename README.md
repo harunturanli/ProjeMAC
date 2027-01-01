@@ -52,6 +52,7 @@ Swift 6 + SwiftUI + AppKit (`NSTableView` & `CoreGraphics`) + SQLite (`GRDB.swif
 - **Modern Apple Ribbon:** `.ultraThinMaterial` arka plan, SF Symbols, daraltılabilir *Görev*, *Kaynak*, *Proje*, *Görünüm* ve *Biçim* sekmeleri; Komut Paleti'nin yanından seçilebilen **Sistem / Açık / Karanlık** görünüm.
 - **Excel Hızında WBS Tablosu (`NSTableView`):** Hücre içi düzenleme, `Tab` / `Shift+Tab` ile anında girintileme/çıkıntılama, otomatik WBS kodlama (`1`, `1.1`, `1.1.1`) ve özet görev yuvarlama.
 - **Hızlı Süre & Öncül Girişi:** `5g` / `5d`, `4s` / `4h`, `2hf`, `0g` (otomatik Kilometre Taşı) ve `2, 3SS+2g, 4FF-1g` sözdizimi.
+- **Uygulama içinden güncelleme:** Yeni sürüm çıkınca haber verir; onaylarsanız indirir, doğrular ve kurar. Bunun için günde en fazla bir kez GitHub'daki sürüm bilgisine bakar, proje verisi göndermez; ProjeMAC menüsünden kapatılabilir.
 - **Etkileşimli Gantt & Tracking Gantt:** Çubuk sürükleyerek tarih kaydırma, sağ uçtan süre uzatma/kısaltma, ortogonal bağımlılık okları, bolluk çizgisi, Baseline gri çubuğu ve gecikme sapması (`+1.0g`).
 - **`⌘K` Komut Paleti & `⌘I` Inspector:** Komutlara, görünümlere ve görevlere Spotlight hızında erişim; atomik `⌘Z` / `⌘⇧Z` geri al / yinele.
 

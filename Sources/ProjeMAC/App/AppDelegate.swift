@@ -11,7 +11,10 @@ struct ProjeMACApp: App {
                 .frame(minWidth: 1024, minHeight: 680)
         }
         .defaultSize(width: 1400, height: 860)
-        .commands { UndoCommands() }
+        .commands {
+            UndoCommands()
+            UpdateCommands()
+        }
     }
 }
 
@@ -25,5 +28,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             NSApp.applicationIconImage = img
         }
         NSApp.activate(ignoringOtherApps: true)
+        AppUpdater.shared.checkAtLaunch()
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        AppUpdater.shared.installStagedUpdate()
     }
 }

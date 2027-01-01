@@ -1,5 +1,10 @@
 # Sürüm Notları
 
+## 1.2.0
+
+- Dashboard sekmesi eklendi: tamamlanma ve beklenen ilerleme, bitiş, kalan süre, maliyet, geciken ve kritik işler, ilerleme eğrisi, görev durumu, kilometre taşları, aşamalar, maliyet dağılımı, kaynak iş yükü ve dikkat gerektirenler tek sayfada. Kaydedilmiş bir baseline varsa karşılaştırma ona göre yapılır. Görevlere tıklayınca Gantt'ta açılır.
+- Müşteri çıktılarına "Durum Özeti" eklendi: Dashboard'un logolu, firma ve müşteri adlı, tek sayfalık PDF veya PNG'si. İlerleme, tarihler, kilometre taşları ve aşamalar yer alır; maliyet, kaynak ve kritik yol yer almaz.
+
 ## 1.1.0
 
 - Özet görevler ▾ işaretine tıklayarak veya sol/sağ ok tuşuyla daraltılıp genişletilebiliyor. Durum projeyle saklanır; PDF, PNG ve CSV çıktıları tüm görevleri içermeye devam eder.

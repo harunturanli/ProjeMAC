@@ -9,6 +9,7 @@ public enum RibbonTab: String, CaseIterable, Identifiable {
     case project = "Proje"
     case view = "Görünüm"
     case format = "Biçim"
+    case dashboard = "Dashboard"
     public var id: String { rawValue }
 }
 
@@ -81,7 +82,10 @@ public final class ProjectViewModel: ObservableObject {
     // UI State
     @Published public var selectedRibbonTab: RibbonTab = .task
     @Published public var isRibbonCollapsed: Bool = false
-    @Published public var activeView: ActiveWorkspaceView = .gantt
+    @Published public var activeView: ActiveWorkspaceView = .gantt {
+        // Whoever asks for a view wants to see it, not the dashboard
+        didSet { if showsDashboard { selectedRibbonTab = .task } }
+    }
     @Published public var zoomLevel: GanttZoomLevel = .day
     @Published public var filterMode: TaskFilterMode = .all
     /// The task shown in the inspector. Setting it selects only this task; see `select(_:primary:)`.
@@ -495,20 +499,33 @@ public final class ProjectViewModel: ObservableObject {
 
     /// Saves the whole plan without costs and other internal details.
     public func exportForCustomerDialog(_ format: CustomerExport.Format) {
+        saveForCustomer("Müşteri", format) { letterhead in
+            try CustomerExport.data(
+                format, project: project, tasks: tasks, dependencies: dependencies,
+                calendar: activeCalendar, calendarExceptions: calendarExceptions, letterhead: letterhead
+            )
+        }
+    }
+
+    /// Saves the dashboard without costs and other internal details, as PDF or PNG.
+    func exportDashboardForCustomerDialog(_ format: CustomerExport.Format) {
+        saveForCustomer("Durum Özeti", format) { letterhead in
+            guard let summary = dashboardSummary(now: DashboardSummary.currentTime()) else { throw CustomerDashboardPage.ExportError.failed }
+            return try CustomerDashboardPage(vm: self, summary: summary, letterhead: letterhead).data(format)
+        }
+    }
+
+    private func saveForCustomer(_ kind: String, _ format: CustomerExport.Format, _ makeData: (Letterhead) throws -> Data) {
         guard !tasks.isEmpty else {
             showToast("Müşteri çıktısı için önce görev ekleyin.")
             return
         }
         let panel = NSSavePanel()
-        panel.nameFieldStringValue = "\(project.name) - Müşteri.\(format.rawValue)"
+        panel.nameFieldStringValue = "\(project.name) - \(kind).\(format.rawValue)"
         guard panel.runModal() == .OK, let url = panel.url else { return }
         let company = companyStore.load()
         do {
-            let data = try CustomerExport.data(
-                format, project: project, tasks: tasks, dependencies: dependencies,
-                calendar: activeCalendar, calendarExceptions: calendarExceptions,
-                letterhead: Letterhead(companyName: company.name, customerName: project.customerName ?? "", logo: company.logo)
-            )
+            let data = try makeData(Letterhead(companyName: company.name, customerName: project.customerName ?? "", logo: company.logo))
             try data.write(to: url, options: .atomic)
             showToast("Müşteri çıktısı hazır: maliyet, kaynak ve not içermez.")
         } catch {

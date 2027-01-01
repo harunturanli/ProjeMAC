@@ -104,6 +104,7 @@ struct RibbonView: View {
                             .foregroundStyle(vm.inspectorOpen ? Color.accentColor : .secondary)
                     }
                     .buttonStyle(.plain)
+                    .disabled(vm.showsDashboard)
                     .help("Detay Paneli (⌘I)")
                     .padding(.horizontal, 4)
 
@@ -133,6 +134,7 @@ struct RibbonView: View {
                         case .project: projectRibbonContent
                         case .view: viewRibbonContent
                         case .format: formatRibbonContent
+                        case .dashboard: dashboardRibbonContent
                         }
                     }
                     .padding(.horizontal, 14)
@@ -147,7 +149,7 @@ struct RibbonView: View {
     private var tabPicker: some View {
         HStack(spacing: 2) {
             ForEach(RibbonTab.allCases) { tab in
-                let isActive = vm.selectedRibbonTab == tab && !vm.isRibbonCollapsed
+                let isActive = vm.selectedRibbonTab == tab && (!vm.isRibbonCollapsed || tab == .dashboard)
                 Button {
                     withAnimation(.easeInOut(duration: 0.14)) {
                         vm.selectedRibbonTab = tab
@@ -319,6 +321,32 @@ struct RibbonView: View {
         .font(.system(size: 11.5))
     }
 
+    @ViewBuilder
+    private var dashboardRibbonContent: some View {
+        ribbonGroup("Proje") {
+            ribbonBtn("gearshape", "Proje Ayarları") { vm.projectSettingsOpen = true }
+            ribbonBtn("flag.checkered", "Baseline Kaydet") { vm.captureBaseline0() }
+            ribbonBtn("chart.bar.doc.horizontal", "Kaynakları Dengele") { Task { await vm.levelResources() } }
+                .disabled(vm.isLeveling)
+        }
+        ribbonGroup("Müşteri") {
+            Menu {
+                Section("Maliyet, kaynak ve kritik yol içermez") { CustomerDashboardButtons { vm } }
+                Button("Firma ve Müşteri Bilgileri…") { vm.customerInfoOpen = true }
+            } label: {
+                ribbonLabel("person.crop.rectangle", "Müşteri Özeti ▾")
+            }
+            .menuStyle(.button)
+            .menuIndicator(.hidden)
+            .buttonStyle(.plain)
+            .fixedSize()
+            .help("Bu sayfanın müşteriye verilebilecek, maliyet içermeyen çıktısı")
+            .accessibilityLabel("Müşteri Özeti")
+        }
+        Text("Kartlardaki görevlere tıklayınca Gantt'ta açılır.")
+            .font(.system(size: 11)).foregroundStyle(.secondary)
+    }
+
     private func ribbonGroup<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
         HStack(spacing: 2) { content() }
             .padding(.horizontal, 5)
@@ -371,6 +399,20 @@ struct CustomerExportButtons: View {
     var body: some View {
         ForEach(CustomerExport.Format.allCases) { format in
             Button { viewModel()?.exportForCustomerDialog(format) } label: { Label("\(format.title)…", systemImage: format.icon) }
+        }
+        Divider()
+        CustomerDashboardButtons(viewModel: viewModel)
+    }
+}
+
+struct CustomerDashboardButtons: View {
+    let viewModel: () -> ProjectViewModel?
+
+    var body: some View {
+        ForEach(CustomerDashboardPage.formats) { format in
+            Button { viewModel()?.exportDashboardForCustomerDialog(format) } label: {
+                Label("Durum Özeti: \(format.title)…", systemImage: "chart.pie")
+            }
         }
     }
 }

@@ -48,6 +48,61 @@ struct CustomerExportTests {
         #expect(vm.tasks == before, "Dışa aktarma projeyi değiştirmemeli")
     }
 
+    private func saveDashboard(_ vm: ProjectViewModel, _ format: CustomerExport.Format) throws -> Data {
+        var data = Data()
+        try withTemporaryFile(Data(), ext: format.rawValue) { url in
+            try withSavePanelReturning(url) { vm.exportDashboardForCustomerDialog(format) }
+            data = try Data(contentsOf: url)
+        }
+        #expect(!data.isEmpty && vm.toastMessage?.hasPrefix("Müşteri çıktısı hazır") == true)
+        return data
+    }
+
+    @Test("Durum Özeti PDF'i tek A4 sayfadır ve hiçbir iç bilgi içermez", arguments: [false, true])
+    func dashboardHasNoInternals(withBaseline: Bool) async throws {
+        let vm = try await project()
+        if withBaseline {
+            vm.captureBaseline0()
+            vm.updateTaskDuration(id: vm.tasks[1].id, text: "9g")
+            await settle(vm)
+        }
+        vm.companyStore = CompanyProfileStore(defaults: try #require(UserDefaults(suiteName: "ProjeMAC-Test-Letterhead")), folder: URL(fileURLWithPath: "/dev/null/yok"))
+        vm.project.customerName = "Örnek Müşteri Ltd."
+        let before = vm.tasks
+        let pdf = try #require(PDFDocument(data: saveDashboard(vm, .pdf)))
+        #expect(pdf.pageCount == 1 && pdf.page(at: 0)?.bounds(for: .mediaBox).size == CGSize(width: 595, height: 842))
+        let text = try #require(pdf.string)
+        for secret in ["98.765", "₺", "GİZLİNOT", "PAHALIUZMAN", "ÖZELİZİN", "Maliyet", "Kaynak", "Kritik", "izinli", "Baseline", "baseline"] {
+            #expect(!text.contains(secret), "Durum Özeti içinde \(secret) var")
+        }
+        for wanted in [vm.project.name, "Örnek Müşteri Ltd.", "Tamamlanma", "Kilometre Taşları", withBaseline ? "İlk plan" : "takvime", "Bitiş", "Kilometre taşları dahil"] + vm.tasks.filter({ $0.taskType != .task }).map(\.name) {
+            #expect(text.contains(wanted), "\(wanted) eksik")
+        }
+        #expect(vm.tasks == before)
+    }
+
+    @Test("Durum Özeti uygulama karanlık moddayken de açık renktedir")
+    func dashboardIsAlwaysLight() async throws {
+        let vm = try await project()
+        let old = NSApplication.shared.appearance
+        defer { NSApp.appearance = old }
+        func darkShare(_ name: NSAppearance.Name) throws -> Double {
+            NSApp.appearance = NSAppearance(named: name)
+            let rep = try #require(NSBitmapImageRep(data: saveDashboard(vm, .png)))
+            #expect(rep.pixelsWide == 1600)
+            var dark = 0, all = 0
+            for x in stride(from: 0, to: rep.pixelsWide, by: 9) {
+                for y in stride(from: 0, to: rep.pixelsHigh, by: 9) {
+                    all += 1
+                    if let c = rep.colorAt(x: x, y: y)?.usingColorSpace(.deviceRGB), c.brightnessComponent < 0.4 { dark += 1 }
+                }
+            }
+            return Double(dark) / Double(all)
+        }
+        let light = try darkShare(.aqua), dark = try darkShare(.darkAqua)
+        #expect(light < 0.1 && abs(light - dark) < 0.005, "\(light) / \(dark)")
+    }
+
     @Test("Normal çıktılar maliyeti içermeye devam eder")
     func internalExportsKeepCosts() async throws {
         let vm = try await project()
@@ -91,6 +146,9 @@ struct CustomerExportTests {
         let vm = ProjectViewModel(document: ProjectDocument())
         await settle(vm)
         vm.exportForCustomerDialog(.pdf) // pencere açılsaydı test takılırdı
+        #expect(vm.toastMessage?.contains("önce görev ekleyin") == true)
+        vm.toastMessage = nil
+        vm.exportDashboardForCustomerDialog(.pdf)
         #expect(vm.toastMessage?.contains("önce görev ekleyin") == true)
     }
 }

@@ -9,10 +9,12 @@ import Testing
 @Suite("Müşteri Anteti", .serialized)
 @MainActor
 struct LetterheadTests {
+    private let sRGB = CGColorSpace(name: CGColorSpace.sRGB)!
+
     /// Üst yarısı yeşil, alt yarısı mor: hem varlığı hem yönü görülebilir.
     private func logo(_ width: Int, _ height: Int) throws -> Data {
         let ctx = try #require(CGContext(
-            data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+            data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: sRGB,
             bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
         ))
         ctx.setFillColor(CGColor(red: 0.6, green: 0, blue: 0.8, alpha: 1))
@@ -37,7 +39,7 @@ struct LetterheadTests {
         var green = CGRect.null, purple = CGRect.null
         for x in stride(from: 0, to: rep.pixelsWide, by: 2) {
             for y in stride(from: 0, to: min(rep.pixelsHigh, 260), by: 2) {
-                guard let c = rep.colorAt(x: x, y: y)?.usingColorSpace(.deviceRGB) else { continue }
+                guard let c = rep.colorAt(x: x, y: y)?.usingColorSpace(.sRGB) else { continue }
                 let box = CGRect(x: x, y: y, width: 2, height: 2)
                 if c.greenComponent > 0.55, c.redComponent < 0.35, c.blueComponent < 0.45 { green = green.union(box) }
                 if c.redComponent > 0.3, c.greenComponent < 0.45, c.blueComponent > 0.55 { purple = purple.union(box) }
@@ -48,8 +50,14 @@ struct LetterheadTests {
 
     private func bitmap(_ page: PDFPage) throws -> NSBitmapImageRep {
         let size = page.bounds(for: .mediaBox).size
-        let image = page.thumbnail(of: CGSize(width: size.width * 2, height: size.height * 2), for: .mediaBox)
-        return try #require(image.tiffRepresentation.flatMap(NSBitmapImageRep.init(data:)))
+        // Sabit renk uzayı: sonuç, testin çalıştığı ekranın renk profiline bağlı olmasın
+        let ctx = try #require(CGContext(
+            data: nil, width: Int(size.width * 2), height: Int(size.height * 2), bitsPerComponent: 8, bytesPerRow: 0,
+            space: sRGB, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
+        ctx.scaleBy(x: 2, y: 2)
+        page.draw(with: .mediaBox, to: ctx)
+        return NSBitmapImageRep(cgImage: try #require(ctx.makeImage()))
     }
 
     @Test("Firma, müşteri ve logo PDF'in her sayfasında görünür; hiçbir görev kaybolmaz")

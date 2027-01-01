@@ -12,7 +12,7 @@ Swift 6 + SwiftUI + AppKit (`NSTableView` & `CoreGraphics`) + SQLite (`GRDB.swif
 [![Sürüm](https://img.shields.io/github/v/release/harunturanli/projemac?label=S%C3%BCr%C3%BCm&color=2563eb)](https://github.com/harunturanli/projemac/releases/latest)
 [![Swift](https://img.shields.io/badge/Swift-6.0-F05138?logo=swift&logoColor=white)](https://swift.org)
 [![Downloads](https://img.shields.io/github/downloads/harunturanli/projemac/total?color=16a34a&logo=github&label=Downloads)](https://github.com/harunturanli/projemac/releases)
-[![Size](https://img.shields.io/badge/DMG-~5.4%20MB-16a34a)](https://github.com/harunturanli/projemac/releases/latest)
+[![Size](https://img.shields.io/badge/DMG-~5.7%20MB-16a34a)](https://github.com/harunturanli/projemac/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 ### [⬇️ ProjeMAC Son Sürümü (.dmg) İndir — Apple Silicon](https://github.com/harunturanli/projemac/releases/latest/download/ProjeMAC_aarch64.dmg)
@@ -24,6 +24,11 @@ Swift 6 + SwiftUI + AppKit (`NSTableView` & `CoreGraphics`) + SQLite (`GRDB.swif
 ---
 
 ## Ekran Görüntüleri
+
+<div align="center">
+  <img src="docs/assets/screenshot-dashboard.png" alt="ProjeMAC Dashboard" width="880" />
+  <p><em>Dashboard — ilerleme, bitiş, maliyet, geciken işler, ilerleme eğrisi ve kilometre taşları tek sayfada (örnek proje)</em></p>
+</div>
 
 <div align="center">
   <img src="docs/assets/screenshot-gantt-dark.png" alt="ProjeMAC Dark Mode WBS & Gantt" width="880" />
@@ -50,6 +55,11 @@ Swift 6 + SwiftUI + AppKit (`NSTableView` & `CoreGraphics`) + SQLite (`GRDB.swif
   <p><em>Müşteri Çıktısı — maliyet içermeyen, logolu ve firma adlı PNG (firma ve müşteri uydurmadır)</em></p>
 </div>
 
+<div align="center">
+  <img src="docs/assets/screenshot-customer-summary.png" alt="ProjeMAC Müşteri Durum Özeti" width="520" />
+  <p><em>Müşteri Durum Özeti — Dashboard'un maliyetsiz, logolu, tek sayfalık hâli (firma ve müşteri uydurmadır)</em></p>
+</div>
+
 ---
 
 ## Öne Çıkan Özellikler
@@ -64,22 +74,23 @@ Swift 6 + SwiftUI + AppKit (`NSTableView` & `CoreGraphics`) + SQLite (`GRDB.swif
 - **Türkiye Resmi & Dini Tatilleri (2025–2035):** Tek tıkla çalışma takvimine 134 tatil kaydı (arifeler ve 28 Ekim yarım gün) yükleme.
 
 ### 📊 Alışkanlık Koruyan Modern Apple Arayüzü
-- **Modern Apple Ribbon:** `.ultraThinMaterial` arka plan, SF Symbols, daraltılabilir *Görev*, *Kaynak*, *Proje*, *Görünüm* ve *Biçim* sekmeleri; Komut Paleti'nin yanından seçilebilen **Sistem / Açık / Karanlık** görünüm.
+- **Modern Apple Ribbon:** `.ultraThinMaterial` arka plan, SF Symbols, daraltılabilir *Görev*, *Kaynak*, *Proje*, *Görünüm*, *Biçim* ve *Dashboard* sekmeleri; Komut Paleti'nin yanından seçilebilen **Sistem / Açık / Karanlık** görünüm.
 - **Excel Hızında WBS Tablosu (`NSTableView`):** Hücre içi düzenleme, `Tab` / `Shift+Tab` ile anında girintileme/çıkıntılama, otomatik WBS kodlama (`1`, `1.1`, `1.1.1`) ve özet görev yuvarlama.
 - **Satır Düzenleme:** Çoklu seçim, projeler arasında kes/kopyala/yapıştır, özet görevleri daraltma, sürükleyerek taşıma, alt görevleriyle çoğaltma, sağ tık menüsü ve Başlangıç/Bitiş hücresine tarih yazma.
 - **Çalışma Takvimi:** Gün gün çalışma ve mola saatleri, tatiller, yarım günler, ek çalışma günleri ve hazır Türkiye tatilleri (2025-2035).
 - **Hızlı Süre & Öncül Girişi:** `5g` / `5d`, `4s` / `4h`, `2hf`, `0g` (otomatik Kilometre Taşı) ve `2, 3SS+2g, 4FF-1g` sözdizimi.
 - **Uygulama içinden güncelleme:** Yeni sürüm çıkınca haber verir; onaylarsanız indirir, doğrular ve kurar. Bunun için günde en fazla bir kez GitHub'daki sürüm bilgisine bakar, proje verisi göndermez; ProjeMAC menüsünden kapatılabilir.
 - **Etkileşimli Gantt & Tracking Gantt:** Çubuk sürükleyerek tarih kaydırma, sağ uçtan süre uzatma/kısaltma, ortogonal bağımlılık okları, bolluk çizgisi, Baseline gri çubuğu ve gecikme sapması (`+1.0g`).
+- **Dashboard:** Tamamlanma ve beklenen ilerleme, bitiş, kalan süre, maliyet, geciken ve kritik işler, ilerleme eğrisi, aşamalar, kaynak iş yükü ve dikkat gerektirenler tek sayfada; baseline varsa ona göre karşılaştırır, görevlere tıklayınca Gantt'ta açar.
 - **`⌘K` Komut Paleti & `⌘I` Inspector:** Komutlara, görünümlere ve görevlere Spotlight hızında erişim; atomik `⌘Z` / `⌘⇧Z` geri al / yinele.
 
 ### 💰 Kaynak Sayfası, Maliyet ve Dosya Uyumluluğu
-- **Kaynak Sayfası (Resource Sheet):** Satır üzerinde düzenlenen İşgücü, Malzeme ve Maliyet kaynakları; yüzde veya miktarla çoklu görev ataması, kişisel izin günleri, aşırı yük uyarısı ve tek komutla kaynak dengeleme ve özet görevlere otomatik maliyet yuvarlama (işgücü: `Sabit + Çalışma Saati × Ücret + Kullanım Başı`; malzeme ve maliyet kaynakları saatle değil, birimle çarpılır).
+- **Kaynak Sayfası (Resource Sheet):** Satır üzerinde düzenlenen İşgücü, Malzeme ve Maliyet kaynakları; yüzde veya miktarla çoklu görev ataması, kişisel izin günleri, aşırı yük uyarısı ve tek komutla kaynak dengeleme. Maliyetler özet görevlere otomatik toplanır (işgücü: `Sabit + Çalışma Saati × Ücret + Kullanım Başı`; malzeme ve maliyet kaynakları saatle değil, birimle çarpılır).
 - **Proje Ayarları:** Proje adı, başlangıç tarihi ve para birimi (TRY, USD, EUR, GBP); başlangıç değişince otomatik görevler yeniden hesaplanır.
 - **Taşınabilir `.mproj` Formatı:** Her proje dosyası kendi başına tam bir SQLite (WAL) veritabanıdır; değişiklikler tek işlemde (transaction) yazılır.
 - **MS Project XML (`.xml` / MSPDI):** Harici bağımlılık olmadan görev, hiyerarşi, bağımlılık, kısıt, kaynak, atama, proje takvimi ve kişisel izinleri içe ve dışa aktarma (baseline, göreve özel takvimler ve kaynağa özel çalışma saatleri aktarılmaz).
 - **MS Project `.mpp` Köprüsü (isteğe bağlı):** `mpxj-bridge` yan servisi uygulamayla birlikte gelmez; `Tools/mpxj-bridge/` kaynağından derleyip `ProjeMAC.app/Contents/Helpers/` içine koymanız gerekir. Alternatif: dosyayı MS Project'te `.xml` olarak kaydedin.
-- **Müşteri Çıktısı:** Maliyet, ücret, kaynak, izin, not ve kritik yol içermeyen PDF, PNG, CSV ve MS Project XML; Proje sekmesindeki ayrı menüden. PDF ve PNG'ye logo, firma ve müşteri adı eklenebilir.
+- **Müşteri Çıktısı:** Maliyet, ücret, kaynak, izin, not ve kritik yol içermeyen PDF, PNG, CSV ve MS Project XML; Proje sekmesindeki ayrı menüden. Dashboard'un maliyetsiz hâli olan tek sayfalık **Durum Özeti** de PDF veya PNG olarak alınabilir. PDF ve PNG'ye logo, firma ve müşteri adı eklenebilir.
 - **CSV (UTF-8 BOM) & Baskıya Hazır PDF / PNG:** Türkçe Excel uyumlu CSV (sütunlar başlıklarından tanınır), çok sayfalı vektör **PDF** (`A4/A3/Letter`) ve tüm görevleri içeren **PNG** Gantt çıktısı (2x Retina; çok uzun projelerde 1x).
 
 ---

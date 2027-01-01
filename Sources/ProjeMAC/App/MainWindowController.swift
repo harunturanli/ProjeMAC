@@ -95,15 +95,19 @@ struct MainWorkspaceShellView: View {
                 // Main Content + Right Inspector
                 HStack(spacing: 0) {
                     Group {
-                        switch vm.activeView {
-                        case .gantt, .trackingGantt:
-                            SplitWBSGanttView(vm: vm)
-                        case .resourceSheet:
-                            ResourceSheetView(vm: vm)
+                        if vm.showsDashboard {
+                            DashboardView(vm: vm)
+                        } else {
+                            switch vm.activeView {
+                            case .gantt, .trackingGantt:
+                                SplitWBSGanttView(vm: vm)
+                            case .resourceSheet:
+                                ResourceSheetView(vm: vm)
+                            }
                         }
                     }
 
-                    if vm.inspectorOpen {
+                    if vm.inspectorOpen && !vm.showsDashboard {
                         Divider()
                         InspectorView(vm: vm)
                     }
@@ -138,6 +142,7 @@ struct MainWorkspaceShellView: View {
                     .keyboardShortcut("k", modifiers: .command)
                 Button("") { vm.inspectorOpen.toggle() }
                     .keyboardShortcut("i", modifiers: .command)
+                    .disabled(vm.showsDashboard)
                 Button("") { vm.linkWithPreviousTask() }
                     .keyboardShortcut("l", modifiers: .command)
             }

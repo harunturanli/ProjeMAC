@@ -46,6 +46,9 @@ struct CommandPaletteView: View {
             PaletteEntry(id: "cmd-png", title: "PNG Dışa Aktar (Retina)", subtitle: "Baskı • PNG", icon: "photo") {
                 vm.exportPNGDialog()
             },
+            PaletteEntry(id: "view-dashboard", title: "Görünüm: Dashboard", subtitle: "Görünüm", icon: "chart.pie") {
+                vm.selectedRibbonTab = .dashboard
+            },
             PaletteEntry(id: "view-gantt", title: "Görünüm: Gantt Şeması", subtitle: "Görünüm", icon: "chart.bar.xaxis") {
                 vm.activeView = .gantt
             },
@@ -64,6 +67,11 @@ struct CommandPaletteView: View {
                 vm.exportForCustomerDialog(format)
             }
         }
+        list += CustomerDashboardPage.formats.map { format in
+            PaletteEntry(id: "cmd-customer-dashboard-\(format.rawValue)", title: "Müşteri Durum Özeti: \(format.title)", subtitle: "Maliyetsiz • Müşteri", icon: "chart.pie") {
+                vm.exportDashboardForCustomerDialog(format)
+            }
+        }
 
         // Include searchable project tasks
         for task in vm.tasks {
@@ -74,10 +82,7 @@ struct CommandPaletteView: View {
                     subtitle: "Görev • \(DurationAndPredecessorParser.formatDuration(task.durationMinutes)) • %\(Int(task.percentComplete))",
                     icon: task.taskType == .milestone ? "diamond" : (task.taskType == .summary ? "folder" : "checklist")
                 ) {
-                    vm.reveal(task.id)
-                    if !vm.visibleTasks.contains(where: { $0.id == task.id }) { vm.filterMode = .all }
-                    vm.selectedTaskId = task.id
-                    vm.activeView = .gantt
+                    vm.showTask(task.id)
                 }
             )
         }

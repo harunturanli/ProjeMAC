@@ -37,8 +37,10 @@ struct CustomerInfoView: View {
                                     .accessibilityLabel(L("Seçili logo"))
                             }
                             Button(company.logo == nil ? L("Seç…") : L("Değiştir…"), action: chooseLogo)
+                                .tip(L("Logo"), L("PDF ve PNG çıktılarının üstünde görünen görsel"))
                             if company.logo != nil {
                                 Button(L("Kaldır")) { company.logo = nil }
+                                    .tip(L("Kaldır"), L("Logoyu çıktılardan kaldırır"))
                             }
                         }
                     }

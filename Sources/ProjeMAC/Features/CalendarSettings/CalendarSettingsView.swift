@@ -134,6 +134,7 @@ struct CalendarSettingsView: View {
                 }
                 .buttonStyle(.link)
                 .font(.caption)
+                .tip(L("Diğer günlere uygula"), L("Bu günün saatlerini öteki çalışma günlerine kopyalar"))
             } else {
                 Text(L("Çalışılmıyor")).foregroundStyle(.secondary).gridCellColumns(4)
             }
@@ -195,10 +196,14 @@ struct CalendarSettingsView: View {
                 Button(L("Gün Ekle…")) {
                     edited = SpecialDayDraft(day: vm.project.startDate - vm.project.startDate % 86_400)
                 }
+                .tip(L("Gün Ekle…"), L("Tatil, yarım gün ya da ek çalışma günü ekler"))
                 Button(L("Düzenle…")) { edit(selection) }.disabled(selection.count != 1)
+                    .tip(L("Düzenle…"), L("Listede seçili günü değiştirir"))
                 Button(L("Sil")) { remove(selection) }.disabled(selection.isEmpty)
+                    .tip(L("Sil"), L("Listede seçili günleri siler"))
                 Divider().frame(height: 16)
                 Button(L("Türkiye Tatillerini Ekle"), action: addTurkeyHolidays)
+                    .tip(L("Türkiye Tatillerini Ekle"), L("2025-2035 resmi ve dini tatillerini takvime ekler"))
                 Spacer()
                 Picker(L("Yıl"), selection: $year) {
                     Text(L("Tüm Yıllar")).tag(Int?.none)

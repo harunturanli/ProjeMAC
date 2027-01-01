@@ -24,6 +24,8 @@ struct InspectorView: View {
                     Image(systemName: "xmark").font(.system(size: 11))
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(L("Paneli Kapat"))
+                .tip(L("Paneli Kapat") + " (⌘I)")
             }
             .padding(.horizontal, 12)
             .frame(height: GanttTimelineHeader.height)
@@ -126,13 +128,14 @@ struct InspectorView: View {
                                             .controlSize(.small)
                                             .multilineTextAlignment(.trailing)
                                             .frame(width: 52)
-                                            .help(isWork ? L("Çalışma süresinin yüzdesi") : L("Kullanılan miktar"))
+                                            .tip(L("Miktar"), isWork ? L("Çalışma süresinin yüzdesi") : L("Kullanılan miktar"))
                                             Text(isWork ? "%" : L("birim")).font(.caption).foregroundStyle(.secondary)
                                             Button(role: .destructive) {
                                                 vm.removeAssignment(id: asg.id)
                                             } label: { Image(systemName: "xmark").font(.system(size: 8, weight: .bold)) }
                                             .buttonStyle(.plain)
-                                            .help(L("Atamayı Kaldır"))
+                                            .accessibilityLabel(L("Atamayı Kaldır"))
+                                            .tip(L("Atamayı Kaldır"), L("Kaynağı bu görevden çıkarır"))
                                         }
                                         .id(asg.id)
                                         .chipBackground(.secondary)

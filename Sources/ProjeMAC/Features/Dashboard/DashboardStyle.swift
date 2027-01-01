@@ -124,6 +124,6 @@ struct DashboardLink<Label: View>: View {
         .buttonStyle(.plain)
         .padding(.horizontal, -6)
         .onHover { isHovered = $0 }
-        .help(help)
+        .tip(help)
     }
 }

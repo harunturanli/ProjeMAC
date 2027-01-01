@@ -43,18 +43,19 @@ struct ResourceSheetView: View {
                     .onSubmit(add)
                 typePicker($newType).frame(width: 96)
                 TextField(L("Ücret"), text: $newRate)
-                    .help(L("Saat veya birim başına ücret"))
+                    .tip(L("Ücret"), L("Saat veya birim başına ücret"))
                     .frame(width: 96)
                 TextField(L("Kullanım Başına"), text: $newCostPerUse)
-                    .help(L("Her atamada bir kez eklenen ücret"))
+                    .tip(L("Kullanım Başına"), L("Her atamada bir kez eklenen ücret"))
                     .frame(width: 96)
                 TextField(L("Maks %"), text: $newMaxUnits)
-                    .help(L("Kapasite: bir kişi 100, üç kişilik ekip 300"))
+                    .tip(L("Maks %"), L("Kapasite: bir kişi 100, üç kişilik ekip 300"))
                     .frame(width: 64)
                     .disabled(newType != .work)
                 Button(L("Kaynak Ekle"), action: add)
                     .buttonStyle(.borderedProminent)
                     .disabled(newName.trimmingCharacters(in: .whitespaces).isEmpty)
+                    .tip(L("Kaynak Ekle"), L("Soldaki bilgilerle listeye yeni kaynak ekler"))
 
                 Spacer()
 
@@ -148,7 +149,7 @@ struct ResourceSheetView: View {
                             Label(count == 0 ? L("Ekle") : "\(count)", systemImage: "calendar").font(.caption)
                         }
                         .buttonStyle(.link)
-                        .help(L("İzin günlerini düzenle"))
+                        .tip(L("İzin günlerini düzenle"), L("Kaynağın çalışmayacağı günleri ekler"))
                     } else {
                         Text("–").foregroundStyle(.secondary)
                     }
@@ -160,7 +161,8 @@ struct ResourceSheetView: View {
                 Text(money(assigned.reduce(0) { $0 + $1.plannedCost })).frame(width: 84, alignment: .trailing)
                 Button(role: .destructive) { vm.deleteResource(id: res.id) } label: { Image(systemName: "trash").font(.caption) }
                     .buttonStyle(.plain)
-                    .help(L("Kaynağı Sil"))
+                    .accessibilityLabel(L("Kaynağı Sil"))
+                    .tip(L("Kaynağı Sil"), L("Kaynağı ve görevlerdeki atamalarını siler"))
                     .frame(width: 20)
             }
             .multilineTextAlignment(.trailing)
@@ -173,6 +175,7 @@ struct ResourceSheetView: View {
                         .lineLimit(1)
                     Button(L("Görevleri Göster")) { vm.showTasks(of: overload) }
                         .buttonStyle(.link)
+                        .tip(L("Görevleri Göster"), L("Aşırı yüke yol açan görevleri Gantt'ta seçer"))
                 }
                 .font(.caption)
                 .padding(.leading, 6)

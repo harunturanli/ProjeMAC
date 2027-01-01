@@ -76,6 +76,7 @@ Swift 6 + SwiftUI + AppKit (`NSTableView` & `CoreGraphics`) + SQLite (`GRDB.swif
 ### 📊 Alışkanlık Koruyan Modern Apple Arayüzü
 - **Modern Apple Ribbon:** `.ultraThinMaterial` arka plan, SF Symbols, daraltılabilir *Görev*, *Kaynak*, *Proje*, *Görünüm*, *Biçim* ve *Dashboard* sekmeleri; Komut Paleti'nin yanından seçilebilen **Sistem / Açık / Karanlık** görünüm.
 - **Dört Dil:** Türkçe, İngilizce, Almanca ve Fransızca; üst şeritten seçilir, ekranlarla birlikte PDF, PNG, CSV ve Dashboard çıktıları da o dilde olur.
+- **Düğme Etiketleri:** Düğmelerin üzerine gelince adı, kısayolu ve ne yaptığı seçilen dilde küçük bir pencerede görünür.
 - **Excel Hızında WBS Tablosu (`NSTableView`):** Hücre içi düzenleme, `Tab` / `Shift+Tab` ile anında girintileme/çıkıntılama, otomatik WBS kodlama (`1`, `1.1`, `1.1.1`) ve özet görev yuvarlama.
 - **Satır Düzenleme:** Çoklu seçim, projeler arasında kes/kopyala/yapıştır, özet görevleri daraltma, sürükleyerek taşıma, alt görevleriyle çoğaltma, sağ tık menüsü ve Başlangıç/Bitiş hücresine tarih yazma.
 - **Çalışma Takvimi:** Gün gün çalışma ve mola saatleri, tatiller, yarım günler, ek çalışma günleri ve hazır Türkiye tatilleri (2025-2035).

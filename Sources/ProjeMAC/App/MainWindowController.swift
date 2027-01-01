@@ -153,6 +153,7 @@ struct MainWorkspaceShellView: View {
                             }
                             .controlSize(.small)
                             .buttonStyle(.borderedProminent)
+                            .tip(fix.title, L("Önerilen çözümü uygular; ⌘Z ile geri alınabilir"))
                         }
                     }
                     .padding(.horizontal, 12)
@@ -182,6 +183,7 @@ struct MainWorkspaceShellView: View {
                     }
                 }
             }
+            .environment(\.showsTips, !vm.commandPaletteOpen)
 
             // Cmd+K Command Palette Modal
             if vm.commandPaletteOpen {

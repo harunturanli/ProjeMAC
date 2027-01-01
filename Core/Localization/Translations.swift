@@ -3233,5 +3233,382 @@ tr: Yalnızca birim değişir; girilmiş tutarlar kurla çevrilmez.
 en: Only the currency changes; amounts already entered are not converted.
 de: Nur die Währung ändert sich; eingegebene Beträge werden nicht umgerechnet.
 fr: Seule la devise change ; les montants saisis ne sont pas convertis.
+
+# Popups next to the buttons
+
+tr: Proje adı, başlangıç tarihi ve para birimi
+en: Project name, start date and currency
+de: Projektname, Anfangstermin und Währung
+fr: Nom du projet, date de début et devise
+
+tr: Komutları, görünümleri ve görevleri adıyla bulur
+en: Finds commands, views and tasks by name
+de: Findet Befehle, Ansichten und Vorgänge nach Namen
+fr: Trouve commandes, affichages et tâches par leur nom
+
+tr: Açık, karanlık ya da Mac'in ayarıyla aynı
+en: Light, dark or the same as your Mac
+de: Hell, dunkel oder wie auf Ihrem Mac
+fr: Clair, sombre ou comme votre Mac
+
+tr: Ekranların ve çıktıların dilini değiştirir
+en: Changes the language of the screens and exports
+de: Ändert die Sprache der Ansichten und Ausgaben
+fr: Change la langue des écrans et des documents
+
+tr: Son değişikliği geri alır
+en: Reverses the last change
+de: Macht die letzte Änderung rückgängig
+fr: Annule la dernière modification
+
+tr: Geri alınan değişikliği yeniden uygular
+en: Applies the undone change again
+de: Wendet die rückgängig gemachte Änderung wieder an
+fr: Rétablit la modification annulée
+
+tr: Seçili görevin ayrıntılarını gösterir ya da gizler
+en: Shows or hides the details of the selected task
+de: Blendet die Details des ausgewählten Vorgangs ein oder aus
+fr: Affiche ou masque les détails de la tâche sélectionnée
+
+tr: Sekmenin düğmelerini gösterir
+en: Shows the buttons of the tab
+de: Zeigt die Schaltflächen der Registerkarte
+fr: Affiche les boutons de l'onglet
+
+tr: Düğmeleri gizleyip tabloya yer açar
+en: Hides the buttons to make room for the table
+de: Blendet die Schaltflächen aus und schafft Platz für die Tabelle
+fr: Masque les boutons pour agrandir le tableau
+
+tr: Görev ekleme, taşıma, bağlama ve ilerleme
+en: Add, move and link tasks, set progress
+de: Vorgänge hinzufügen, verschieben, verknüpfen und Fortschritt setzen
+fr: Ajouter, déplacer et lier des tâches, saisir l'avancement
+
+tr: Kişiler, malzemeler, maliyetler ve iş yükü
+en: People, materials, costs and workload
+de: Personen, Material, Kosten und Auslastung
+fr: Personnes, matériel, coûts et charge de travail
+
+tr: Ayarlar, takvim, baseline ve dosya aktarma
+en: Settings, calendar, baseline, import and export
+de: Einstellungen, Kalender, Basisplan, Import und Export
+fr: Réglages, calendrier, référence, import et export
+
+tr: Gantt görünümleri, zaman ölçeği ve filtre
+en: Gantt views, timescale and filter
+de: Gantt-Ansichten, Zeitskala und Filter
+fr: Affichages Gantt, échelle de temps et filtre
+
+tr: Gantt'ta hangi çizgi ve çubukların görüneceği
+en: Which lines and bars the Gantt chart shows
+de: Welche Linien und Balken das Gantt-Diagramm zeigt
+fr: Lignes et barres affichées dans le Gantt
+
+tr: Projenin durumu tek sayfada
+en: The state of the project on one page
+de: Der Projektstand auf einer Seite
+fr: L'état du projet sur une page
+
+tr: Seçili görevin altına yeni bir görev ekler
+en: Adds a new task below the selected one
+de: Fügt unter dem ausgewählten Vorgang einen neuen ein
+fr: Ajoute une tâche sous la tâche sélectionnée
+
+tr: Süresi olmayan önemli bir tarihi işaretler
+en: Marks an important date that has no duration
+de: Markiert einen wichtigen Termin ohne Dauer
+fr: Marque une date importante sans durée
+
+tr: Altındaki görevleri tek başlıkta toplar
+en: Groups the tasks below it under one heading
+de: Fasst die Vorgänge darunter unter einer Überschrift zusammen
+fr: Regroupe les tâches placées dessous sous un même titre
+
+tr: Seçili görevleri alt görevleriyle birlikte siler
+en: Deletes the selected tasks with their subtasks
+de: Löscht die ausgewählten Vorgänge samt Teilvorgängen
+fr: Supprime les tâches sélectionnées et leurs sous-tâches
+
+tr: Seçili görevleri alt görevleriyle birlikte panoya taşır
+en: Moves the selected tasks with their subtasks to the clipboard
+de: Verschiebt die ausgewählten Vorgänge samt Teilvorgängen in die Zwischenablage
+fr: Déplace les tâches sélectionnées et leurs sous-tâches dans le presse-papiers
+
+tr: Seçili görevleri alt görevleriyle birlikte panoya kopyalar
+en: Copies the selected tasks with their subtasks to the clipboard
+de: Kopiert die ausgewählten Vorgänge samt Teilvorgängen in die Zwischenablage
+fr: Copie les tâches sélectionnées et leurs sous-tâches dans le presse-papiers
+
+tr: Panodaki görevleri seçili görevin altına ekler
+en: Inserts the tasks from the clipboard below the selected one
+de: Fügt die Vorgänge aus der Zwischenablage unter dem ausgewählten ein
+fr: Insère les tâches du presse-papiers sous la tâche sélectionnée
+
+tr: Seçili görevi aynı düzeydeki öncekinin üstüne alır
+en: Moves the selected task above the previous one on its level
+de: Verschiebt den ausgewählten Vorgang vor den vorherigen derselben Ebene
+fr: Place la tâche sélectionnée avant la précédente du même niveau
+
+tr: Seçili görevi aynı düzeydeki sonrakinin altına alır
+en: Moves the selected task below the next one on its level
+de: Verschiebt den ausgewählten Vorgang hinter den nächsten derselben Ebene
+fr: Place la tâche sélectionnée après la suivante du même niveau
+
+tr: Seçili görevlerin alt görevleriyle birlikte kopyasını ekler
+en: Adds a copy of the selected tasks with their subtasks
+de: Fügt eine Kopie der ausgewählten Vorgänge samt Teilvorgängen ein
+fr: Ajoute une copie des tâches sélectionnées et de leurs sous-tâches
+
+tr: Bütün özet görevlerin altını gizler
+en: Hides everything below the summary tasks
+de: Blendet alles unter den Sammelvorgängen aus
+fr: Masque le contenu de toutes les tâches récapitulatives
+
+tr: Bütün alt görevleri gösterir
+en: Shows all subtasks
+de: Zeigt alle Teilvorgänge
+fr: Affiche toutes les sous-tâches
+
+tr: Seçili görevi üstündekinin alt görevi yapar
+en: Makes the selected task a subtask of the one above
+de: Macht den ausgewählten Vorgang zum Teilvorgang des darüberliegenden
+fr: Fait de la tâche sélectionnée une sous-tâche de la précédente
+
+tr: Seçili görevi bir üst düzeye çıkarır
+en: Moves the selected task up one level
+de: Hebt den ausgewählten Vorgang um eine Ebene an
+fr: Remonte la tâche sélectionnée d'un niveau
+
+tr: Üstteki görev bitince başlatır; birden çok seçili görevi sırayla bağlar
+en: Starts it when the task above finishes; links several selected tasks in order
+de: Beginnt nach dem Ende des Vorgangs darüber; verknüpft mehrere ausgewählte der Reihe nach
+fr: La démarre à la fin de la tâche précédente ; lie dans l'ordre plusieurs tâches sélectionnées
+
+tr: Seçili görevlerin öncüllerini kaldırır
+en: Removes the predecessors of the selected tasks
+de: Entfernt die Vorgänger der ausgewählten Vorgänge
+fr: Supprime les prédécesseurs des tâches sélectionnées
+
+tr: İlerleme: {}
+en: Progress: {0}
+de: Fortschritt: {0}
+fr: Avancement : {0}
+
+tr: Seçili görevlerin tamamlanan kısmını ayarlar
+en: Sets how much of the selected tasks is done
+de: Legt fest, wie viel der ausgewählten Vorgänge erledigt ist
+fr: Définit la part terminée des tâches sélectionnées
+
+tr: Tarihleri siz belirlersiniz; tıklayınca otomatiğe geçer
+en: You set the dates; click to switch to automatic
+de: Sie legen die Termine fest; Klick wechselt zu automatisch
+fr: Vous fixez les dates ; cliquez pour passer en automatique
+
+tr: Tarihler öncüllere ve takvime göre hesaplanır; tıklayınca manuele geçer
+en: Dates follow the predecessors and the calendar; click to switch to manual
+de: Termine folgen Vorgängern und Kalender; Klick wechselt zu manuell
+fr: Les dates suivent les prédécesseurs et le calendrier ; cliquez pour passer en manuel
+
+tr: Seçili görevin ayrıntı panelini açar
+en: Opens the details panel of the selected task
+de: Öffnet den Detailbereich des ausgewählten Vorgangs
+fr: Ouvre le panneau de détails de la tâche sélectionnée
+
+tr: Kaynakları, ücretleri, izinleri ve yükleri listeler
+en: Lists resources, rates, leave and workload
+de: Listet Ressourcen, Kostensätze, Abwesenheiten und Auslastung auf
+fr: Liste les ressources, taux, congés et charges
+
+tr: Seçili göreve kaynak atamak için ayrıntı panelini açar
+en: Opens the details panel to assign resources to the selected task
+de: Öffnet den Detailbereich, um dem ausgewählten Vorgang Ressourcen zuzuordnen
+fr: Ouvre le panneau de détails pour affecter des ressources à la tâche sélectionnée
+
+tr: Çalışma saatleri, molalar, tatiller ve özel günler
+en: Working hours, breaks, holidays and special days
+de: Arbeitszeiten, Pausen, Feiertage und besondere Tage
+fr: Heures de travail, pauses, jours fériés et spéciaux
+
+tr: 2025-2035 resmi ve dini tatillerini takvime ekler
+en: Adds the public and religious holidays of 2025–2035 to the calendar
+de: Trägt die staatlichen und religiösen Feiertage 2025–2035 in den Kalender ein
+fr: Ajoute au calendrier les fêtes légales et religieuses de 2025 à 2035
+
+tr: Şimdiki planı, sonradan karşılaştırmak için saklar
+en: Keeps the current plan to compare with later
+de: Bewahrt den aktuellen Plan für spätere Vergleiche auf
+fr: Conserve le plan actuel pour le comparer plus tard
+
+tr: Saklanan karşılaştırma planını siler
+en: Deletes the plan kept for comparison
+de: Löscht den aufbewahrten Vergleichsplan
+fr: Supprime le plan conservé pour comparaison
+
+tr: Bütün tarihleri ve kritik yolu yeniden hesaplar
+en: Calculates all dates and the critical path again
+de: Berechnet alle Termine und den kritischen Weg neu
+fr: Recalcule toutes les dates et le chemin critique
+
+tr: MS Project XML dosyasını açar; projedeki görevlerin yerine geçer
+en: Opens an MS Project XML file; it replaces the tasks in the project
+de: Öffnet eine MS-Project-XML-Datei; sie ersetzt die Vorgänge im Projekt
+fr: Ouvre un fichier XML MS Project ; il remplace les tâches du projet
+
+tr: Projeyi MS Project'in açabildiği XML olarak kaydeder
+en: Saves the project as XML that MS Project can open
+de: Sichert das Projekt als XML, das MS Project öffnen kann
+fr: Enregistre le projet en XML lisible par MS Project
+
+tr: MS Project dosyasını açar; ayrıca kurulan dönüştürücü gerekir
+en: Opens an MS Project file; needs the separately installed converter
+de: Öffnet eine MS-Project-Datei; benötigt den separat installierten Konverter
+fr: Ouvre un fichier MS Project ; nécessite le convertisseur installé séparément
+
+tr: Excel'den kaydedilen CSV'deki görevleri projeye ekler
+en: Adds the tasks of a CSV file saved from Excel to the project
+de: Fügt dem Projekt die Vorgänge einer aus Excel gesicherten CSV-Datei hinzu
+fr: Ajoute au projet les tâches d'un fichier CSV enregistré depuis Excel
+
+tr: Görevleri Excel'de açılan bir tablo olarak kaydeder
+en: Saves the tasks as a table that opens in Excel
+de: Sichert die Vorgänge als Tabelle für Excel
+fr: Enregistre les tâches dans un tableau lisible par Excel
+
+tr: Tabloyu ve Gantt'ı baskıya hazır sayfalar olarak kaydeder
+en: Saves the table and Gantt chart as pages ready to print
+de: Sichert Tabelle und Gantt-Diagramm als druckfertige Seiten
+fr: Enregistre le tableau et le Gantt en pages prêtes à imprimer
+
+tr: Tabloyu ve Gantt'ı tek bir görsel olarak kaydeder
+en: Saves the table and Gantt chart as one image
+de: Sichert Tabelle und Gantt-Diagramm als ein Bild
+fr: Enregistre le tableau et le Gantt en une seule image
+
+tr: Görev tablosu ve zaman çizelgesi
+en: Task table and timeline
+de: Vorgangstabelle und Zeitachse
+fr: Tableau des tâches et chronologie
+
+tr: Planı baseline ile karşılaştırır ve gecikmeleri gösterir
+en: Compares the plan with the baseline and shows delays
+de: Vergleicht den Plan mit dem Basisplan und zeigt Verzögerungen
+fr: Compare le plan à la référence et montre les retards
+
+tr: Gantt'ta bir sütunun ne kadar süreyi gösterdiği
+en: How much time one column of the Gantt chart covers
+de: Wie viel Zeit eine Spalte im Gantt-Diagramm umfasst
+fr: Durée représentée par une colonne du Gantt
+
+tr: Tabloda ve Gantt'ta yalnızca seçilen türdeki görevleri gösterir
+en: Shows only the chosen kind of tasks in the table and Gantt chart
+de: Zeigt in Tabelle und Gantt-Diagramm nur die gewählte Art von Vorgängen
+fr: N'affiche que le type de tâches choisi dans le tableau et le Gantt
+
+tr: Gecikirse projenin bitişini erteleyen görevleri vurgular
+en: Highlights tasks whose delay moves the project finish
+de: Hebt Vorgänge hervor, deren Verzug das Projektende verschiebt
+fr: Met en évidence les tâches dont le retard décale la fin du projet
+
+tr: Bir görevin bitişi geciktirmeden ne kadar kayabileceğini çizer
+en: Draws how far a task can slip without delaying the finish
+de: Zeichnet, wie weit sich ein Vorgang ohne Verzug des Endes verschieben kann
+fr: Trace de combien une tâche peut glisser sans retarder la fin
+
+tr: Saklanan planı her görevin altında gri çubukla gösterir
+en: Shows the saved plan as a gray bar below each task
+de: Zeigt den gesicherten Plan als grauen Balken unter jedem Vorgang
+fr: Affiche le plan enregistré en barre grise sous chaque tâche
+
+tr: Görevlerin sıra düzenini gösteren numaralar (1.2.3)
+en: Numbers that show the task hierarchy (1.2.3)
+de: Nummern, die die Gliederung der Vorgänge zeigen (1.2.3)
+fr: Numéros indiquant la hiérarchie des tâches (1.2.3)
+
+tr: Gantt'ta bugünü dikey çizgiyle işaretler
+en: Marks today with a vertical line in the Gantt chart
+de: Markiert den heutigen Tag mit einer senkrechten Linie
+fr: Marque aujourd'hui d'une ligne verticale dans le Gantt
+
+tr: Paneli Kapat
+en: Close Panel
+de: Bereich schließen
+fr: Fermer le panneau
+
+tr: Komut Paletini Kapat
+en: Close Command Palette
+de: Befehlspalette schließen
+fr: Fermer la palette de commandes
+
+tr: Soldaki bilgilerle listeye yeni kaynak ekler
+en: Adds a resource with the details on the left
+de: Fügt eine Ressource mit den Angaben links hinzu
+fr: Ajoute une ressource avec les informations à gauche
+
+tr: Aşırı yüke yol açan görevleri Gantt'ta seçer
+en: Selects the tasks that cause the overload in the Gantt chart
+de: Wählt die Vorgänge, die die Überlastung verursachen, im Gantt-Diagramm aus
+fr: Sélectionne dans le Gantt les tâches à l'origine de la surcharge
+
+tr: Kaynağı ve görevlerdeki atamalarını siler
+en: Deletes the resource and its assignments
+de: Löscht die Ressource und ihre Zuordnungen
+fr: Supprime la ressource et ses affectations
+
+tr: Kaynağı bu görevden çıkarır
+en: Takes the resource off this task
+de: Entfernt die Ressource von diesem Vorgang
+fr: Retire la ressource de cette tâche
+
+tr: Denemek için hazır görev ve kaynaklarla dolu bir proje
+en: A project filled with tasks and resources to try out
+de: Ein Projekt mit fertigen Vorgängen und Ressourcen zum Ausprobieren
+fr: Un projet rempli de tâches et de ressources pour essayer
+
+tr: Bu günün saatlerini öteki çalışma günlerine kopyalar
+en: Copies the hours of this day to the other working days
+de: Übernimmt die Zeiten dieses Tages für die anderen Arbeitstage
+fr: Copie les heures de ce jour vers les autres jours travaillés
+
+tr: Tatil, yarım gün ya da ek çalışma günü ekler
+en: Adds a holiday, a half day or an extra working day
+de: Fügt einen Feiertag, halben Tag oder zusätzlichen Arbeitstag hinzu
+fr: Ajoute un jour férié, une demi-journée ou un jour travaillé
+
+tr: Listede seçili günü değiştirir
+en: Changes the day selected in the list
+de: Ändert den in der Liste ausgewählten Tag
+fr: Modifie le jour sélectionné dans la liste
+
+tr: Listede seçili günleri siler
+en: Deletes the days selected in the list
+de: Löscht die in der Liste ausgewählten Tage
+fr: Supprime les jours sélectionnés dans la liste
+
+tr: Kaynağın çalışmayacağı günleri ekler
+en: Adds days on which the resource does not work
+de: Fügt Tage hinzu, an denen die Ressource nicht arbeitet
+fr: Ajoute des jours où la ressource ne travaille pas
+
+tr: PDF ve PNG çıktılarının üstünde görünen görsel
+en: The image at the top of PDF and PNG exports
+de: Das Bild oben auf PDF- und PNG-Ausgaben
+fr: L'image en haut des documents PDF et PNG
+
+tr: Logoyu çıktılardan kaldırır
+en: Removes the logo from the exports
+de: Entfernt das Logo aus den Ausgaben
+fr: Retire le logo des documents
+
+tr: Önerilen çözümü uygular; ⌘Z ile geri alınabilir
+en: Applies the suggested fix; ⌘Z undoes it
+de: Wendet die vorgeschlagene Lösung an; ⌘Z macht sie rückgängig
+fr: Applique la solution proposée ; ⌘Z l'annule
+
+tr: Projenin ilk görevini oluşturur
+en: Creates the first task of the project
+de: Legt den ersten Vorgang des Projekts an
+fr: Crée la première tâche du projet
 """#
 }

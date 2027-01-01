@@ -6,6 +6,7 @@
 - Ekranlar, mesajlar, Dashboard, PDF, PNG, CSV, müşteri çıktıları, tatil adları ve örnek proje seçilen dilde. Tarih, sayı, para ve süre birimleri de dile uyuyor (`5g`, `5d`, `5T`, `5j`). Projenize yazdığınız adlar ve notlar çevrilmiyor.
 - Süre birimleri ve CSV başlıkları hangi dilde yazılmış olursa olsun tanınıyor. İngilizce CSV'de sütunlar virgülle ayrılıyor.
 - İlk açılışta Mac'in dili kullanılıyor, desteklenmiyorsa İngilizce. Güncelleyenlerde Türkçe kalıyor.
+- Düğmelerin üzerine gelince adını, kısayolunu ve ne yaptığını anlatan küçük bir etiket açılıyor; seçilen dilde ve etkin olmayan düğmelerde de.
 - Dar pencerede üst şeritteki düğmeler sekmelerin üstüne binmiyor.
 
 ## 1.2.2

@@ -56,7 +56,7 @@ struct LanguageMenu: View {
         .menuStyle(.button)
         .buttonStyle(.plain)
         .fixedSize()
-        .help(L("Dil: \(language.name)"))
+        .tip(L("Dil: \(language.name)"), L("Ekranların ve çıktıların dilini değiştirir"))
         .accessibilityLabel(L("Dil: \(language.name)"))
         .padding(.horizontal, 4)
     }

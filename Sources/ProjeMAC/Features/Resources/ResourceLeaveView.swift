@@ -46,8 +46,11 @@ struct ResourceLeaveView: View {
                         let day = max(vm.project.startDate, today)
                         edited = SpecialDayDraft(day: day - day % 86_400, name: L("Yıllık izin"))
                     }
+                    .tip(L("İzin Ekle…"), L("Kaynağın çalışmayacağı günleri ekler"))
                     Button(L("Düzenle…")) { edit(selection) }.disabled(selection.count != 1)
+                        .tip(L("Düzenle…"), L("Listede seçili günü değiştirir"))
                     Button(L("Sil")) { remove(selection) }.disabled(selection.isEmpty)
+                        .tip(L("Sil"), L("Listede seçili günleri siler"))
                 }
                 Text(L("Bu günlere denk gelen görevler uyarılır. \"Kaynakları Dengele\" onları izin sonrasına erteler."))
                     .font(.caption)

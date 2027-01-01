@@ -124,6 +124,8 @@ struct CommandPaletteView: View {
                     }
                     .buttonStyle(.plain)
                     .keyboardShortcut(.cancelAction)
+                    .accessibilityLabel(L("Komut Paletini Kapat"))
+                    .tip(L("Komut Paletini Kapat"))
                 }
                 .padding(14)
 

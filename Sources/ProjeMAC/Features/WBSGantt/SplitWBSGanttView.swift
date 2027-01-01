@@ -16,7 +16,9 @@ struct SplitWBSGanttView: View {
                         } actions: {
                             Button(L("Görev Ekle")) { vm.addTask() }
                                 .buttonStyle(.borderedProminent)
+                                .tip(L("Görev Ekle"), L("Projenin ilk görevini oluşturur"))
                             Button(L("Örnek Projeyi Yükle")) { vm.loadSampleProject() }
+                                .tip(L("Örnek Projeyi Yükle"), L("Denemek için hazır görev ve kaynaklarla dolu bir proje"))
                         }
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .background(Color(nsColor: .controlBackgroundColor))

@@ -49,6 +49,8 @@ struct FirstLaunchView: View {
         window.styleMask = [.titled]
         window.title = "ProjeMAC"
         window.isReleasedWhenClosed = false
+        // Otherwise logging out or shutting down waits for an answer
+        window.preventsApplicationTerminationWhenModal = false
         window.center()
         NSApp.activate(ignoringOtherApps: true)
         NSApp.runModal(for: window)

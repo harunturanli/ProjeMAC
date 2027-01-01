@@ -145,5 +145,6 @@ struct MainWorkspaceShellView: View {
             .frame(width: 0, height: 0)
         )
         .background(DocumentEditedMarker(vm: vm))
+        .sheet(isPresented: $vm.projectSettingsOpen) { ProjectSettingsView(vm: vm) }
     }
 }

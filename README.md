@@ -57,6 +57,7 @@ Swift 6 + SwiftUI + AppKit (`NSTableView` & `CoreGraphics`) + SQLite (`GRDB.swif
 
 ### 💰 Kaynak Sayfası, Maliyet ve Dosya Uyumluluğu
 - **Kaynak Sayfası (Resource Sheet):** İşgücü, Malzeme ve Maliyet kaynakları; çoklu görev ataması ve özet görevlere otomatik maliyet yuvarlama (işgücü: `Sabit + Çalışma Saati × Ücret + Kullanım Başı`; malzeme ve maliyet kaynakları saatle değil, birimle çarpılır).
+- **Proje Ayarları:** Proje adı, başlangıç tarihi ve para birimi (TRY, USD, EUR, GBP); başlangıç değişince otomatik görevler yeniden hesaplanır.
 - **Taşınabilir `.mproj` Formatı:** Her proje dosyası kendi başına tam bir SQLite (WAL) veritabanıdır; değişiklikler tek işlemde (transaction) yazılır.
 - **MS Project XML (`.xml` / MSPDI):** Harici bağımlılık olmadan görev, hiyerarşi, bağımlılık, kısıt, kaynak ve atamaları içe ve dışa aktarma (takvim ve baseline aktarılmaz).
 - **MS Project `.mpp` Köprüsü (isteğe bağlı):** `mpxj-bridge` yan servisi uygulamayla birlikte gelmez; `Tools/mpxj-bridge/` kaynağından derleyip `ProjeMAC.app/Contents/Helpers/` içine koymanız gerekir. Alternatif: dosyayı MS Project'te `.xml` olarak kaydedin.

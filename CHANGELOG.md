@@ -1,5 +1,16 @@
 # Sürüm Notları
 
+## 1.0.2
+
+### Yeni: Proje Ayarları
+- Proje adı, başlangıç tarihi ve para birimi artık değiştirilebiliyor. Ekran **Proje** sekmesinden, sol üstteki proje adına tıklayarak veya `⌘K` ile açılır.
+- Başlangıç tarihi değişince otomatik planlanan görevler yeniden hesaplanır. Seçilen gün tatilse ilk iş günü pencerede gösterilir.
+- Değişikliklerin tamamı tek `⌘Z` ile geri alınır.
+
+### Bilmeniz gerekenler
+- Para birimi değişince girilmiş tutarlar kurla çevrilmez.
+- Manuel planlanan görevler ve tarih kısıtları yeni başlangıç tarihiyle kaymaz.
+
 ## 1.0.1
 
 Hata düzeltme sürümü. 1.0.0'da veri kaybına yol açabilen hatalar giderildiği için tüm kullanıcıların güncellemesi önerilir.

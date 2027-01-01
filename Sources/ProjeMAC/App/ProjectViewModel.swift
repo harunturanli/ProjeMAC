@@ -79,6 +79,7 @@ public final class ProjectViewModel: ObservableObject {
     @Published public var selectedTaskId: String?
     @Published public var inspectorOpen: Bool = true
     @Published public var commandPaletteOpen: Bool = false
+    @Published public var projectSettingsOpen: Bool = false
     @Published public var toastMessage: String?
 
     // Format flags
@@ -264,6 +265,21 @@ public final class ProjectViewModel: ObservableObject {
             assignments: assignments,
             baselineTasks: baselineTasks
         )
+    }
+
+    // MARK: Project Settings
+
+    /// Automatically scheduled tasks follow a new start date; manual tasks and constraint dates stay.
+    public func updateProjectSettings(name: String, startDate: Int64, currencyCode: String) {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        var updated = project
+        if !trimmed.isEmpty { updated.name = trimmed }
+        updated.startDate = startDate
+        updated.currencyCode = currencyCode
+        guard updated != project else { return }
+        recordUndo("Proje Ayarları")
+        project = updated
+        Task { await rescheduleAndPersist() }
     }
 
     // MARK: Resources & Cost Rollup

@@ -26,9 +26,15 @@ struct RibbonView: View {
                         Image(systemName: "calendar.badge.clock")
                             .foregroundStyle(.tint)
                     }
-                    Text(vm.project.name)
-                        .font(.system(size: 12, weight: .semibold))
-                        .lineLimit(1)
+                    Button { vm.projectSettingsOpen = true } label: {
+                        Text(vm.project.name)
+                            .font(.system(size: 12, weight: .semibold))
+                            .lineLimit(1)
+                            .frame(maxWidth: 260)
+                            .fixedSize()
+                    }
+                    .buttonStyle(.plain)
+                    .help("Proje Ayarları: \(vm.project.name)")
                 }
                 .padding(.trailing, 10)
 
@@ -194,6 +200,10 @@ struct RibbonView: View {
 
     @ViewBuilder
     private var projectRibbonContent: some View {
+        ribbonGroup("Proje") {
+            ribbonBtn("gearshape", "Proje Ayarları") { vm.projectSettingsOpen = true }
+        }
+        Divider().frame(height: 36)
         ribbonGroup("Takvim & Baseline") {
             ribbonBtn("calendar.badge.plus", "TR Tatilleri Yükle") { vm.loadTurkeyHolidays() }
             ribbonBtn("flag.checkered", "Baseline Kaydet") { vm.captureBaseline0() }

@@ -1,0 +1,54 @@
+import Foundation
+import GRDB
+
+public final class DatabaseManager: Sendable {
+    public let dbWriter: any DatabaseWriter
+    public let fileURL: URL?
+
+    public init(fileURL: URL) throws {
+        var config = Configuration()
+        config.foreignKeysEnabled = true
+        config.prepareDatabase { db in
+            try db.execute(sql: "PRAGMA journal_mode = WAL;")
+            try db.execute(sql: "PRAGMA synchronous = NORMAL;")
+        }
+
+        try FileManager.default.createDirectory(
+            at: fileURL.deletingLastPathComponent(),
+            withIntermediateDirectories: true
+        )
+
+        let pool = try DatabasePool(path: fileURL.path, configuration: config)
+        self.dbWriter = pool
+        self.fileURL = fileURL
+        try Self.migrator.migrate(pool)
+    }
+
+    public init(inMemory: Bool = true) throws {
+        var config = Configuration()
+        config.foreignKeysEnabled = true
+        let queue = try DatabaseQueue(configuration: config)
+        self.dbWriter = queue
+        self.fileURL = nil
+        try Self.migrator.migrate(queue)
+    }
+
+    public static var migrator: DatabaseMigrator {
+        var migrator = DatabaseMigrator()
+        V1_InitialSchema.register(in: &migrator)
+        return migrator
+    }
+
+    public func read<T: Sendable>(_ block: @Sendable (Database) throws -> T) throws -> T {
+        try dbWriter.read(block)
+    }
+
+    public func write<T: Sendable>(_ block: @Sendable (Database) throws -> T) throws -> T {
+        try dbWriter.write(block)
+    }
+
+    public func exportSnapshot(to destinationURL: URL) throws {
+        let dest = try DatabaseQueue(path: destinationURL.path)
+        try dbWriter.backup(to: dest)
+    }
+}

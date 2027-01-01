@@ -1,0 +1,668 @@
+import AppKit
+import Foundation
+import ProjeMACCore
+import SwiftUI
+
+public enum RibbonTab: String, CaseIterable, Identifiable {
+    case task = "Görev"
+    case resource = "Kaynak"
+    case project = "Proje"
+    case view = "Görünüm"
+    case format = "Biçim"
+    public var id: String { rawValue }
+}
+
+public enum ActiveWorkspaceView: String, CaseIterable, Identifiable {
+    case gantt = "Gantt Şeması"
+    case trackingGantt = "Tracking Gantt"
+    case resourceSheet = "Kaynak Sayfası"
+    public var id: String { rawValue }
+}
+
+public enum GanttZoomLevel: String, CaseIterable, Identifiable {
+    case day = "Gün"
+    case week = "Hafta"
+    case month = "Ay"
+    case quarter = "Çeyrek"
+    case year = "Yıl"
+
+    public var id: String { rawValue }
+
+    /// Pixels per calendar day
+    public var pixelsPerDay: CGFloat {
+        switch self {
+        case .day: return 36
+        case .week: return 18
+        case .month: return 8
+        case .quarter: return 3.5
+        case .year: return 1.5
+        }
+    }
+}
+
+public enum TaskFilterMode: String, CaseIterable, Identifiable {
+    case all = "Tümü"
+    case critical = "Kritik Görevler"
+    case incomplete = "Tamamlanmamışlar"
+    case milestones = "Kilometre Taşları"
+    public var id: String { rawValue }
+}
+
+@MainActor
+public final class ProjectViewModel: ObservableObject {
+    public let document: ProjectDocument
+    private let taskRepo: TaskRepository
+    private let resourceRepo: ResourceRepository
+    private let calendarRepo: CalendarRepository
+    private let baselineRepo: BaselineRepository
+    private let scheduler = SchedulingEngine()
+
+    @Published public var project: Project
+    @Published public var tasks: [TaskItem] = []
+    @Published public var dependencies: [TaskDependency] = []
+    @Published public var resources: [ResourceItem] = []
+    @Published public var assignments: [ResourceAssignment] = []
+    @Published public var calendars: [WorkCalendar] = []
+    @Published public var calendarExceptions: [CalendarException] = []
+    @Published public var baselineTasks: [BaselineTask] = []
+    @Published public var variances: [String: TaskVariance] = [:]
+    @Published public var violations: [ScheduleViolation] = []
+    @Published public var lastScheduleMs: Double = 0
+
+    // UI State
+    @Published public var selectedRibbonTab: RibbonTab = .task
+    @Published public var isRibbonCollapsed: Bool = false
+    @Published public var activeView: ActiveWorkspaceView = .gantt
+    @Published public var zoomLevel: GanttZoomLevel = .day
+    @Published public var filterMode: TaskFilterMode = .all
+    @Published public var selectedTaskId: String?
+    @Published public var inspectorOpen: Bool = true
+    @Published public var commandPaletteOpen: Bool = false
+    @Published public var toastMessage: String?
+
+    // Format flags
+    @Published public var highlightCriticalPath: Bool = true
+    @Published public var showSlackBars: Bool = true
+    @Published public var showBaselineBars: Bool = true
+    @Published public var showWBSCodes: Bool = true
+    @Published public var showTodayLine: Bool = true
+
+    // Synchronized vertical scroll offset between WBS table and Gantt canvas
+    @Published public var syncedScrollY: CGFloat = 0
+
+    public let undoManager = CommandUndoManager()
+
+    public init(document: ProjectDocument) {
+        self.document = document
+        self.taskRepo = TaskRepository(db: document.database)
+        self.resourceRepo = ResourceRepository(db: document.database)
+        self.calendarRepo = CalendarRepository(db: document.database)
+        self.baselineRepo = BaselineRepository(db: document.database)
+
+        if let p = try? taskRepo.fetchProject(id: document.projectId) {
+            self.project = p
+        } else {
+            self.project = Project(name: "Yeni Proje", startDate: Int64(Date().timeIntervalSince1970), defaultCalendarId: "")
+        }
+        loadFromDatabase()
+        Task { await rescheduleAndPersist() }
+    }
+
+    public var visibleTasks: [TaskItem] {
+        switch filterMode {
+        case .all: return tasks
+        case .critical: return tasks.filter { $0.isCritical || $0.taskType == .summary }
+        case .incomplete: return tasks.filter { $0.percentComplete < 100.0 }
+        case .milestones: return tasks.filter { $0.taskType == .milestone || $0.taskType == .summary }
+        }
+    }
+
+    public var selectedTask: TaskItem? {
+        guard let id = selectedTaskId else { return nil }
+        return tasks.first(where: { $0.id == id })
+    }
+
+    public var activeCalendarCalculator: CalendarCalculator {
+        let week = calendars.first(where: { $0.id == project.defaultCalendarId })?.workingWeek ?? .standard
+        return CalendarCalculator(workingWeek: week, exceptions: calendarExceptions)
+    }
+
+    public func rowNumberMap() -> [String: Int] {
+        Dictionary(uniqueKeysWithValues: tasks.enumerated().map { ($1.id, $0 + 1) })
+    }
+
+    public func showToast(_ message: String) {
+        toastMessage = message
+        Task {
+            try? await Task.sleep(nanoseconds: 2_200_000_000)
+            if toastMessage == message { toastMessage = nil }
+        }
+    }
+
+    public func loadFromDatabase() {
+        let pid = project.id
+        if let p = try? taskRepo.fetchProject(id: pid) { project = p }
+        tasks = (try? taskRepo.fetchTasks(projectId: pid)) ?? []
+        dependencies = (try? taskRepo.fetchDependencies(projectId: pid)) ?? []
+        resources = (try? resourceRepo.fetchResources(projectId: pid)) ?? []
+        assignments = (try? resourceRepo.fetchAllAssignments(projectId: pid)) ?? []
+        calendars = (try? calendarRepo.fetchCalendars(projectId: pid)) ?? []
+        if let calId = calendars.first(where: { $0.id == project.defaultCalendarId })?.id ?? calendars.first?.id {
+            calendarExceptions = (try? calendarRepo.fetchExceptions(calendarId: calId)) ?? []
+        }
+        if let b0 = (try? baselineRepo.fetchBaselines(projectId: pid))?.first(where: { $0.slotNumber == 0 }) {
+            baselineTasks = (try? baselineRepo.fetchBaselineTasks(baselineId: b0.id)) ?? []
+        } else {
+            baselineTasks = []
+        }
+        if selectedTaskId == nil {
+            selectedTaskId = tasks.first?.id
+        }
+    }
+
+    private func recordUndo(_ label: String) {
+        undoManager.pushUndo(snapshot: ProjectSnapshot(tasks: tasks, dependencies: dependencies, label: label))
+    }
+
+    public func performUndo() {
+        guard let prev = undoManager.undo(current: ProjectSnapshot(tasks: tasks, dependencies: dependencies, label: "")) else { return }
+        tasks = prev.tasks
+        dependencies = prev.dependencies
+        Task { await rescheduleAndPersist() }
+        showToast("Geri alındı")
+    }
+
+    public func performRedo() {
+        guard let next = undoManager.redo(current: ProjectSnapshot(tasks: tasks, dependencies: dependencies, label: "")) else { return }
+        tasks = next.tasks
+        dependencies = next.dependencies
+        Task { await rescheduleAndPersist() }
+        showToast("Yinelendi")
+    }
+
+    public func rescheduleAndPersist() async {
+        recomputeTaskCosts()
+        let calc = activeCalendarCalculator
+        let res = await scheduler.schedule(
+            project: project,
+            tasks: tasks,
+            dependencies: dependencies,
+            calendar: calc
+        )
+        tasks = res.tasks
+        violations = res.violations
+        lastScheduleMs = res.durationMs
+        project.finishDate = res.projectFinishDate
+        project.updatedAt = Int64(Date().timeIntervalSince1970)
+        variances = BaselineEngine.computeVariances(tasks: tasks, baselineTasks: baselineTasks, calendar: calc)
+
+        try? taskRepo.saveProject(project)
+        try? taskRepo.saveTasks(tasks)
+    }
+
+    // MARK: Resources & Cost Rollup
+
+    public func recomputeTaskCosts() {
+        let resMap = Dictionary(uniqueKeysWithValues: resources.map { ($0.id, $0) })
+        for i in tasks.indices {
+            if tasks[i].taskType == .summary {
+                tasks[i].calculatedCost = 0
+                continue
+            }
+            let taskAsgs = assignments.filter { $0.taskId == tasks[i].id }
+            var total = 0.0
+            for a in taskAsgs {
+                guard let r = resMap[a.resourceId] else { continue }
+                let workHours = (Double(tasks[i].durationMinutes) / 60.0) * a.units
+                total += (workHours * r.standardRate) + r.costPerUse
+            }
+            tasks[i].calculatedCost = total
+        }
+    }
+
+    public func addResource(name: String, type: ResourceType, standardRate: Double, costPerUse: Double, maxUnits: Double) {
+        let initials = name.split(separator: " ").compactMap(\.first).map(String.init).joined().uppercased()
+        let res = ResourceItem(
+            projectId: project.id,
+            name: name,
+            initials: initials.isEmpty ? nil : String(initials.prefix(3)),
+            resourceType: type,
+            maxUnits: maxUnits,
+            standardRate: standardRate,
+            costPerUse: costPerUse
+        )
+        resources.append(res)
+        try? resourceRepo.saveResource(res)
+        showToast("Kaynak eklendi: \(name)")
+    }
+
+    public func deleteResource(id: String) {
+        resources.removeAll { $0.id == id }
+        assignments.removeAll { $0.resourceId == id }
+        try? resourceRepo.deleteResource(id: id)
+        Task { await rescheduleAndPersist() }
+    }
+
+    public func assignResource(resourceId: String, to taskId: String, units: Double = 1.0) {
+        guard let task = tasks.first(where: { $0.id == taskId }),
+              let res = resources.first(where: { $0.id == resourceId }),
+              !assignments.contains(where: { $0.taskId == taskId && $0.resourceId == resourceId }) else { return }
+        let workMin = Int((Double(task.durationMinutes) * units).rounded())
+        let planned = (Double(workMin) / 60.0) * res.standardRate + res.costPerUse
+        let asg = ResourceAssignment(
+            taskId: taskId,
+            resourceId: resourceId,
+            units: units,
+            workMinutes: workMin,
+            plannedCost: planned
+        )
+        assignments.append(asg)
+        try? resourceRepo.saveAssignment(asg)
+        Task { await rescheduleAndPersist() }
+        showToast("\(res.name) atandı.")
+    }
+
+    public func removeAssignment(id: String) {
+        assignments.removeAll { $0.id == id }
+        try? resourceRepo.deleteAssignment(id: id)
+        Task { await rescheduleAndPersist() }
+    }
+
+    // MARK: File I/O (MSPDI XML, MPP Sidecar, CSV)
+
+    public func exportMSPDIXMLDialog() {
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = "\(project.name).xml"
+        if panel.runModal() == .OK, let url = panel.url {
+            let xml = MSPDIXMLExporter.exportXML(
+                project: project,
+                tasks: tasks,
+                dependencies: dependencies,
+                resources: resources,
+                assignments: assignments
+            )
+            do {
+                try Data(xml.utf8).write(to: url, options: .atomic)
+                showToast("MS Project XML dışa aktarıldı.")
+            } catch {
+                showToast("XML yazma hatası: \(error.localizedDescription)")
+            }
+        }
+    }
+
+    public func importMSPDIXMLDialog() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.xml]
+        if panel.runModal() == .OK, let url = panel.url {
+            do {
+                let data = try Data(contentsOf: url)
+                let bundle = try MSPDIXMLImporter.importXML(data: data)
+                applyImportedBundle(bundle)
+                showToast("XML içe aktarıldı (\(bundle.tasks.count) görev).")
+            } catch {
+                showToast("XML içe aktarma hatası: \(error.localizedDescription)")
+            }
+        }
+    }
+
+    public func importMPPDialog() {
+        let panel = NSOpenPanel()
+        if panel.runModal() == .OK, let url = panel.url {
+            do {
+                let bridge = MPXJSidecarBridge()
+                let bundle = try bridge.importMPP(fileURL: url)
+                applyImportedBundle(bundle)
+                showToast(".mpp içe aktarıldı (\(bundle.tasks.count) görev).")
+            } catch {
+                showToast(error.localizedDescription)
+            }
+        }
+    }
+
+    public func exportCSVDialog() {
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = "\(project.name).csv"
+        if panel.runModal() == .OK, let url = panel.url {
+            let data = SpreadsheetIO.exportCSV(project: project, tasks: tasks, dependencies: dependencies)
+            do {
+                try data.write(to: url, options: .atomic)
+                showToast("CSV dışa aktarıldı.")
+            } catch {
+                showToast("CSV hatası: \(error.localizedDescription)")
+            }
+        }
+    }
+
+    public func exportPDFDialog() {
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = "\(project.name).pdf"
+        if panel.runModal() == .OK, let url = panel.url {
+            do {
+                let data = try PDFExportEngine.exportPDF(
+                    project: project,
+                    tasks: visibleTasks,
+                    options: PDFExportOptions(paperSize: .a4, landscape: true, highlightCritical: highlightCriticalPath)
+                )
+                try data.write(to: url, options: .atomic)
+                showToast("Çok sayfalı vektör PDF dışa aktarıldı.")
+            } catch {
+                showToast("PDF hatası: \(error.localizedDescription)")
+            }
+        }
+    }
+
+    public func exportPNGDialog() {
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = "\(project.name).png"
+        if panel.runModal() == .OK, let url = panel.url {
+            do {
+                let data = try PDFExportEngine.exportPNG(
+                    project: project,
+                    tasks: visibleTasks,
+                    highlightCritical: highlightCriticalPath
+                )
+                try data.write(to: url, options: .atomic)
+                showToast("Yüksek çözünürlüklü PNG dışa aktarıldı.")
+            } catch {
+                showToast("PNG hatası: \(error.localizedDescription)")
+            }
+        }
+    }
+
+    public func importCSVDialog() {
+        let panel = NSOpenPanel()
+        if panel.runModal() == .OK, let url = panel.url {
+            do {
+                let raw = try String(contentsOf: url, encoding: .utf8)
+                let imported = SpreadsheetIO.importTasks(
+                    fromCSV: raw,
+                    projectId: project.id,
+                    projectStart: project.startDate,
+                    hoursPerDay: project.hoursPerDay,
+                    hasHeader: true,
+                    mapping: SpreadsheetColumnMapping(nameColumn: 0, durationColumn: 1, wbsColumn: nil, predecessorsColumn: 2)
+                )
+                recordUndo("CSV İçe Aktar")
+                tasks.append(contentsOf: imported.tasks)
+                dependencies.append(contentsOf: imported.dependencies)
+                for d in imported.dependencies { try? taskRepo.saveDependency(d) }
+                Task { await rescheduleAndPersist() }
+                showToast("\(imported.tasks.count) görev CSV'den aktarıldı.")
+            } catch {
+                showToast("CSV okuma hatası: \(error.localizedDescription)")
+            }
+        }
+    }
+
+    private func applyImportedBundle(_ bundle: ImportedProjectBundle) {
+        recordUndo("Proje İçe Aktar")
+        let pid = project.id
+        var remappedTasks = bundle.tasks
+        for i in remappedTasks.indices { remappedTasks[i].projectId = pid }
+        var remappedDeps = bundle.dependencies
+        for i in remappedDeps.indices { remappedDeps[i].projectId = pid }
+        var remappedRes = bundle.resources
+        for i in remappedRes.indices { remappedRes[i].projectId = pid }
+
+        tasks = remappedTasks
+        dependencies = remappedDeps
+        resources = remappedRes
+        assignments = bundle.assignments
+
+        for r in remappedRes { try? resourceRepo.saveResource(r) }
+        for d in remappedDeps { try? taskRepo.saveDependency(d) }
+        for a in bundle.assignments { try? resourceRepo.saveAssignment(a) }
+        Task { await rescheduleAndPersist() }
+    }
+
+    // MARK: Task Mutations
+
+    public func addTask(type: TaskType = .task) {
+        recordUndo("Görev Ekle")
+        let insertIndex: Int
+        let outline: Int
+        let parentId: String?
+
+        if let selId = selectedTaskId, let idx = tasks.firstIndex(where: { $0.id == selId }) {
+            insertIndex = idx + 1
+            outline = tasks[idx].taskType == .summary ? tasks[idx].outlineLevel + 1 : tasks[idx].outlineLevel
+            parentId = tasks[idx].taskType == .summary ? tasks[idx].id : tasks[idx].parentId
+        } else {
+            insertIndex = tasks.count
+            outline = 0
+            parentId = nil
+        }
+
+        let title: String
+        let dur: Int
+        switch type {
+        case .task: title = "Yeni Görev \(tasks.count + 1)"; dur = 480
+        case .milestone: title = "Kilometre Taşı"; dur = 0
+        case .summary: title = "Yeni Özet Görev"; dur = 480
+        }
+
+        let newTask = TaskItem(
+            projectId: project.id,
+            parentId: parentId,
+            outlineLevel: outline,
+            sortOrder: insertIndex,
+            name: title,
+            taskType: type,
+            durationMinutes: dur,
+            startDate: project.startDate,
+            endDate: project.startDate
+        )
+        tasks.insert(newTask, at: insertIndex)
+        selectedTaskId = newTask.id
+        Task { await rescheduleAndPersist() }
+    }
+
+    public func deleteSelectedTask() {
+        guard let selId = selectedTaskId, let idx = tasks.firstIndex(where: { $0.id == selId }) else { return }
+        recordUndo("Görev Sil")
+        tasks.remove(at: idx)
+        dependencies.removeAll { $0.predecessorId == selId || $0.successorId == selId }
+        try? taskRepo.deleteTask(id: selId)
+        selectedTaskId = tasks.isEmpty ? nil : tasks[min(idx, tasks.count - 1)].id
+        Task { await rescheduleAndPersist() }
+    }
+
+    public func indentSelectedTask() {
+        guard let selId = selectedTaskId, let idx = tasks.firstIndex(where: { $0.id == selId }), idx > 0 else { return }
+        let prev = tasks[idx - 1]
+        guard tasks[idx].outlineLevel <= prev.outlineLevel else { return }
+        recordUndo("Girintile")
+
+        let newLevel = tasks[idx].outlineLevel + 1
+        tasks[idx].outlineLevel = newLevel
+        // Find nearest preceding task with outlineLevel == newLevel - 1
+        if let parentIdx = (0..<idx).reversed().first(where: { tasks[$0].outlineLevel == newLevel - 1 }) {
+            tasks[idx].parentId = tasks[parentIdx].id
+            tasks[parentIdx].taskType = .summary
+        }
+        Task { await rescheduleAndPersist() }
+    }
+
+    public func outdentSelectedTask() {
+        guard let selId = selectedTaskId, let idx = tasks.firstIndex(where: { $0.id == selId }), tasks[idx].outlineLevel > 0 else { return }
+        recordUndo("Çıkıntıla")
+
+        let newLevel = tasks[idx].outlineLevel - 1
+        tasks[idx].outlineLevel = newLevel
+        if newLevel == 0 {
+            tasks[idx].parentId = nil
+        } else if let parentIdx = (0..<idx).reversed().first(where: { tasks[$0].outlineLevel == newLevel - 1 }) {
+            tasks[idx].parentId = tasks[parentIdx].id
+        }
+        // Revert any former summary that now has zero children
+        let parentsWithKids = Set(tasks.compactMap(\.parentId))
+        for i in tasks.indices where tasks[i].taskType == .summary && !parentsWithKids.contains(tasks[i].id) {
+            tasks[i].taskType = tasks[i].durationMinutes == 0 ? .milestone : .task
+        }
+        Task { await rescheduleAndPersist() }
+    }
+
+    public func updateTaskName(id: String, name: String) {
+        guard let idx = tasks.firstIndex(where: { $0.id == id }), tasks[idx].name != name else { return }
+        recordUndo("Ad Değiştir")
+        tasks[idx].name = name
+        Task { await rescheduleAndPersist() }
+    }
+
+    public func updateTaskDuration(id: String, text: String) {
+        guard let idx = tasks.firstIndex(where: { $0.id == id }),
+              let mins = DurationAndPredecessorParser.parseDurationMinutes(text, hoursPerDay: project.hoursPerDay) else { return }
+        recordUndo("Süre Değiştir")
+        tasks[idx].durationMinutes = max(0, mins)
+        if mins == 0 && tasks[idx].taskType != .summary {
+            tasks[idx].taskType = .milestone
+        } else if mins > 0 && tasks[idx].taskType == .milestone {
+            tasks[idx].taskType = .task
+        }
+        Task { await rescheduleAndPersist() }
+    }
+
+    public func updateTaskDurationMinutes(id: String, minutes: Int) {
+        guard let idx = tasks.firstIndex(where: { $0.id == id }) else { return }
+        recordUndo("Süre Güncelle")
+        tasks[idx].durationMinutes = max(0, minutes)
+        Task { await rescheduleAndPersist() }
+    }
+
+    public func moveTaskStartDate(id: String, newStartEpoch: Int64) {
+        guard let idx = tasks.firstIndex(where: { $0.id == id }), tasks[idx].taskType != .summary else { return }
+        recordUndo("Tarih Taşı")
+        let snapped = activeCalendarCalculator.nextWorkingStart(from: newStartEpoch)
+        if tasks[idx].schedulingMode == .manual {
+            tasks[idx].startDate = snapped
+        } else {
+            tasks[idx].constraintType = .SNET
+            tasks[idx].constraintDate = snapped
+        }
+        Task { await rescheduleAndPersist() }
+    }
+
+    public func setPercentComplete(id: String, percent: Double) {
+        guard let idx = tasks.firstIndex(where: { $0.id == id }), tasks[idx].taskType != .summary else { return }
+        recordUndo("İlerleme Güncelle")
+        tasks[idx].percentComplete = min(100, max(0, percent))
+        Task { await rescheduleAndPersist() }
+    }
+
+    public func toggleSchedulingMode(id: String) {
+        guard let idx = tasks.firstIndex(where: { $0.id == id }) else { return }
+        recordUndo("Planlama Modu")
+        tasks[idx].schedulingMode = tasks[idx].schedulingMode == .auto ? .manual : .auto
+        Task { await rescheduleAndPersist() }
+    }
+
+    public func updateTaskField(id: String, mutate: (inout TaskItem) -> Void) {
+        guard let idx = tasks.firstIndex(where: { $0.id == id }) else { return }
+        recordUndo("Görev Güncelle")
+        mutate(&tasks[idx])
+        Task { await rescheduleAndPersist() }
+    }
+
+    public func updatePredecessors(for taskId: String, text: String) {
+        recordUndo("Öncül Güncelle")
+        let parsed = DurationAndPredecessorParser.parsePredecessors(text, hoursPerDay: project.hoursPerDay)
+
+        // Remove old incoming deps for taskId
+        let oldIds = dependencies.filter { $0.successorId == taskId }.map(\.id)
+        for oid in oldIds { try? taskRepo.deleteDependency(id: oid) }
+        dependencies.removeAll { $0.successorId == taskId }
+
+        for item in parsed {
+            let pIdx = item.rowNumber - 1
+            guard pIdx >= 0 && pIdx < tasks.count else { continue }
+            let predId = tasks[pIdx].id
+            guard predId != taskId else { continue }
+            let dep = TaskDependency(
+                projectId: project.id,
+                predecessorId: predId,
+                successorId: taskId,
+                type: item.type,
+                lagMinutes: item.lagMinutes
+            )
+            dependencies.append(dep)
+            try? taskRepo.saveDependency(dep)
+        }
+        Task { await rescheduleAndPersist() }
+    }
+
+    public func linkWithPreviousTask() {
+        guard let selId = selectedTaskId, let idx = tasks.firstIndex(where: { $0.id == selId }), idx > 0 else { return }
+        let pred = tasks[idx - 1]
+        guard pred.taskType != .summary && tasks[idx].taskType != .summary else { return }
+        guard !dependencies.contains(where: { $0.predecessorId == pred.id && $0.successorId == selId }) else { return }
+        recordUndo("Görev Bağla")
+        let dep = TaskDependency(projectId: project.id, predecessorId: pred.id, successorId: selId, type: .FS, lagMinutes: 0)
+        dependencies.append(dep)
+        try? taskRepo.saveDependency(dep)
+        Task { await rescheduleAndPersist() }
+    }
+
+    public func unlinkSelectedTask() {
+        guard let selId = selectedTaskId else { return }
+        recordUndo("Bağı Kaldır")
+        let toRemove = dependencies.filter { $0.successorId == selId }.map(\.id)
+        for did in toRemove { try? taskRepo.deleteDependency(id: did) }
+        dependencies.removeAll { $0.successorId == selId }
+        Task { await rescheduleAndPersist() }
+    }
+
+    public func applyResolution(_ resolution: ViolationResolution) {
+        recordUndo("Çakışma Çöz")
+        if resolution.actionType == "remove_dependency" {
+            try? taskRepo.deleteDependency(id: resolution.targetId)
+            dependencies.removeAll { $0.id == resolution.targetId }
+            showToast("Döngüsel bağımlılık kaldırıldı.")
+        } else if resolution.actionType == "relax_constraint",
+                  let idx = tasks.firstIndex(where: { $0.id == resolution.targetId }) {
+            tasks[idx].constraintType = .ASAP
+            tasks[idx].constraintDate = nil
+            showToast("Kısıt ASAP olarak gevşetildi.")
+        }
+        Task { await rescheduleAndPersist() }
+    }
+
+    // MARK: Baseline & Turkey Holidays
+
+    public func captureBaseline0() {
+        do {
+            let b0 = try baselineRepo.captureBaseline(projectId: project.id, slotNumber: 0, name: "Ana Baseline", tasks: tasks)
+            baselineTasks = (try? baselineRepo.fetchBaselineTasks(baselineId: b0.id)) ?? []
+            variances = BaselineEngine.computeVariances(tasks: tasks, baselineTasks: baselineTasks, calendar: activeCalendarCalculator)
+            showToast("Ana Baseline (Slot 0) kaydedildi.")
+        } catch {
+            showToast("Baseline hatası: \(error.localizedDescription)")
+        }
+    }
+
+    public func clearBaseline0() {
+        try? baselineRepo.clearBaseline(projectId: project.id, slotNumber: 0)
+        baselineTasks = []
+        variances = [:]
+        showToast("Baseline temizlendi.")
+    }
+
+    public func loadTurkeyHolidays() {
+        let holidayURL = Bundle.main.url(forResource: "TurkeyHolidays", withExtension: "json")
+            ?? Bundle.module.url(forResource: "TurkeyHolidays", withExtension: "json")
+        guard let url = holidayURL,
+              let data = try? Data(contentsOf: url),
+              let calId = calendars.first(where: { $0.id == project.defaultCalendarId })?.id ?? calendars.first?.id else {
+            showToast("Türkiye tatil dosyası yüklenemedi.")
+            return
+        }
+        do {
+            let holidays = try CalendarCalculator.loadTurkeyHolidays(from: data, calendarId: calId)
+            for h in holidays { try calendarRepo.saveException(h) }
+            calendarExceptions = (try? calendarRepo.fetchExceptions(calendarId: calId)) ?? []
+            Task { await rescheduleAndPersist() }
+            showToast("\(holidays.count) Türkiye resmi/dini tatili takvime eklendi.")
+        } catch {
+            showToast("Tatil yükleme hatası: \(error.localizedDescription)")
+        }
+    }
+}

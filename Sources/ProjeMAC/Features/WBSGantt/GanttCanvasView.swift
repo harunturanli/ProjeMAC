@@ -1,0 +1,270 @@
+import ProjeMACCore
+import SwiftUI
+
+struct GanttCanvasView: View {
+    @ObservedObject var vm: ProjectViewModel
+
+    @State private var draggedTaskId: String?
+    @State private var dragMode: DragMode = .move
+    @State private var dragDeltaX: CGFloat = 0
+
+    private enum DragMode { case move, resizeEnd }
+
+    private let rowHeight: CGFloat = WBSTableView.rowHeight
+
+    private var timelineStart: Int64 {
+        let minStart = vm.tasks.map(\.startDate).min() ?? vm.project.startDate
+        let base = min(minStart, vm.project.startDate)
+        let rem = base % 86_400
+        let dayStart = base - (rem >= 0 ? rem : rem + 86_400)
+        return dayStart - 3 * 86_400
+    }
+
+    private var totalDays: Int {
+        let maxEnd = vm.tasks.map(\.endDate).max() ?? (timelineStart + 45 * 86_400)
+        let spanDays = Int((maxEnd - timelineStart) / 86_400) + 21
+        return max(45, min(spanDays, 1200))
+    }
+
+    private var pixelsPerDay: CGFloat { vm.zoomLevel.pixelsPerDay }
+    private var canvasWidth: CGFloat { max(680, CGFloat(totalDays) * pixelsPerDay) }
+    private var canvasHeight: CGFloat { max(320, CGFloat(vm.visibleTasks.count) * rowHeight + 40) }
+
+    private func xPos(for epoch: Int64) -> CGFloat {
+        CGFloat(epoch - timelineStart) / 86_400.0 * pixelsPerDay
+    }
+
+    var body: some View {
+        let tasks = vm.visibleTasks
+        let baseMap = Dictionary(uniqueKeysWithValues: vm.baselineTasks.map { ($0.taskId, $0) })
+        let rowIndexById = Dictionary(uniqueKeysWithValues: tasks.enumerated().map { ($1.id, $0) })
+        let isTracking = vm.activeView == .trackingGantt
+
+        ScrollView(.horizontal) {
+            VStack(alignment: .leading, spacing: 0) {
+                GanttTimelineHeader(
+                    timelineStart: timelineStart,
+                    totalDays: totalDays,
+                    pixelsPerDay: pixelsPerDay,
+                    zoomLevel: vm.zoomLevel
+                )
+                .zIndex(2)
+
+                ZStack(alignment: .topLeading) {
+                    Canvas { ctx, size in
+                        let cal: Calendar = {
+                            var c = Calendar(identifier: .gregorian)
+                            c.timeZone = TimeZone(secondsFromGMT: 0)!
+                            return c
+                        }()
+
+                        // 1. Weekend & Holiday Shading
+                        for d in 0..<totalDays {
+                            let dayEpoch = timelineStart + Int64(d) * 86_400
+                            let wd = cal.component(.weekday, from: Date(timeIntervalSince1970: TimeInterval(dayEpoch)))
+                            let isWeekend = (wd == 1 || wd == 7)
+                            let isHoliday = vm.calendarExceptions.contains { !$0.isWorking && dayEpoch <= $0.endDate && (dayEpoch + 86_399) >= $0.startDate }
+                            if isWeekend || isHoliday {
+                                let rect = CGRect(x: CGFloat(d) * pixelsPerDay, y: 0, width: pixelsPerDay, height: size.height)
+                                ctx.fill(Path(rect), with: .color(isHoliday ? Color.orange.opacity(0.10) : Color.secondary.opacity(0.07)))
+                            }
+                        }
+
+                        // 2. Horizontal row dividers & selection highlight
+                        for (i, t) in tasks.enumerated() {
+                            let y = CGFloat(i) * rowHeight
+                            if t.id == vm.selectedTaskId {
+                                ctx.fill(Path(CGRect(x: 0, y: y, width: size.width, height: rowHeight)), with: .color(Color.accentColor.opacity(0.10)))
+                            }
+                            ctx.stroke(
+                                Path { p in p.move(to: CGPoint(x: 0, y: y + rowHeight)); p.addLine(to: CGPoint(x: size.width, y: y + rowHeight)) },
+                                with: .color(Color.secondary.opacity(0.12)),
+                                lineWidth: 0.5
+                            )
+                        }
+
+                        // 3. Today Vertical Line
+                        if vm.showTodayLine {
+                            let todayX = xPos(for: Int64(Date().timeIntervalSince1970))
+                            if todayX >= 0 && todayX <= size.width {
+                                ctx.stroke(
+                                    Path { p in p.move(to: CGPoint(x: todayX, y: 0)); p.addLine(to: CGPoint(x: todayX, y: size.height)) },
+                                    with: .color(Color.red.opacity(0.65)),
+                                    style: StrokeStyle(lineWidth: 1.2, dash: [4, 3])
+                                )
+                            }
+                        }
+
+                        // 4. Orthogonal Dependency Arrows
+                        for dep in vm.dependencies {
+                            guard let pRow = rowIndexById[dep.predecessorId],
+                                  let sRow = rowIndexById[dep.successorId] else { continue }
+                            let pTask = tasks[pRow]
+                            let sTask = tasks[sRow]
+                            let startX = dep.type == .SS || dep.type == .SF ? xPos(for: pTask.startDate) : xPos(for: pTask.endDate)
+                            let startY = CGFloat(pRow) * rowHeight + rowHeight * 0.5
+                            let endX = dep.type == .FF || dep.type == .SF ? xPos(for: sTask.endDate) : xPos(for: sTask.startDate)
+                            let endY = CGFloat(sRow) * rowHeight + rowHeight * 0.5
+
+                            let isCritLink = vm.highlightCriticalPath && pTask.isCritical && sTask.isCritical
+                            let strokeColor = isCritLink ? Color.red.opacity(0.75) : Color.secondary.opacity(0.55)
+
+                            var path = Path()
+                            path.move(to: CGPoint(x: startX, y: startY))
+                            let elbowX = startX + 8
+                            path.addLine(to: CGPoint(x: elbowX, y: startY))
+                            if endX >= elbowX {
+                                path.addLine(to: CGPoint(x: elbowX, y: endY))
+                                path.addLine(to: CGPoint(x: endX, y: endY))
+                            } else {
+                                let midY = startY + (endY > startY ? rowHeight * 0.5 : -rowHeight * 0.5)
+                                path.addLine(to: CGPoint(x: elbowX, y: midY))
+                                path.addLine(to: CGPoint(x: endX - 8, y: midY))
+                                path.addLine(to: CGPoint(x: endX - 8, y: endY))
+                                path.addLine(to: CGPoint(x: endX, y: endY))
+                            }
+                            ctx.stroke(path, with: .color(strokeColor), lineWidth: 1.1)
+
+                            // Arrowhead
+                            var head = Path()
+                            head.move(to: CGPoint(x: endX, y: endY))
+                            head.addLine(to: CGPoint(x: endX - 5, y: endY - 3))
+                            head.addLine(to: CGPoint(x: endX - 5, y: endY + 3))
+                            head.closeSubpath()
+                            ctx.fill(head, with: .color(strokeColor))
+                        }
+
+                        // 5. Task Bars, Summary Brackets, Milestones, Slack & Baseline Bars
+                        for (i, task) in tasks.enumerated() {
+                            let y = CGFloat(i) * rowHeight
+                            let isDragging = draggedTaskId == task.id
+                            var sx = xPos(for: task.startDate)
+                            var ex = xPos(for: task.endDate)
+                            if isDragging {
+                                if dragMode == .move { sx += dragDeltaX; ex += dragDeltaX }
+                                else { ex = max(sx + 6, ex + dragDeltaX) }
+                            }
+                            let barW = max(6, ex - sx)
+
+                            // Baseline Bar (Tracking Gantt or Format toggle)
+                            if (isTracking || vm.showBaselineBars), let bt = baseMap[task.id] {
+                                let bsx = xPos(for: bt.startDate)
+                                let bex = xPos(for: bt.endDate)
+                                let baseRect = CGRect(x: bsx, y: y + rowHeight - 7, width: max(4, bex - bsx), height: 4)
+                                ctx.fill(Path(roundedRect: baseRect, cornerRadius: 1.5), with: .color(Color.gray.opacity(0.65)))
+                            }
+
+                            // Slack Line
+                            if vm.showSlackBars && task.taskType == .task && task.totalSlackMinutes > 0, let lf = task.lateFinish {
+                                let lfX = xPos(for: lf)
+                                if lfX > ex + 2 {
+                                    ctx.stroke(
+                                        Path { p in p.move(to: CGPoint(x: ex, y: y + rowHeight * 0.5)); p.addLine(to: CGPoint(x: lfX, y: y + rowHeight * 0.5)) },
+                                        with: .color(Color.teal.opacity(0.6)),
+                                        style: StrokeStyle(lineWidth: 1.5, dash: [3, 2])
+                                    )
+                                }
+                            }
+
+                            switch task.taskType {
+                            case .summary:
+                                let barRect = CGRect(x: sx, y: y + 7, width: barW, height: 6)
+                                ctx.fill(Path(barRect), with: .color(Color.primary.opacity(0.75)))
+                                // Left & Right bracket tips
+                                var leftTip = Path()
+                                leftTip.move(to: CGPoint(x: sx, y: y + 13))
+                                leftTip.addLine(to: CGPoint(x: sx + 5, y: y + 13))
+                                leftTip.addLine(to: CGPoint(x: sx, y: y + 18))
+                                leftTip.closeSubpath()
+                                ctx.fill(leftTip, with: .color(Color.primary.opacity(0.75)))
+
+                                var rightTip = Path()
+                                rightTip.move(to: CGPoint(x: ex, y: y + 13))
+                                rightTip.addLine(to: CGPoint(x: ex - 5, y: y + 13))
+                                rightTip.addLine(to: CGPoint(x: ex, y: y + 18))
+                                rightTip.closeSubpath()
+                                ctx.fill(rightTip, with: .color(Color.primary.opacity(0.75)))
+
+                            case .milestone:
+                                let cy = y + rowHeight * 0.5
+                                let r: CGFloat = 6
+                                var diamond = Path()
+                                diamond.move(to: CGPoint(x: sx, y: cy - r))
+                                diamond.addLine(to: CGPoint(x: sx + r, y: cy))
+                                diamond.addLine(to: CGPoint(x: sx, y: cy + r))
+                                diamond.addLine(to: CGPoint(x: sx - r, y: cy))
+                                diamond.closeSubpath()
+                                ctx.fill(diamond, with: .color(task.isCritical && vm.highlightCriticalPath ? Color.red : Color.accentColor))
+
+                            case .task:
+                                let barH: CGFloat = (isTracking || vm.showBaselineBars) ? 11 : 14
+                                let barY = y + (isTracking ? 4 : 6)
+                                let barRect = CGRect(x: sx, y: barY, width: barW, height: barH)
+                                let barColor = (task.isCritical && vm.highlightCriticalPath)
+                                    ? Color.red.opacity(0.82)
+                                    : Color.accentColor.opacity(0.82)
+                                ctx.fill(Path(roundedRect: barRect, cornerRadius: 3), with: .color(barColor))
+
+                                // Progress fill inside bar
+                                if task.percentComplete > 0 {
+                                    let progW = barW * CGFloat(task.percentComplete / 100.0)
+                                    let progRect = CGRect(x: sx, y: barY + barH - 4, width: progW, height: 3)
+                                    ctx.fill(Path(roundedRect: progRect, cornerRadius: 1), with: .color(Color.white.opacity(0.85)))
+                                }
+                            }
+
+                            // Variance label in Tracking Gantt
+                            if isTracking, let v = vm.variances[task.id], v.finishVarianceMinutes != 0 {
+                                let sign = v.finishVarianceDays > 0 ? "+" : ""
+                                let txt = String(format: "%@%.1fg", sign, v.finishVarianceDays)
+                                ctx.draw(
+                                    Text(txt).font(.system(size: 9.5, weight: .semibold)).foregroundStyle(v.finishVarianceDays > 0 ? .red : .green),
+                                    at: CGPoint(x: ex + 6, y: y + rowHeight * 0.5),
+                                    anchor: .leading
+                                )
+                            }
+                        }
+                    }
+                    .frame(width: canvasWidth, height: canvasHeight)
+                    .contentShape(Rectangle())
+                    .gesture(
+                        DragGesture(minimumDistance: 2)
+                            .onChanged { value in
+                                if draggedTaskId == nil {
+                                    let row = Int(value.startLocation.y / rowHeight)
+                                    if row >= 0 && row < tasks.count && tasks[row].taskType == .task {
+                                        let t = tasks[row]
+                                        draggedTaskId = t.id
+                                        vm.selectedTaskId = t.id
+                                        let ex = xPos(for: t.endDate)
+                                        dragMode = abs(value.startLocation.x - ex) <= 10 ? .resizeEnd : .move
+                                    }
+                                }
+                                dragDeltaX = value.translation.width
+                            }
+                            .onEnded { value in
+                                defer { draggedTaskId = nil; dragDeltaX = 0 }
+                                guard let tid = draggedTaskId, let t = tasks.first(where: { $0.id == tid }) else { return }
+                                let deltaDays = Int((value.translation.width / pixelsPerDay).rounded())
+                                guard deltaDays != 0 else { return }
+                                if dragMode == .move {
+                                    vm.moveTaskStartDate(id: tid, newStartEpoch: t.startDate + Int64(deltaDays) * 86_400)
+                                } else {
+                                    let newDur = max(60, t.durationMinutes + deltaDays * vm.project.hoursPerDay * 60)
+                                    vm.updateTaskDurationMinutes(id: tid, minutes: newDur)
+                                }
+                            }
+                    )
+                    .onTapGesture { loc in
+                        let row = Int(loc.y / rowHeight)
+                        if row >= 0 && row < tasks.count {
+                            vm.selectedTaskId = tasks[row].id
+                        }
+                    }
+                    .offset(y: -vm.syncedScrollY)
+                }
+                .clipped()
+            }
+        }
+    }
+}

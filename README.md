@@ -1,0 +1,105 @@
+<div align="center">
+
+<img src="docs/assets/logo.png" alt="ProjeMAC Logo" width="160" />
+
+# ProjeMAC
+
+**macOS için %100 yerel (zero-cloud / offline-first), ultra hızlı Microsoft Project alternatifi.**
+
+Swift 6 + SwiftUI + AppKit (`NSTableView` & `CoreGraphics`) + SQLite (`GRDB.swift`) ile geliştirilmiştir. Her proje taşınabilir tek bir `.mproj` dosyasında saklanır.
+
+[![macOS](https://img.shields.io/badge/macOS-14.0%2B-000000?logo=apple&logoColor=white)](https://github.com/harunturanli/projemac/releases)
+[![Swift](https://img.shields.io/badge/Swift-6.0-F05138?logo=swift&logoColor=white)](https://swift.org)
+[![Downloads](https://img.shields.io/github/downloads/harunturanli/projemac/total?color=16a34a&logo=github&label=Downloads)](https://github.com/harunturanli/projemac/releases)
+[![Size](https://img.shields.io/badge/DMG-~4.6%20MB-16a34a)](https://github.com/harunturanli/projemac/releases/latest)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+### [⬇️ ProjeMAC v1.0.0 (.dmg) İndir — Apple Silicon](https://github.com/harunturanli/projemac/releases/download/v1.0.0/ProjeMAC_aarch64.dmg)
+
+</div>
+
+---
+
+## Ekran Görüntüleri
+
+<div align="center">
+  <img src="docs/assets/screenshot-gantt-dark.jpg" alt="ProjeMAC Dark Mode WBS & Gantt" width="880" />
+  <p><em>Karanlık Mod — Modern Apple Ribbon, Excel Hızlı WBS Tablosu, Etkileşimli Gantt, Kritik Yol ve Sağ Inspector</em></p>
+</div>
+
+<div align="center">
+  <img src="docs/assets/screenshot-tracking-light.jpg" alt="ProjeMAC Light Mode Tracking Gantt & Command Palette" width="880" />
+  <p><em>Aydınlık Mod — Tracking Gantt (Baseline & Sapmalar) ve Spotlight Tarzı ⌘K Komut Paleti</em></p>
+</div>
+
+---
+
+## Öne Çıkan Özellikler
+
+### ⚡ Yüksek Performanslı CPM Çizelgeleme Motoru (`Actor`)
+- **2.000+ görevli projelerde < 60 ms** yeniden hesaplama hızı (Release benchmark: ~58 ms).
+- Topolojik sıralama (Kahn) ile **Forward Pass (`ES`, `EF`)** ve **Backward Pass (`LS`, `LF`)**.
+- 4 bağımlılık türünün tamamı (**`FS`, `SS`, `FF`, `SF`**) + pozitif **Lag** ve negatif **Lead** desteği.
+- 8 görev kısıtının tamamı (**`ASAP`, `ALAP`, `MSO`, `MFO`, `SNET`, `SNLT`, `FNET`, `FNLT`**) ve Otomatik/Manuel planlama modu.
+- **Total Slack**, **Free Slack** ve **Kritik Yol (Critical Path)** otomatik vurgusu.
+- **Çakışma Çözücü (Violation Resolver):** Döngüsel bağımlılık (`A → B → C → A`) ve imkânsız kısıt çakışmalarında tek tıkla çözüm önerileri.
+- **Türkiye Resmi & Dini Tatilleri (2025–2035):** Tek tıkla çalışma takvimine 100 tatil kaydı yükleme.
+
+### 📊 Alışkanlık Koruyan Modern Apple Arayüzü
+- **Modern Apple Ribbon:** `.ultraThinMaterial` arka plan, SF Symbols, daraltılabilir *Görev*, *Kaynak*, *Proje*, *Görünüm* ve *Biçim* sekmeleri; tam Light/Dark Mode uyumu.
+- **Excel Hızında WBS Tablosu (`NSTableView`):** Hücre içi düzenleme, `Tab` / `Shift+Tab` ile anında girintileme/çıkıntılama, otomatik WBS kodlama (`1`, `1.1`, `1.1.1`) ve özet görev yuvarlama.
+- **Hızlı Süre & Öncül Girişi:** `5g` / `5d`, `4s` / `4h`, `2hf`, `0g` (otomatik Kilometre Taşı) ve `2, 3SS+2g, 4FF-1g` sözdizimi.
+- **Etkileşimli Gantt & Tracking Gantt:** Çubuk sürükleyerek tarih kaydırma, sağ uçtan süre uzatma/kısaltma, ortogonal bağımlılık okları, bolluk çizgisi, Baseline gri çubuğu ve gecikme sapması (`+1.0g`).
+- **`⌘K` Komut Paleti & `⌘I` Inspector:** Komutlara, görünümlere ve görevlere Spotlight hızında erişim; atomik `⌘Z` / `⌘⇧Z` geri al / yinele.
+
+### 💰 Kaynak Sayfası, Maliyet ve Dosya Uyumluluğu
+- **Kaynak Sayfası (Resource Sheet):** İşgücü, Malzeme ve Maliyet kaynakları; çoklu görev ataması ve özet görevlere otomatik maliyet yuvarlama (`Sabit + Çalışma Saati × Ücret + Kullanım Başı`).
+- **Taşınabilir `.mproj` Formatı:** Her proje dosyası kendi başına tam bir SQLite (WAL) veritabanıdır.
+- **MS Project XML (`.xml` / MSPDI):** Harici bağımlılık olmadan tam çift yönlü içe ve dışa aktarma.
+- **MS Project `.mpp` Köprüsü:** Gömülü `mpxj-bridge` yan servis desteği (`Tools/mpxj-bridge/`).
+- **CSV (UTF-8 BOM) & Baskıya Hazır PDF / PNG:** Türkçe Excel uyumlu CSV, çok sayfalı vektör **PDF** (`A4/A3/Letter`) ve 2x Retina **PNG** Gantt çıktısı.
+
+---
+
+## Klavye Kısayolları
+
+| Kısayol | İşlev |
+| :--- | :--- |
+| `⌘K` | Hızlı Komut & Görev Paleti |
+| `⌘I` | Sağ Detay Paneli (Inspector) |
+| `Tab` / `⇧Tab` | Görevi Girintile (Indent) / Çıkıntıla (Outdent) |
+| `⌘L` | Üstteki Görevle Bağla (FS) |
+| `⌘Z` / `⌘⇧Z` | Geri Al / Yinele |
+| `⌘S` | `.mproj` Projesini Kaydet |
+| `Delete` | Seçili Görevi Sil |
+
+---
+
+## Kurulum
+
+1. [Releases sayfasından](https://github.com/harunturanli/projemac/releases/latest) **`ProjeMAC_aarch64.dmg`** dosyasını indirin.
+2. DMG dosyasını açıp **ProjeMAC** uygulamasını **Applications (Uygulamalar)** klasörüne sürükleyin.
+3. İlk açılışta macOS *imzasız geliştirici* uyarısı verirse Terminal'de şu komutu çalıştırabilirsiniz:
+   ```bash
+   xattr -cr /Applications/ProjeMAC.app
+   open /Applications/ProjeMAC.app
+   ```
+
+## Kaynak Koddan Derleme
+
+Gereksinimler: **macOS 14.0+**, **Xcode 16+** veya **Swift 6.0+**.
+
+```bash
+git clone https://github.com/harunturanli/projemac.git
+cd projemac
+swift test -c release
+chmod +x build_app.sh
+./build_app.sh
+open dist/ProjeMAC.app
+```
+
+---
+
+## Lisans
+
+Bu proje [MIT Lisansı](LICENSE) altında açık kaynak olarak lisanslanmıştır.

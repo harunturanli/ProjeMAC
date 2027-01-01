@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+APP_NAME="ProjeMAC"
+APP_BUNDLE="${APP_NAME}.app"
+BUILD_DIR=".build/release"
+DIST_DIR="dist"
+
+swift build -c release
+
+rm -rf "${DIST_DIR}"
+mkdir -p "${DIST_DIR}/${APP_BUNDLE}/Contents/MacOS"
+mkdir -p "${DIST_DIR}/${APP_BUNDLE}/Contents/Resources"
+mkdir -p "${DIST_DIR}/${APP_BUNDLE}/Contents/Helpers"
+
+cp "${BUILD_DIR}/${APP_NAME}" "${DIST_DIR}/${APP_BUNDLE}/Contents/MacOS/${APP_NAME}"
+if [ -d "${BUILD_DIR}/ProjeMAC_ProjeMAC.bundle" ]; then
+  cp -R "${BUILD_DIR}/ProjeMAC_ProjeMAC.bundle" "${DIST_DIR}/${APP_BUNDLE}/Contents/Resources/"
+fi
+cp "Sources/ProjeMAC/Resources/TurkeyHolidays.json" "${DIST_DIR}/${APP_BUNDLE}/Contents/Resources/TurkeyHolidays.json"
+cp "Sources/ProjeMAC/Resources/AppIcon.icns" "${DIST_DIR}/${APP_BUNDLE}/Contents/Resources/AppIcon.icns"
+cp "Sources/ProjeMAC/Resources/logo.png" "${DIST_DIR}/${APP_BUNDLE}/Contents/Resources/logo.png"
+
+cat > "${DIST_DIR}/${APP_BUNDLE}/Contents/Info.plist" << 'PLIST'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleExecutable</key>
+  <string>ProjeMAC</string>
+  <key>CFBundleIdentifier</key>
+  <string>com.projemac.app</string>
+  <key>CFBundleName</key>
+  <string>ProjeMAC</string>
+  <key>CFBundleDisplayName</key>
+  <string>ProjeMAC</string>
+  <key>CFBundlePackageType</key>
+  <string>APPL</string>
+  <key>CFBundleShortVersionString</key>
+  <string>1.0.0</string>
+  <key>CFBundleVersion</key>
+  <string>1</string>
+  <key>CFBundleIconFile</key>
+  <string>AppIcon</string>
+  <key>LSMinimumSystemVersion</key>
+  <string>14.0</string>
+  <key>NSHighResolutionCapable</key>
+  <true/>
+  <key>CFBundleDocumentTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleTypeName</key>
+      <string>ProjeMAC Project</string>
+      <key>CFBundleTypeRole</key>
+      <string>Editor</string>
+      <key>LSHandlerRank</key>
+      <string>Owner</string>
+      <key>LSItemContentTypes</key>
+      <array>
+        <string>com.projemac.mproj</string>
+      </array>
+    </dict>
+  </array>
+  <key>UTExportedTypeDeclarations</key>
+  <array>
+    <dict>
+      <key>UTTypeIdentifier</key>
+      <string>com.projemac.mproj</string>
+      <key>UTTypeDescription</key>
+      <string>ProjeMAC Project Document</string>
+      <key>UTTypeConformsTo</key>
+      <array>
+        <string>public.data</string>
+      </array>
+      <key>UTTypeTagSpecification</key>
+      <dict>
+        <key>public.filename-extension</key>
+        <array>
+          <string>mproj</string>
+        </array>
+      </dict>
+    </dict>
+  </array>
+</dict>
+</plist>
+PLIST
+
+xattr -cr "${DIST_DIR}/${APP_BUNDLE}" || true
+codesign --force --deep --sign - --timestamp=none "${DIST_DIR}/${APP_BUNDLE}"
+codesign --verify --deep --strict "${DIST_DIR}/${APP_BUNDLE}"
+
+hdiutil create -volname "ProjeMAC" -srcfolder "${DIST_DIR}/${APP_BUNDLE}" -ov -format UDZO "${DIST_DIR}/ProjeMAC_aarch64.dmg" >/dev/null
+ls -lh "${DIST_DIR}/${APP_BUNDLE}" "${DIST_DIR}/ProjeMAC_aarch64.dmg"

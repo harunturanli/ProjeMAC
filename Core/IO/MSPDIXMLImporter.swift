@@ -1,0 +1,295 @@
+import Foundation
+
+public struct ImportedProjectBundle: Sendable {
+    public let project: Project
+    public let tasks: [TaskItem]
+    public let dependencies: [TaskDependency]
+    public let resources: [ResourceItem]
+    public let assignments: [ResourceAssignment]
+}
+
+public enum MSPDIXMLImporter {
+    public static func importXML(data: Data) throws -> ImportedProjectBundle {
+        let delegate = ParserDelegate()
+        let parser = XMLParser(data: data)
+        parser.delegate = delegate
+        guard parser.parse() else {
+            throw parser.parserError ?? NSError(domain: "MSPDIXMLImporter", code: 1, userInfo: [NSLocalizedDescriptionKey: "XML ayrıştırılamadı."])
+        }
+        return delegate.buildBundle()
+    }
+
+    private final class ParserDelegate: NSObject, XMLParserDelegate {
+        private var stack: [String] = []
+        private var textBuffer = ""
+
+        private var projectName = "İçe Aktarılan Proje"
+        private var projectStart: Int64 = Int64(Date().timeIntervalSince1970)
+        private var currencyCode = "TRY"
+        private var hoursPerDay = 8
+
+        private struct RawLink { var predUID = 0; var type = 1; var lagTenths = 0 }
+        private struct RawTask {
+            var uid = 0; var name = ""; var wbs = "1"; var outlineLevel = 1
+            var start: Int64 = 0; var finish: Int64 = 0; var durationMin = 480
+            var milestone = false; var summary = false; var percent: Double = 0
+            var constraintType = 0; var fixedCost: Double = 0; var notes: String?
+            var links: [RawLink] = []
+        }
+        private struct RawResource {
+            var uid = 0; var name = ""; var type = 1; var initials: String?
+            var maxUnits: Double = 1.0; var stdRate: Double = 0; var otRate: Double = 0; var costPerUse: Double = 0
+        }
+        private struct RawAssignment {
+            var taskUID = 0; var resourceUID = 0; var units: Double = 1.0; var workMin = 0; var cost: Double = 0
+        }
+
+        private var tasks: [RawTask] = []
+        private var resources: [RawResource] = []
+        private var assignments: [RawAssignment] = []
+
+        private var curTask: RawTask?
+        private var curLink: RawLink?
+        private var curRes: RawResource?
+        private var curAsg: RawAssignment?
+
+        private let isoFmt: DateFormatter = {
+            let f = DateFormatter()
+            f.dateFormat = "yyyy-MM-dd'T'HH:mm:ss"
+            f.timeZone = TimeZone(secondsFromGMT: 0)
+            return f
+        }()
+
+        private func parseDate(_ str: String) -> Int64? {
+            if let d = isoFmt.date(from: str) { return Int64(d.timeIntervalSince1970) }
+            let trimmed = String(str.prefix(19))
+            if let d = isoFmt.date(from: trimmed) { return Int64(d.timeIntervalSince1970) }
+            return nil
+        }
+
+        private func parseISODuration(_ str: String) -> Int {
+            // e.g. PT8H30M0S
+            let pattern = #"PT(?:(\d+)H)?(?:(\d+)M)?"#
+            guard let re = try? NSRegularExpression(pattern: pattern),
+                  let m = re.firstMatch(in: str, range: NSRange(str.startIndex..., in: str)) else {
+                return 480
+            }
+            var total = 0
+            if let hr = Range(m.range(at: 1), in: str), let h = Int(str[hr]) { total += h * 60 }
+            if let mr = Range(m.range(at: 2), in: str), let min = Int(str[mr]) { total += min }
+            return total
+        }
+
+        func parser(_ parser: XMLParser, didStartElement elementName: String, namespaceURI: String?, qualifiedName qName: String?, attributes attributeDict: [String: String] = [:]) {
+            stack.append(elementName)
+            textBuffer = ""
+            switch elementName {
+            case "Task" where stack.dropLast().last == "Tasks":
+                curTask = RawTask()
+            case "PredecessorLink" where curTask != nil:
+                curLink = RawLink()
+            case "Resource" where stack.dropLast().last == "Resources":
+                curRes = RawResource()
+            case "Assignment" where stack.dropLast().last == "Assignments":
+                curAsg = RawAssignment()
+            default:
+                break
+            }
+        }
+
+        func parser(_ parser: XMLParser, foundCharacters string: String) {
+            textBuffer += string
+        }
+
+        func parser(_ parser: XMLParser, didEndElement elementName: String, namespaceURI: String?, qualifiedName qName: String?) {
+            let val = textBuffer.trimmingCharacters(in: .whitespacesAndNewlines)
+            let parent = stack.dropLast().last ?? ""
+
+            if curLink != nil {
+                switch elementName {
+                case "PredecessorUID": curLink?.predUID = Int(val) ?? 0
+                case "Type": curLink?.type = Int(val) ?? 1
+                case "LinkLag": curLink?.lagTenths = Int(val) ?? 0
+                case "PredecessorLink":
+                    if let l = curLink { curTask?.links.append(l) }
+                    curLink = nil
+                default: break
+                }
+            } else if curTask != nil {
+                switch elementName {
+                case "UID": curTask?.uid = Int(val) ?? 0
+                case "Name": curTask?.name = val
+                case "WBS": curTask?.wbs = val
+                case "OutlineLevel": curTask?.outlineLevel = Int(val) ?? 1
+                case "Start": curTask?.start = parseDate(val) ?? projectStart
+                case "Finish": curTask?.finish = parseDate(val) ?? projectStart
+                case "Duration": curTask?.durationMin = parseISODuration(val)
+                case "Milestone": curTask?.milestone = (val == "1")
+                case "Summary": curTask?.summary = (val == "1")
+                case "PercentComplete": curTask?.percent = Double(val) ?? 0
+                case "ConstraintType": curTask?.constraintType = Int(val) ?? 0
+                case "FixedCost": curTask?.fixedCost = Double(val) ?? 0
+                case "Notes": curTask?.notes = val
+                case "Task":
+                    if let t = curTask, t.uid > 0, !t.name.isEmpty { tasks.append(t) }
+                    curTask = nil
+                default: break
+                }
+            } else if curRes != nil {
+                switch elementName {
+                case "UID": curRes?.uid = Int(val) ?? 0
+                case "Name": curRes?.name = val
+                case "Type": curRes?.type = Int(val) ?? 1
+                case "Initials": curRes?.initials = val.isEmpty ? nil : val
+                case "MaxUnits": curRes?.maxUnits = Double(val) ?? 1.0
+                case "StandardRate": curRes?.stdRate = Double(val) ?? 0
+                case "OvertimeRate": curRes?.otRate = Double(val) ?? 0
+                case "CostPerUse": curRes?.costPerUse = Double(val) ?? 0
+                case "Resource":
+                    if let r = curRes, r.uid > 0, !r.name.isEmpty { resources.append(r) }
+                    curRes = nil
+                default: break
+                }
+            } else if curAsg != nil {
+                switch elementName {
+                case "TaskUID": curAsg?.taskUID = Int(val) ?? 0
+                case "ResourceUID": curAsg?.resourceUID = Int(val) ?? 0
+                case "Units": curAsg?.units = Double(val) ?? 1.0
+                case "Work": curAsg?.workMin = parseISODuration(val)
+                case "Cost": curAsg?.cost = Double(val) ?? 0
+                case "Assignment":
+                    if let a = curAsg, a.taskUID > 0, a.resourceUID > 0 { assignments.append(a) }
+                    curAsg = nil
+                default: break
+                }
+            } else if parent == "Project" {
+                switch elementName {
+                case "Name": if !val.isEmpty { projectName = val }
+                case "StartDate": projectStart = parseDate(val) ?? projectStart
+                case "CurrencyCode": if !val.isEmpty { currencyCode = val }
+                case "MinutesPerDay": if let m = Int(val), m >= 60 { hoursPerDay = m / 60 }
+                default: break
+                }
+            }
+
+            if !stack.isEmpty { stack.removeLast() }
+            textBuffer = ""
+        }
+
+        func buildBundle() -> ImportedProjectBundle {
+            let projectId = UUID().uuidString
+            let calId = UUID().uuidString
+            let project = Project(
+                id: projectId,
+                name: projectName,
+                startDate: projectStart,
+                defaultCalendarId: calId,
+                currencyCode: currencyCode,
+                hoursPerDay: hoursPerDay
+            )
+
+            var uidToTaskId: [Int: String] = [:]
+            var domainTasks: [TaskItem] = []
+            var parentStack: [(level: Int, id: String)] = []
+
+            for (i, rt) in tasks.enumerated() {
+                let tid = UUID().uuidString
+                uidToTaskId[rt.uid] = tid
+                let level = max(0, rt.outlineLevel - 1)
+                while let last = parentStack.last, last.level >= level {
+                    parentStack.removeLast()
+                }
+                let parentId = parentStack.last?.id
+                let tType: TaskType = rt.summary ? .summary : (rt.milestone ? .milestone : .task)
+                let cType = ConstraintType.allCases.indices.contains(rt.constraintType) ? ConstraintType.allCases[rt.constraintType] : .ASAP
+
+                domainTasks.append(
+                    TaskItem(
+                        id: tid,
+                        projectId: projectId,
+                        parentId: parentId,
+                        outlineLevel: level,
+                        wbsCode: rt.wbs,
+                        sortOrder: i,
+                        name: rt.name,
+                        notes: rt.notes,
+                        taskType: tType,
+                        durationMinutes: rt.milestone ? 0 : rt.durationMin,
+                        startDate: rt.start == 0 ? projectStart : rt.start,
+                        endDate: rt.finish == 0 ? projectStart : rt.finish,
+                        constraintType: cType,
+                        percentComplete: rt.percent,
+                        fixedCost: rt.fixedCost
+                    )
+                )
+                parentStack.append((level, tid))
+            }
+
+            var domainDeps: [TaskDependency] = []
+            for rt in tasks {
+                guard let succId = uidToTaskId[rt.uid] else { continue }
+                for link in rt.links {
+                    guard let predId = uidToTaskId[link.predUID] else { continue }
+                    let dType: DependencyType = switch link.type {
+                    case 0: .FF
+                    case 2: .SF
+                    case 3: .SS
+                    default: .FS
+                    }
+                    domainDeps.append(
+                        TaskDependency(
+                            projectId: projectId,
+                            predecessorId: predId,
+                            successorId: succId,
+                            type: dType,
+                            lagMinutes: link.lagTenths / 10
+                        )
+                    )
+                }
+            }
+
+            var uidToResId: [Int: String] = [:]
+            var domainResources: [ResourceItem] = []
+            for rr in resources {
+                let rid = UUID().uuidString
+                uidToResId[rr.uid] = rid
+                let rType: ResourceType = rr.type == 0 ? .material : (rr.type == 2 ? .cost : .work)
+                domainResources.append(
+                    ResourceItem(
+                        id: rid,
+                        projectId: projectId,
+                        name: rr.name,
+                        initials: rr.initials,
+                        resourceType: rType,
+                        maxUnits: rr.maxUnits,
+                        standardRate: rr.stdRate,
+                        overtimeRate: rr.otRate,
+                        costPerUse: rr.costPerUse
+                    )
+                )
+            }
+
+            var domainAsgs: [ResourceAssignment] = []
+            for ra in assignments {
+                guard let tid = uidToTaskId[ra.taskUID], let rid = uidToResId[ra.resourceUID] else { continue }
+                domainAsgs.append(
+                    ResourceAssignment(
+                        taskId: tid,
+                        resourceId: rid,
+                        units: ra.units,
+                        workMinutes: ra.workMin,
+                        plannedCost: ra.cost
+                    )
+                )
+            }
+
+            return ImportedProjectBundle(
+                project: project,
+                tasks: domainTasks,
+                dependencies: domainDeps,
+                resources: domainResources,
+                assignments: domainAsgs
+            )
+        }
+    }
+}

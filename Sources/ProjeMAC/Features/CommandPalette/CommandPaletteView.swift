@@ -1,0 +1,149 @@
+import ProjeMACCore
+import SwiftUI
+
+private struct PaletteEntry: Identifiable {
+    let id: String
+    let title: String
+    let subtitle: String
+    let icon: String
+    let action: () -> Void
+}
+
+struct CommandPaletteView: View {
+    @ObservedObject var vm: ProjectViewModel
+    @State private var query: String = ""
+    @FocusState private var isFocused: Bool
+
+    private var entries: [PaletteEntry] {
+        var list: [PaletteEntry] = [
+            PaletteEntry(id: "cmd-new", title: "Yeni Görev Ekle", subtitle: "Komut • Görev", icon: "plus.rectangle") {
+                vm.addTask(type: .task)
+            },
+            PaletteEntry(id: "cmd-ms", title: "Kilometre Taşı Ekle", subtitle: "Komut • Görev", icon: "diamond.fill") {
+                vm.addTask(type: .milestone)
+            },
+            PaletteEntry(id: "cmd-b0", title: "Baseline Kaydet (Slot 0)", subtitle: "Komut • Proje", icon: "flag.checkered") {
+                vm.captureBaseline0()
+            },
+            PaletteEntry(id: "cmd-tr", title: "Türkiye Resmi Tatillerini Yükle (2025-2035)", subtitle: "Komut • Takvim", icon: "calendar.badge.plus") {
+                vm.loadTurkeyHolidays()
+            },
+            PaletteEntry(id: "cmd-crit", title: "Kritik Yolu Göster / Gizle", subtitle: "Biçim", icon: "flame") {
+                vm.highlightCriticalPath.toggle()
+            },
+            PaletteEntry(id: "cmd-pdf", title: "PDF Dışa Aktar (Çok Sayfalı Vektör)", subtitle: "Baskı • PDF", icon: "doc.richtext") {
+                vm.exportPDFDialog()
+            },
+            PaletteEntry(id: "cmd-png", title: "PNG Dışa Aktar (Retina)", subtitle: "Baskı • PNG", icon: "photo") {
+                vm.exportPNGDialog()
+            },
+            PaletteEntry(id: "view-gantt", title: "Görünüm: Gantt Şeması", subtitle: "Görünüm", icon: "chart.bar.xaxis") {
+                vm.activeView = .gantt
+            },
+            PaletteEntry(id: "view-track", title: "Görünüm: Tracking Gantt", subtitle: "Görünüm", icon: "chart.bar.doc.horizontal") {
+                vm.activeView = .trackingGantt
+            },
+            PaletteEntry(id: "view-res", title: "Görünüm: Kaynak Sayfası", subtitle: "Görünüm", icon: "person.3") {
+                vm.activeView = .resourceSheet
+            }
+        ]
+
+        // Include searchable project tasks
+        for task in vm.tasks {
+            list.append(
+                PaletteEntry(
+                    id: "task-\(task.id)",
+                    title: "\(task.wbsCode) \(task.name)",
+                    subtitle: "Görev • \(DurationAndPredecessorParser.formatDuration(task.durationMinutes)) • %\(Int(task.percentComplete))",
+                    icon: task.taskType == .milestone ? "diamond" : (task.taskType == .summary ? "folder" : "checklist")
+                ) {
+                    vm.selectedTaskId = task.id
+                    vm.activeView = .gantt
+                }
+            )
+        }
+
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !trimmed.isEmpty else { return Array(list.prefix(12)) }
+        return list.filter {
+            $0.title.lowercased().contains(trimmed) || $0.subtitle.lowercased().contains(trimmed)
+        }.prefix(14).map { $0 }
+    }
+
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.28)
+                .ignoresSafeArea()
+                .onTapGesture { vm.commandPaletteOpen = false }
+
+            VStack(spacing: 0) {
+                HStack(spacing: 10) {
+                    Image(systemName: "magnifyingglass")
+                        .foregroundStyle(.secondary)
+                    TextField("Komut, görünüm veya görev ara...", text: $query)
+                        .textFieldStyle(.plain)
+                        .font(.system(size: 14))
+                        .focused($isFocused)
+                        .onSubmit {
+                            if let first = entries.first {
+                                first.action()
+                                vm.commandPaletteOpen = false
+                            }
+                        }
+                    Button { vm.commandPaletteOpen = false } label: {
+                        Text("ESC")
+                            .font(.system(size: 10, design: .monospaced))
+                            .padding(.horizontal, 5)
+                            .padding(.vertical, 2)
+                            .background(Color.secondary.opacity(0.16))
+                            .clipShape(RoundedRectangle(cornerRadius: 4))
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding(14)
+
+                Divider()
+
+                ScrollView {
+                    LazyVStack(spacing: 2) {
+                        ForEach(entries) { entry in
+                            Button {
+                                entry.action()
+                                vm.commandPaletteOpen = false
+                            } label: {
+                                HStack(spacing: 10) {
+                                    Image(systemName: entry.icon)
+                                        .frame(width: 18)
+                                        .foregroundStyle(Color.accentColor)
+                                    VStack(alignment: .leading, spacing: 1) {
+                                        Text(entry.title)
+                                            .font(.system(size: 12.5, weight: .medium))
+                                            .foregroundStyle(.primary)
+                                        Text(entry.subtitle)
+                                            .font(.system(size: 10.5))
+                                            .foregroundStyle(.secondary)
+                                    }
+                                    Spacer()
+                                }
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 7)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(6)
+                }
+                .frame(maxHeight: 340)
+            }
+            .frame(width: 520)
+            .background(.regularMaterial)
+            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .shadow(color: .black.opacity(0.32), radius: 24, y: 10)
+            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.primary.opacity(0.12), lineWidth: 1))
+            .padding(.top, 70)
+            .frame(maxHeight: .infinity, alignment: .top)
+        }
+        .onAppear { isFocused = true }
+    }
+}

@@ -1,0 +1,10 @@
+.DS_Store
+.build/
+.swiftpm/
+dist/
+*.xcuserdata
+*.xcworkspace
+*.xcodeproj
+DerivedData/
+Tools/mpxj-bridge/.gradle/
+Tools/mpxj-bridge/build/

@@ -29,12 +29,14 @@ public actor SchedulingEngine {
             return ScheduleResult(tasks: [], projectFinishDate: project.startDate, violations: [], durationMs: 0)
         }
 
-        // 1. Detect circular dependencies first
-        var violations = ViolationResolver.detectCycles(tasks: tasks, dependencies: dependencies)
+        // 1. Replace links on summary tasks by links on their subtasks, then detect circular dependencies
+        let expansion = SummaryDependencyExpander.expand(tasks: tasks, dependencies: dependencies)
+        var violations = ViolationResolver.detectCycles(tasks: tasks, dependencies: expansion.dependencies)
         let cycleEdgeIds = Set(violations.flatMap(\.dependencyIds))
 
         // Filter out cycle-breaking edges if cycles exist so we still produce a valid partial schedule
-        let safeDeps = dependencies.filter { !cycleEdgeIds.contains($0.id) }
+        let safeDeps = expansion.dependencies.filter { !cycleEdgeIds.contains($0.id) }
+        violations.append(contentsOf: expansion.violations)
 
         var result = tasks
         let indexById = Dictionary(uniqueKeysWithValues: result.enumerated().map { ($1.id, $0) })
@@ -141,7 +143,9 @@ public actor SchedulingEngine {
             let predDrivenES = es
             let predDrivenEF = dur == 0 ? predDrivenES : calendar.addWorkingMinutes(dur, to: predDrivenES)
 
-            if hasPred, let conflict = ViolationResolver.detectConstraintConflict(
+            // Without predecessors MSO/MFO dates are simply honoured; a deadline can still be impossible to meet.
+            let isDeadline = task.constraintType == .SNLT || task.constraintType == .FNLT
+            if hasPred || isDeadline, let conflict = ViolationResolver.detectConstraintConflict(
                 task: task,
                 predecessorDrivenStart: predDrivenES,
                 predecessorDrivenFinish: predDrivenEF
@@ -182,6 +186,36 @@ public actor SchedulingEngine {
             }
         }
 
+        /// Latest finish of a task that does not push its successors past the given dates.
+        func latestFinish(_ idx: Int, duration dur: Int, successorStarts: [Int64], successorFinishes: [Int64]) -> Int64 {
+            var lf = projectFinish
+            for dep in succs[idx] {
+                guard let sIdx = indexById[dep.successorId] else { continue }
+                let sStart = successorStarts[sIdx]
+                let sFinish = successorFinishes[sIdx]
+
+                let candidateLF: Int64
+                switch dep.type {
+                case .FS:
+                    candidateLF = calendar.addWorkingMinutes(-dep.lagMinutes, to: sStart)
+                case .SS:
+                    let reqLS = calendar.addWorkingMinutes(-dep.lagMinutes, to: sStart)
+                    candidateLF = dur == 0 ? reqLS : calendar.addWorkingMinutes(dur, to: reqLS)
+                case .FF:
+                    candidateLF = calendar.addWorkingMinutes(-dep.lagMinutes, to: sFinish)
+                case .SF:
+                    let reqLS = calendar.addWorkingMinutes(-dep.lagMinutes, to: sFinish)
+                    candidateLF = dur == 0 ? reqLS : calendar.addWorkingMinutes(dur, to: reqLS)
+                }
+
+                if candidateLF < lf {
+                    lf = candidateLF
+                }
+            }
+            // A successor starting at 09:00 means this task ends at the previous working end, not at 09:00.
+            return dur == 0 ? lf : calendar.previousWorkingEnd(from: lf)
+        }
+
         // 4. Backward Pass
         var lateStart = Array(repeating: projectFinish, count: result.count)
         var lateFinish = Array(repeating: projectFinish, count: result.count)
@@ -190,30 +224,7 @@ public actor SchedulingEngine {
             let task = result[idx]
             let dur = task.taskType == .milestone ? 0 : max(0, task.durationMinutes)
 
-            var lf = projectFinish
-            for dep in succs[idx] {
-                guard let sIdx = indexById[dep.successorId] else { continue }
-                let sLS = lateStart[sIdx]
-                let sLF = lateFinish[sIdx]
-
-                let candidateLF: Int64
-                switch dep.type {
-                case .FS:
-                    candidateLF = calendar.addWorkingMinutes(-dep.lagMinutes, to: sLS)
-                case .SS:
-                    let reqLS = calendar.addWorkingMinutes(-dep.lagMinutes, to: sLS)
-                    candidateLF = dur == 0 ? reqLS : calendar.addWorkingMinutes(dur, to: reqLS)
-                case .FF:
-                    candidateLF = calendar.addWorkingMinutes(-dep.lagMinutes, to: sLF)
-                case .SF:
-                    let reqLS = calendar.addWorkingMinutes(-dep.lagMinutes, to: sLF)
-                    candidateLF = dur == 0 ? reqLS : calendar.addWorkingMinutes(dur, to: reqLS)
-                }
-
-                if candidateLF < lf {
-                    lf = candidateLF
-                }
-            }
+            var lf = latestFinish(idx, duration: dur, successorStarts: lateStart, successorFinishes: lateFinish)
 
             // Apply backward constraints
             if let cDate = task.constraintDate {
@@ -238,9 +249,21 @@ public actor SchedulingEngine {
             lateStart[idx] = ls
         }
 
-        // 5. Commit dates, ALAP handling, Total Slack, Free Slack, Critical Path
+        // ALAP tasks move as late as their successors' scheduled dates allow (successors first).
+        var scheduledStart = earlyStart
+        var scheduledFinish = earlyFinish
+        for idx in topoOrder.reversed() where result[idx].constraintType == .ALAP && result[idx].schedulingMode == .auto {
+            let dur = result[idx].taskType == .milestone ? 0 : max(0, result[idx].durationMinutes)
+            let finish = latestFinish(idx, duration: dur, successorStarts: scheduledStart, successorFinishes: scheduledFinish)
+            let start = dur == 0 ? finish : calendar.addWorkingMinutes(-dur, to: finish)
+            if start > earlyStart[idx] {
+                scheduledStart[idx] = start
+                scheduledFinish[idx] = finish
+            }
+        }
+
+        // 5. Commit dates, Total Slack, Free Slack, Critical Path
         for idx in topoOrder {
-            let task = result[idx]
             let es = earlyStart[idx]
             let ef = earlyFinish[idx]
             let ls = lateStart[idx]
@@ -284,13 +307,8 @@ public actor SchedulingEngine {
             result[idx].freeSlackMinutes = freeSlack
             result[idx].isCritical = totalSlack <= 0
 
-            if task.constraintType == .ALAP && task.schedulingMode == .auto {
-                result[idx].startDate = ls
-                result[idx].endDate = lf
-            } else {
-                result[idx].startDate = es
-                result[idx].endDate = ef
-            }
+            result[idx].startDate = scheduledStart[idx]
+            result[idx].endDate = scheduledFinish[idx]
         }
 
         // 6. Roll up summary tasks & WBS codes

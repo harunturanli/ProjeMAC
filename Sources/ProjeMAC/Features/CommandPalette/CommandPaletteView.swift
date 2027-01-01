@@ -57,16 +57,17 @@ struct CommandPaletteView: View {
                     subtitle: "Görev • \(DurationAndPredecessorParser.formatDuration(task.durationMinutes)) • %\(Int(task.percentComplete))",
                     icon: task.taskType == .milestone ? "diamond" : (task.taskType == .summary ? "folder" : "checklist")
                 ) {
+                    if !vm.visibleTasks.contains(where: { $0.id == task.id }) { vm.filterMode = .all }
                     vm.selectedTaskId = task.id
                     vm.activeView = .gantt
                 }
             )
         }
 
-        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let trimmed = SearchText.normalize(query)
         guard !trimmed.isEmpty else { return Array(list.prefix(12)) }
         return list.filter {
-            $0.title.lowercased().contains(trimmed) || $0.subtitle.lowercased().contains(trimmed)
+            SearchText.normalize($0.title).contains(trimmed) || SearchText.normalize($0.subtitle).contains(trimmed)
         }.prefix(14).map { $0 }
     }
 
@@ -99,6 +100,7 @@ struct CommandPaletteView: View {
                             .clipShape(RoundedRectangle(cornerRadius: 4))
                     }
                     .buttonStyle(.plain)
+                    .keyboardShortcut(.cancelAction)
                 }
                 .padding(14)
 

@@ -17,6 +17,11 @@ public enum MPXJBridgeError: LocalizedError, Sendable {
     }
 }
 
+/// Written once by the reader queue, read only after its DispatchGroup has finished.
+private final class PipeBuffer: @unchecked Sendable {
+    var data = Data()
+}
+
 public struct MPXJSidecarBridge: Sendable {
     public let helperURL: URL
 
@@ -49,10 +54,18 @@ public struct MPXJSidecarBridge: Sendable {
         process.standardError = stderrPipe
 
         try process.run()
-        process.waitUntilExit()
-
+        // Drain both pipes before waiting: a full pipe would block the helper and this call forever.
+        let errBuffer = PipeBuffer()
+        let errDone = DispatchGroup()
+        errDone.enter()
+        DispatchQueue.global().async {
+            errBuffer.data = stderrPipe.fileHandleForReading.readDataToEndOfFile()
+            errDone.leave()
+        }
         let outData = stdoutPipe.fileHandleForReading.readDataToEndOfFile()
-        let errData = stderrPipe.fileHandleForReading.readDataToEndOfFile()
+        errDone.wait()
+        process.waitUntilExit()
+        let errData = errBuffer.data
 
         guard process.terminationStatus == 0 else {
             let errText = String(data: errData, encoding: .utf8) ?? "Bilinmeyen hata"

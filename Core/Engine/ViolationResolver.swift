@@ -3,6 +3,7 @@ import Foundation
 public enum ViolationKind: String, Sendable, Equatable {
     case circularDependency
     case constraintConflict
+    case unsupportedDependency
 }
 
 public struct ViolationResolution: Identifiable, Sendable, Equatable {

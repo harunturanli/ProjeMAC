@@ -103,18 +103,30 @@ struct WBSTableView: NSViewRepresentable {
         let visible = vm.visibleTasks
         let selectedRow = visible.firstIndex(where: { $0.id == vm.selectedTaskId })
 
-        context.coordinator.isReloading = true
-        table.reloadData()
-        if let row = selectedRow {
-            table.selectRowIndexes(IndexSet(integer: row), byExtendingSelection: false)
+        // Reloading would throw away the text being typed; controlTextDidEndEditing catches up later.
+        if context.coordinator.isEditingCell {
+            context.coordinator.needsReload = true
+        } else {
+            context.coordinator.reload(selecting: selectedRow)
         }
-        context.coordinator.isReloading = false
+
+        // Bring a task selected elsewhere (command palette, Gantt) into view
+        if context.coordinator.lastSelectedTaskId != vm.selectedTaskId {
+            context.coordinator.lastSelectedTaskId = vm.selectedTaskId
+            if let row = selectedRow {
+                DispatchQueue.main.async { [weak table] in
+                    guard let table, row < table.numberOfRows else { return }
+                    table.scrollRowToVisible(row)
+                }
+            }
+        }
 
         // Sync vertical scroll from Gantt if changed externally
-        let curY = scroll.contentView.bounds.origin.y
+        let headerInset = scroll.contentView.contentInsets.top
+        let curY = scroll.contentView.bounds.origin.y + headerInset
         if abs(curY - vm.syncedScrollY) > 1.5 {
             context.coordinator.isSyncingScroll = true
-            scroll.contentView.scroll(to: NSPoint(x: scroll.contentView.bounds.origin.x, y: vm.syncedScrollY))
+            scroll.contentView.scroll(to: NSPoint(x: scroll.contentView.bounds.origin.x, y: vm.syncedScrollY - headerInset))
             scroll.reflectScrolledClipView(scroll.contentView)
             context.coordinator.isSyncingScroll = false
         }
@@ -127,6 +139,26 @@ struct WBSTableView: NSViewRepresentable {
         weak var scrollView: NSScrollView?
         var isReloading = false
         var isSyncingScroll = false
+        var needsReload = false
+        var lastSelectedTaskId: String?
+
+        var isEditingCell: Bool {
+            guard let table = tableView,
+                  let editor = table.window?.firstResponder as? NSTextView, editor.isFieldEditor,
+                  let field = editor.delegate as? NSView else { return false }
+            return field.isDescendant(of: table)
+        }
+
+        func reload(selecting row: Int?) {
+            guard let table = tableView else { return }
+            needsReload = false
+            isReloading = true
+            table.reloadData()
+            if let row {
+                table.selectRowIndexes(IndexSet(integer: row), byExtendingSelection: false)
+            }
+            isReloading = false
+        }
 
         private let dateFormatter: DateFormatter = {
             let f = DateFormatter()
@@ -139,7 +171,8 @@ struct WBSTableView: NSViewRepresentable {
 
         @objc func scrollDidChange(_ notification: Notification) {
             guard !isSyncingScroll, let clip = scrollView?.contentView else { return }
-            let y = max(0, clip.bounds.origin.y)
+            // At the top the clip view sits at -headerInset, because the header floats over the rows.
+            let y = max(0, clip.bounds.origin.y + clip.contentInsets.top)
             if abs(vm.syncedScrollY - y) > 1.5 {
                 vm.syncedScrollY = y
             }
@@ -242,6 +275,13 @@ struct WBSTableView: NSViewRepresentable {
         func controlTextDidEndEditing(_ obj: Notification) {
             guard let tf = obj.object as? NSTextField,
                   let table = tableView else { return }
+            defer {
+                // Show what changed (or was rejected) meanwhile, unless editing moved on to another cell.
+                DispatchQueue.main.async { [weak self] in
+                    guard let self, self.needsReload, !self.isEditingCell else { return }
+                    self.reload(selecting: self.vm.visibleTasks.firstIndex { $0.id == self.vm.selectedTaskId })
+                }
+            }
             let row = table.row(for: tf)
             let col = table.column(for: tf)
             let list = vm.visibleTasks

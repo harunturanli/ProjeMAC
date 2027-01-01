@@ -35,7 +35,9 @@ let package = Package(
         .testTarget(
             name: "ProjeMACTests",
             dependencies: [
-                "ProjeMACCore"
+                "ProjeMACCore",
+                "ProjeMAC",
+                .product(name: "GRDB", package: "GRDB.swift")
             ],
             path: "Tests"
         )

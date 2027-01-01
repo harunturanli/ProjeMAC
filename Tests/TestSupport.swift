@@ -1,0 +1,73 @@
+import AppKit
+import Foundation
+import ObjectiveC
+import Testing
+@testable import ProjeMAC
+@testable import ProjeMACCore
+
+enum Fixture {
+    /// 2026-01-05 09:00 UTC (Pazartesi)
+    static let monday: Int64 = 1_767_603_600
+    static let day: Int64 = 86_400
+}
+
+/// Dosya kaydedilip yeniden açıldığında okunacak içerik.
+struct ReopenedProject {
+    let tasks: [TaskItem]
+    let dependencies: [TaskDependency]
+    let assignments: [ResourceAssignment]
+    let baselineTasks: [BaselineTask]
+}
+
+@MainActor
+func makeViewModel() async -> ProjectViewModel {
+    let vm = ProjectViewModel(document: ProjectDocument())
+    await settle(vm)
+    return vm
+}
+
+/// ViewModel işlemleri kendi Task'larını başlatır; bitmelerini bekleyip son durumu yazar.
+@MainActor
+func settle(_ vm: ProjectViewModel) async {
+    try? await Task.sleep(for: .milliseconds(150))
+    await vm.rescheduleAndPersist()
+}
+
+@MainActor
+func reopen(_ vm: ProjectViewModel) throws -> ReopenedProject {
+    let url = FileManager.default.temporaryDirectory.appendingPathComponent("ProjeMAC-Test-\(UUID().uuidString).mproj")
+    defer { try? FileManager.default.removeItem(at: url) }
+    try vm.document.database.exportSnapshot(to: url)
+    let db = try DatabaseManager(fileURL: url)
+    let id = vm.project.id
+    let baselines = BaselineRepository(db: db)
+    return ReopenedProject(
+        tasks: try TaskRepository(db: db).fetchTasks(projectId: id),
+        dependencies: try TaskRepository(db: db).fetchDependencies(projectId: id),
+        assignments: try ResourceRepository(db: db).fetchAllAssignments(projectId: id),
+        baselineTasks: try baselines.fetchBaselines(projectId: id).flatMap { try baselines.fetchBaselineTasks(baselineId: $0.id) }
+    )
+}
+
+/// Dosya seçme penceresini açmadan, `url` seçilmiş gibi `body`'yi çalıştırır.
+@MainActor
+func withOpenPanelReturning(_ url: URL, _ body: () -> Void) throws {
+    let runModal = try #require(class_getInstanceMethod(NSOpenPanel.self, #selector(NSSavePanel.runModal)))
+    let getURL = try #require(class_getInstanceMethod(NSOpenPanel.self, #selector(getter: NSSavePanel.url)))
+    let runBlock: @convention(block) (AnyObject) -> Int = { _ in NSApplication.ModalResponse.OK.rawValue }
+    let urlBlock: @convention(block) (AnyObject) -> NSURL = { _ in url as NSURL }
+    let oldRun = method_setImplementation(runModal, imp_implementationWithBlock(runBlock))
+    let oldURL = method_setImplementation(getURL, imp_implementationWithBlock(urlBlock))
+    defer {
+        method_setImplementation(runModal, oldRun)
+        method_setImplementation(getURL, oldURL)
+    }
+    body()
+}
+
+func withTemporaryFile(_ data: Data, ext: String, _ body: (URL) throws -> Void) throws {
+    let url = FileManager.default.temporaryDirectory.appendingPathComponent("ProjeMAC-Test-\(UUID().uuidString).\(ext)")
+    defer { try? FileManager.default.removeItem(at: url) }
+    try data.write(to: url)
+    try body(url)
+}

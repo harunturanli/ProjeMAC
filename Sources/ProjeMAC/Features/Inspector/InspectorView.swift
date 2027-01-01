@@ -97,9 +97,11 @@ struct InspectorView: View {
                                     get: { task.constraintType },
                                     set: { newType in
                                         vm.updateTaskField(id: task.id) { t in
+                                            // A start date used as a finish limit would conflict immediately.
+                                            let kindChanged = t.constraintType.limitsFinish != newType.limitsFinish
                                             t.constraintType = newType
-                                            if newType != .ASAP && newType != .ALAP && t.constraintDate == nil {
-                                                t.constraintDate = t.startDate
+                                            if newType != .ASAP && newType != .ALAP && (t.constraintDate == nil || kindChanged) {
+                                                t.constraintDate = newType.limitsFinish ? t.endDate : t.startDate
                                             }
                                         }
                                     }
@@ -121,6 +123,7 @@ struct InspectorView: View {
                                         ),
                                         displayedComponents: [.date]
                                     )
+                                    .environment(\.timeZone, TimeZone(secondsFromGMT: 0) ?? .current)
                                     .font(.caption)
                                 }
                             }
@@ -177,7 +180,7 @@ struct InspectorView: View {
                                     .frame(height: 80)
                                     .overlay(RoundedRectangle(cornerRadius: 5).stroke(Color.secondary.opacity(0.25)))
                                     .onChange(of: notesDraft) { _, newVal in
-                                        if task.notes != newVal {
+                                        if (task.notes ?? "") != newVal {
                                             vm.updateTaskField(id: task.id) { $0.notes = newVal }
                                         }
                                     }
@@ -190,6 +193,16 @@ struct InspectorView: View {
                 .onAppear { syncDrafts(from: task) }
                 .onChange(of: vm.selectedTaskId) { _, _ in
                     if let t = vm.selectedTask { syncDrafts(from: t) }
+                }
+                .onChange(of: currentValues(of: task)) { old, new in
+                    // Undo, table edits etc. change the task from outside; update only those fields so
+                    // text being typed into another field is kept.
+                    guard old.taskId == new.taskId else { return }
+                    if old.name != new.name { nameDraft = new.name }
+                    if old.duration != new.duration { durationDraft = new.duration }
+                    if old.predecessors != new.predecessors { predsDraft = new.predecessors }
+                    if old.notes != new.notes { notesDraft = new.notes }
+                    if old.fixedCost != new.fixedCost { fixedCostDraft = new.fixedCost }
                 }
             } else {
                 VStack {
@@ -205,17 +218,38 @@ struct InspectorView: View {
         .background(Color(NSColor.windowBackgroundColor))
     }
 
-    private func syncDrafts(from task: TaskItem) {
-        nameDraft = task.name
-        durationDraft = DurationAndPredecessorParser.formatDuration(task.durationMinutes, hoursPerDay: vm.project.hoursPerDay)
-        predsDraft = DurationAndPredecessorParser.formatPredecessors(
-            for: task.id,
-            dependencies: vm.dependencies,
-            rowNumberByTaskId: vm.rowNumberMap(),
-            hoursPerDay: vm.project.hoursPerDay
+    private struct FieldValues: Equatable {
+        let taskId: String
+        let name: String
+        let duration: String
+        let predecessors: String
+        let notes: String
+        let fixedCost: String
+    }
+
+    private func currentValues(of task: TaskItem) -> FieldValues {
+        FieldValues(
+            taskId: task.id,
+            name: task.name,
+            duration: DurationAndPredecessorParser.formatDuration(task.durationMinutes, hoursPerDay: vm.project.hoursPerDay),
+            predecessors: DurationAndPredecessorParser.formatPredecessors(
+                for: task.id,
+                dependencies: vm.dependencies,
+                rowNumberByTaskId: vm.rowNumberMap(),
+                hoursPerDay: vm.project.hoursPerDay
+            ),
+            notes: task.notes ?? "",
+            fixedCost: task.fixedCost > 0 ? String(format: "%.0f", task.fixedCost) : "0"
         )
-        notesDraft = task.notes ?? ""
-        fixedCostDraft = task.fixedCost > 0 ? String(format: "%.0f", task.fixedCost) : "0"
+    }
+
+    private func syncDrafts(from task: TaskItem) {
+        let values = currentValues(of: task)
+        nameDraft = values.name
+        durationDraft = values.duration
+        predsDraft = values.predecessors
+        notesDraft = values.notes
+        fixedCostDraft = values.fixedCost
     }
 
     private func infoRow(_ label: String, _ value: String) -> some View {

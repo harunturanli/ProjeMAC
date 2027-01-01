@@ -2,6 +2,8 @@ import Foundation
 import SwiftUI
 
 struct GanttTimelineHeader: View {
+    static let height: CGFloat = 36
+
     let timelineStart: Int64
     let totalDays: Int
     let pixelsPerDay: CGFloat
@@ -74,7 +76,7 @@ struct GanttTimelineHeader: View {
                 }
             }
         }
-        .frame(width: max(600, CGFloat(totalDays) * pixelsPerDay), height: 36)
+        .frame(width: max(600, CGFloat(totalDays) * pixelsPerDay), height: Self.height)
         .background(.ultraThinMaterial)
     }
 }

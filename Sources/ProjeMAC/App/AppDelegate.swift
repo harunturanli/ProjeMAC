@@ -11,6 +11,7 @@ struct ProjeMACApp: App {
                 .frame(minWidth: 1024, minHeight: 680)
         }
         .defaultSize(width: 1400, height: 860)
+        .commands { UndoCommands() }
     }
 }
 

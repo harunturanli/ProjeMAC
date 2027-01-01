@@ -7,7 +7,10 @@ struct EndToEndFunctionAuditTests {
 
     @Test("Gerçek TurkeyHolidays.json (2025-2035) eksiksiz yüklenir ve takvime işlenir")
     func realTurkeyHolidaysJSONLoads() throws {
-        let jsonURL = URL(fileURLWithPath: "/Users/harunturanli/.gemini/antigravity/scratch/ProjeMAC/Sources/ProjeMAC/Resources/TurkeyHolidays.json")
+        let jsonURL = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("Sources/ProjeMAC/Resources/TurkeyHolidays.json")
         let data = try Data(contentsOf: jsonURL)
         let exceptions = try CalendarCalculator.loadTurkeyHolidays(from: data, calendarId: "cal-tr")
         // 11 yıl × 7 sabit tatil (77) + 23 dini bayram = 100 tatil kaydı

@@ -26,9 +26,30 @@ public struct SpreadsheetColumnMapping: Sendable, Equatable {
 }
 
 public enum SpreadsheetIO {
+    /// Finds the columns by their header names. Returns nil when there is no task name column.
+    public static func detectMapping(inCSV csvText: String) -> SpreadsheetColumnMapping? {
+        guard let header = parseCSV(csvText).first else { return nil }
+        let titles = header.map(SearchText.normalize)
+        func column(_ names: String...) -> Int? {
+            let wanted = names.map(SearchText.normalize)
+            return titles.firstIndex { wanted.contains($0) }
+        }
+
+        guard let name = column("görev adı", "görev", "ad", "name", "task name", "task") else { return nil }
+        return SpreadsheetColumnMapping(
+            nameColumn: name,
+            durationColumn: column("süre", "duration"),
+            wbsColumn: column("wbs"),
+            predecessorsColumn: column("öncüller", "öncül", "predecessors"),
+            percentColumn: column("% tamamlanma", "tamamlanma", "% complete"),
+            fixedCostColumn: column("sabit maliyet", "fixed cost")
+        )
+    }
+
     /// RFC 4180 compliant CSV parser supporting quoted fields and `;` or `,` delimiters.
     public static func parseCSV(_ text: String) -> [[String]] {
-        let cleaned = text.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n")
+        let withoutBOM = text.hasPrefix("\u{FEFF}") ? String(text.dropFirst()) : text
+        let cleaned = withoutBOM.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n")
         let firstLine = cleaned.split(separator: "\n", maxSplits: 1).first.map(String.init) ?? ""
         let delimiter: Character = firstLine.filter({ $0 == ";" }).count > firstLine.filter({ $0 == "," }).count ? ";" : ","
 
@@ -182,7 +203,7 @@ public enum SpreadsheetIO {
             return raw
         }
 
-        var lines: [String] = ["ID;WBS;Görev Adı;Tür;Süre;Başlangıç;Bitiş;Öncüller;% Tamamlanma;Maliyet (\(project.currencyCode))"]
+        var lines: [String] = ["ID;WBS;Görev Adı;Tür;Süre;Başlangıç;Bitiş;Öncüller;% Tamamlanma;Maliyet (\(project.currencyCode));Sabit Maliyet"]
         for (idx, t) in tasks.enumerated() {
             let dur = DurationAndPredecessorParser.formatDuration(t.durationMinutes, hoursPerDay: project.hoursPerDay)
             let start = df.string(from: Date(timeIntervalSince1970: TimeInterval(t.startDate)))
@@ -204,7 +225,8 @@ public enum SpreadsheetIO {
                 end,
                 csvCell(preds),
                 "\(Int(t.percentComplete))%",
-                totalCost
+                totalCost,
+                String(format: "%.2f", t.fixedCost)
             ].joined(separator: ";"))
         }
 

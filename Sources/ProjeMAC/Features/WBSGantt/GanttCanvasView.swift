@@ -1,3 +1,4 @@
+import AppKit
 import ProjeMACCore
 import SwiftUI
 
@@ -40,6 +41,9 @@ struct GanttCanvasView: View {
         let rowIndexById = Dictionary(uniqueKeysWithValues: tasks.enumerated().map { ($1.id, $0) })
         let isTracking = vm.activeView == .trackingGantt
 
+        // The canvas is as tall as all rows together. Without a fixed viewport height it would
+        // stretch the whole window content and push the ribbon and table header off screen.
+        GeometryReader { viewport in
         ScrollView(.horizontal) {
             VStack(alignment: .leading, spacing: 0) {
                 GanttTimelineHeader(
@@ -225,7 +229,7 @@ struct GanttCanvasView: View {
                             }
                         }
                     }
-                    .frame(width: canvasWidth, height: canvasHeight)
+                    .frame(width: canvasWidth, height: max(canvasHeight, viewport.size.height - GanttTimelineHeader.height))
                     .contentShape(Rectangle())
                     .gesture(
                         DragGesture(minimumDistance: 2)
@@ -265,6 +269,48 @@ struct GanttCanvasView: View {
                 }
                 .clipped()
             }
+            .frame(height: viewport.size.height, alignment: .top)
+            .clipped()
+        }
+        .background(VerticalScrollCatcher { delta in
+            let visibleRowsHeight = viewport.size.height - GanttTimelineHeader.height
+            let maxOffset = max(0, CGFloat(tasks.count) * rowHeight - visibleRowsHeight)
+            vm.syncedScrollY = min(maxOffset, max(0, vm.syncedScrollY - delta))
+        })
         }
     }
+}
+
+/// The Gantt only scrolls horizontally by itself; this forwards vertical wheel/trackpad movement over it.
+private struct VerticalScrollCatcher: NSViewRepresentable {
+    let onScroll: (CGFloat) -> Void
+
+    final class CatcherView: NSView {
+        var onScroll: ((CGFloat) -> Void)?
+        private var monitor: Any?
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            if let monitor { NSEvent.removeMonitor(monitor) }
+            monitor = nil
+            guard window != nil else { return }
+            monitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
+                guard let self, event.window === self.window,
+                      self.bounds.contains(self.convert(event.locationInWindow, from: nil)),
+                      abs(event.scrollingDeltaY) > abs(event.scrollingDeltaX) else { return event }
+                // A mouse wheel reports lines, a trackpad reports points.
+                let factor: CGFloat = event.hasPreciseScrollingDeltas ? 1 : WBSTableView.rowHeight
+                self.onScroll?(event.scrollingDeltaY * factor)
+                return nil
+            }
+        }
+    }
+
+    func makeNSView(context: Context) -> CatcherView {
+        let view = CatcherView()
+        view.onScroll = onScroll
+        return view
+    }
+
+    func updateNSView(_ view: CatcherView, context: Context) { view.onScroll = onScroll }
 }

@@ -92,11 +92,20 @@ public enum DurationAndPredecessorParser {
             var lag = 0
             if let lRange = Range(match.range(at: 3), in: token) {
                 let lagText = String(token[lRange]).replacingOccurrences(of: " ", with: "")
-                lag = parseDurationMinutes(lagText, hoursPerDay: hoursPerDay) ?? 0
+                guard let parsedLag = parseDurationMinutes(lagText, hoursPerDay: hoursPerDay) else { continue }
+                lag = parsedLag
             }
             out.append(ParsedPredecessor(rowNumber: rowNum, type: depType, lagMinutes: lag))
         }
         return out
+    }
+
+    /// Like `parsePredecessors`, but returns nil when any part of the text cannot be understood.
+    public static func parsePredecessorsStrictly(_ input: String, hoursPerDay: Int = 8) -> [ParsedPredecessor]? {
+        let tokens = input.split(whereSeparator: { $0 == "," || $0 == ";" })
+            .filter { !$0.allSatisfy(\.isWhitespace) }
+        let parsed = parsePredecessors(input, hoursPerDay: hoursPerDay)
+        return parsed.count == tokens.count ? parsed : nil
     }
 
     public static func formatPredecessors(

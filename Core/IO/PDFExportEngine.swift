@@ -1,4 +1,5 @@
 import CoreGraphics
+import CoreText
 import Foundation
 import ImageIO
 import UniformTypeIdentifiers
@@ -94,7 +95,7 @@ public enum PDFExportEngine {
         return pdfData as Data
     }
 
-    /// Renders a high-resolution (2x Retina) single-image PNG of the Gantt chart.
+    /// Renders a single-image (2x Retina unless very long) PNG of the Gantt chart.
     public static func exportPNG(
         project: Project,
         tasks: [TaskItem],
@@ -104,8 +105,9 @@ public enum PDFExportEngine {
         let margin: CGFloat = 28
         let headerHeight: CGFloat = 46
         let width: CGFloat = 1280
-        let height: CGFloat = max(480, min(6000, headerHeight + margin * 2 + CGFloat(max(1, tasks.count)) * rowHeight + 24))
-        let scale: CGFloat = 2.0
+        let height: CGFloat = max(480, headerHeight + margin * 2 + CGFloat(max(1, tasks.count)) * rowHeight + 24)
+        // Every task is drawn; very long images drop to 1x to keep the file and memory size reasonable.
+        let scale: CGFloat = height > 8000 ? 1.0 : 2.0
 
         let pixelW = Int(width * scale)
         let pixelH = Int(height * scale)
@@ -191,9 +193,56 @@ public enum PDFExportEngine {
         ctx.setLineWidth(0.75)
         ctx.stroke(CGRect(x: margin, y: margin, width: contentW, height: headerHeight - 8))
 
+        let dateFormatter = DateFormatter()
+        dateFormatter.dateFormat = "dd.MM.yy"
+        dateFormatter.timeZone = TimeZone(secondsFromGMT: 0)
+        func dateText(_ epoch: Int64) -> String {
+            dateFormatter.string(from: Date(timeIntervalSince1970: TimeInterval(epoch)))
+        }
+
+        // Header: project name and date range, then column titles and timeline dates
+        let titleBaseline = margin + 14
+        let columnBaseline = margin + 31
+        let columns = TableColumns(x: margin, width: tableW)
+        let rangeText = "\(dateText(minStart)) – \(dateText(minStart + Int64(totalSpan)))"
+        drawText(project.name, in: ctx, x: margin + 6, baseline: titleBaseline, maxWidth: contentW - 130, size: 11, bold: true)
+        drawText(rangeText, in: ctx, x: margin + contentW - 126, baseline: titleBaseline, maxWidth: 120, size: 8, alignRight: true)
+        for (title, column, alignRight) in [
+            ("WBS", columns.wbs, false), ("Görev Adı", columns.name, false), ("Süre", columns.duration, true),
+            ("Başlangıç", columns.start, true), ("Bitiş", columns.end, true)
+        ] {
+            drawText(title, in: ctx, x: column.x, baseline: columnBaseline, maxWidth: column.width, size: 7, bold: true, alignRight: alignRight)
+        }
+        drawText(
+            "Sayfa \(pageIndex + 1) / \(totalPages)", in: ctx, x: margin + contentW - 100,
+            baseline: pageSize.height - margin - 4, maxWidth: 100, size: 8, alignRight: true
+        )
+
         let startIdx = pageIndex * rowsPerPage
         let endIdx = min(tasks.count, startIdx + rowsPerPage)
         let tableTop = margin + headerHeight
+
+        // Timeline: the smallest step whose labels do not overlap
+        let daySeconds: Int64 = 86_400
+        let pointsPerDay = Double(ganttW) * Double(daySeconds) / totalSpan
+        let stepDays = [1, 2, 7, 14, 28, 91, 182, 364].first { Double($0) * pointsPerDay >= 40 } ?? 728
+        let gridBottom = tableTop + CGFloat(max(0, endIdx - startIdx)) * rowHeight
+        var tick = minStart - minStart % daySeconds
+        var labelsEnd = ganttX
+        while tick <= minStart + Int64(totalSpan) {
+            let x = ganttX + CGFloat(max(0, Double(tick - minStart) / totalSpan)) * ganttW
+            // The first day is usually cut off by the project start, so its label can reach the next one.
+            if x >= labelsEnd, x + 36 <= ganttX + ganttW {
+                labelsEnd = x + 36
+                drawText(dateText(tick), in: ctx, x: x + 2, baseline: columnBaseline, maxWidth: 40, size: 7)
+            }
+            ctx.setStrokeColor(CGColor(red: 0.90, green: 0.91, blue: 0.93, alpha: 1))
+            ctx.setLineWidth(0.5)
+            ctx.move(to: CGPoint(x: x, y: tableTop))
+            ctx.addLine(to: CGPoint(x: x, y: gridBottom))
+            ctx.strokePath()
+            tick += Int64(stepDays) * daySeconds
+        }
 
         // Draw rows
         if startIdx < endIdx {
@@ -213,6 +262,22 @@ public enum PDFExportEngine {
                 ctx.move(to: CGPoint(x: margin, y: y + rowHeight))
                 ctx.addLine(to: CGPoint(x: margin + contentW, y: y + rowHeight))
                 ctx.strokePath()
+
+                // Table text
+                let isSummary = task.taskType == .summary
+                let baseline = y + rowHeight * 0.5 + 3
+                let indent = min(CGFloat(task.outlineLevel) * 8, columns.name.width * 0.4)
+                drawText(task.wbsCode, in: ctx, x: columns.wbs.x, baseline: baseline, maxWidth: columns.wbs.width, size: 7.5)
+                drawText(
+                    task.name, in: ctx, x: columns.name.x + indent, baseline: baseline,
+                    maxWidth: columns.name.width - indent, size: 8, bold: isSummary
+                )
+                drawText(
+                    DurationAndPredecessorParser.formatDuration(task.durationMinutes, hoursPerDay: project.hoursPerDay),
+                    in: ctx, x: columns.duration.x, baseline: baseline, maxWidth: columns.duration.width, size: 7.5, alignRight: true
+                )
+                drawText(dateText(task.startDate), in: ctx, x: columns.start.x, baseline: baseline, maxWidth: columns.start.width, size: 7.5, alignRight: true)
+                drawText(dateText(task.endDate), in: ctx, x: columns.end.x, baseline: baseline, maxWidth: columns.end.width, size: 7.5, alignRight: true)
 
                 // Gantt bar
                 let startFrac = max(0, min(1, Double(task.startDate - minStart) / totalSpan))
@@ -250,5 +315,59 @@ public enum PDFExportEngine {
         ctx.move(to: CGPoint(x: margin + tableW, y: tableTop))
         ctx.addLine(to: CGPoint(x: margin + tableW, y: pageSize.height - margin - 18))
         ctx.strokePath()
+    }
+
+    private struct TableColumns {
+        typealias Column = (x: CGFloat, width: CGFloat)
+        let wbs: Column
+        let name: Column
+        let duration: Column
+        let start: Column
+        let end: Column
+
+        init(x: CGFloat, width: CGFloat) {
+            let dateW: CGFloat = 40
+            let durationW: CGFloat = 26
+            let wbsW: CGFloat = 30
+            let gap: CGFloat = 4
+            end = (x + width - gap - dateW, dateW)
+            start = (end.x - gap - dateW, dateW)
+            duration = (start.x - gap - durationW, durationW)
+            wbs = (x + gap, wbsW)
+            name = (wbs.x + wbsW + gap, duration.x - gap - (wbs.x + wbsW + gap))
+        }
+    }
+
+    /// Draws one line of text in the top-left based page coordinates, truncated with "…" to `maxWidth`.
+    private static func drawText(
+        _ text: String,
+        in ctx: CGContext,
+        x: CGFloat,
+        baseline: CGFloat,
+        maxWidth: CGFloat,
+        size: CGFloat,
+        bold: Bool = false,
+        alignRight: Bool = false
+    ) {
+        guard !text.isEmpty, maxWidth > 0,
+              let font = CTFontCreateUIFontForLanguage(bold ? .emphasizedSystem : .system, size, nil) else { return }
+        let attributes: [NSAttributedString.Key: Any] = [
+            NSAttributedString.Key(kCTFontAttributeName as String): font,
+            NSAttributedString.Key(kCTForegroundColorAttributeName as String): CGColor(red: 0.13, green: 0.15, blue: 0.19, alpha: 1)
+        ]
+        let singleLine = text.replacingOccurrences(of: "\n", with: " ")
+        let line = CTLineCreateWithAttributedString(NSAttributedString(string: singleLine, attributes: attributes))
+        let ellipsis = CTLineCreateWithAttributedString(NSAttributedString(string: "…", attributes: attributes))
+        guard let fitted = CTLineCreateTruncatedLine(line, Double(maxWidth), .end, ellipsis) else { return }
+        let width = CGFloat(CTLineGetTypographicBounds(fitted, nil, nil, nil))
+
+        ctx.saveGState()
+        // The page is flipped to a top-left origin; flip back locally so glyphs stay upright.
+        ctx.translateBy(x: alignRight ? x + maxWidth - width : x, y: baseline)
+        ctx.scaleBy(x: 1, y: -1)
+        ctx.textMatrix = .identity
+        ctx.textPosition = .zero
+        CTLineDraw(fitted, ctx)
+        ctx.restoreGState()
     }
 }

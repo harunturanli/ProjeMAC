@@ -1,6 +1,61 @@
 import ProjeMACCore
 import SwiftUI
 
+/// ProjectDocument is a class, so SwiftUI cannot see changes made inside it. This reports them to the
+/// window's NSDocument, which then autosaves or warns before closing.
+private struct DocumentEditedMarker: NSViewRepresentable {
+    let vm: ProjectViewModel
+
+    final class MarkerView: NSView {
+        weak var vm: ProjectViewModel?
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            guard let window else { return }
+            ProjectWindows.register(vm, for: window)
+            vm?.onUserChange = { [weak self] in
+                (self?.window?.windowController?.document as? NSDocument)?.updateChangeCount(.changeDone)
+            }
+        }
+    }
+
+    func makeNSView(context: Context) -> MarkerView {
+        let view = MarkerView()
+        view.vm = vm
+        return view
+    }
+
+    func updateNSView(_ view: MarkerView, context: Context) {}
+}
+
+/// Finds the project shown in a window, for menu commands that are not part of the window's view tree.
+@MainActor
+enum ProjectWindows {
+    private static let viewModels = NSMapTable<NSWindow, ProjectViewModel>.weakToWeakObjects()
+
+    static func register(_ vm: ProjectViewModel?, for window: NSWindow) {
+        viewModels.setObject(vm, forKey: window)
+    }
+
+    /// Nil while a sheet such as the save panel has the keyboard.
+    static var keyViewModel: ProjectViewModel? {
+        NSApp.keyWindow.flatMap { viewModels.object(forKey: $0) }
+    }
+}
+
+/// Edit > Undo/Redo for the project in the front window. (FocusedValues stay empty here until a SwiftUI
+/// control has the focus, which is not the case while the AppKit table is used.)
+struct UndoCommands: Commands {
+    var body: some Commands {
+        CommandGroup(replacing: .undoRedo) {
+            Button("Geri Al") { ProjectWindows.keyViewModel?.performUndo() }
+                .keyboardShortcut("z", modifiers: .command)
+            Button("Yinele") { ProjectWindows.keyViewModel?.performRedo() }
+                .keyboardShortcut("z", modifiers: [.command, .shift])
+        }
+    }
+}
+
 struct MainWorkspaceShellView: View {
     @StateObject private var vm: ProjectViewModel
 
@@ -77,7 +132,7 @@ struct MainWorkspaceShellView: View {
             }
         }
         .background(
-            // Hidden keyboard shortcut receivers for Cmd+K, Cmd+I, Cmd+L, Cmd+Z, Cmd+Shift+Z
+            // Hidden keyboard shortcut receivers for Cmd+K, Cmd+I, Cmd+L (undo/redo: see UndoCommands)
             Group {
                 Button("") { vm.commandPaletteOpen.toggle() }
                     .keyboardShortcut("k", modifiers: .command)
@@ -85,13 +140,10 @@ struct MainWorkspaceShellView: View {
                     .keyboardShortcut("i", modifiers: .command)
                 Button("") { vm.linkWithPreviousTask() }
                     .keyboardShortcut("l", modifiers: .command)
-                Button("") { vm.performUndo() }
-                    .keyboardShortcut("z", modifiers: .command)
-                Button("") { vm.performRedo() }
-                    .keyboardShortcut("z", modifiers: [.command, .shift])
             }
             .opacity(0)
             .frame(width: 0, height: 0)
         )
+        .background(DocumentEditedMarker(vm: vm))
     }
 }

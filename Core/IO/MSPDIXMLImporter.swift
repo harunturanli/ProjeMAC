@@ -33,7 +33,7 @@ public enum MSPDIXMLImporter {
             var uid = 0; var name = ""; var wbs = "1"; var outlineLevel = 1
             var start: Int64 = 0; var finish: Int64 = 0; var durationMin = 480
             var milestone = false; var summary = false; var percent: Double = 0
-            var constraintType = 0; var fixedCost: Double = 0; var notes: String?
+            var constraintType = 0; var constraintDate: Int64?; var manual = false; var fixedCost: Double = 0; var notes: String?
             var links: [RawLink] = []
         }
         private struct RawResource {
@@ -105,7 +105,12 @@ public enum MSPDIXMLImporter {
             let val = textBuffer.trimmingCharacters(in: .whitespacesAndNewlines)
             let parent = stack.dropLast().last ?? ""
 
-            if curLink != nil {
+            // Baseline, TimephasedData, Rate etc. repeat names such as UID, Start or Duration, so only
+            // direct children of the current record (or its own closing tag) may set its fields.
+            let record = curLink != nil ? "PredecessorLink" : curTask != nil ? "Task" : curRes != nil ? "Resource" : curAsg != nil ? "Assignment" : nil
+            if let record, parent != record, elementName != record {
+                // Nested detail that is not imported
+            } else if curLink != nil {
                 switch elementName {
                 case "PredecessorUID": curLink?.predUID = Int(val) ?? 0
                 case "Type": curLink?.type = Int(val) ?? 1
@@ -128,6 +133,8 @@ public enum MSPDIXMLImporter {
                 case "Summary": curTask?.summary = (val == "1")
                 case "PercentComplete": curTask?.percent = Double(val) ?? 0
                 case "ConstraintType": curTask?.constraintType = Int(val) ?? 0
+                case "ConstraintDate": curTask?.constraintDate = parseDate(val)
+                case "Manual": curTask?.manual = (val == "1")
                 case "FixedCost": curTask?.fixedCost = Double(val) ?? 0
                 case "Notes": curTask?.notes = val
                 case "Task":
@@ -214,10 +221,12 @@ public enum MSPDIXMLImporter {
                         name: rt.name,
                         notes: rt.notes,
                         taskType: tType,
+                        schedulingMode: rt.manual ? .manual : .auto,
                         durationMinutes: rt.milestone ? 0 : rt.durationMin,
                         startDate: rt.start == 0 ? projectStart : rt.start,
                         endDate: rt.finish == 0 ? projectStart : rt.finish,
                         constraintType: cType,
+                        constraintDate: rt.constraintDate,
                         percentComplete: rt.percent,
                         fixedCost: rt.fixedCost
                     )

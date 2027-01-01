@@ -77,6 +77,7 @@ public enum MSPDIXMLExporter {
                   <UID>\(uid)</UID>
                   <ID>\(uid)</ID>
                   <Name>\(escapeXML(task.name))</Name>
+                  <Manual>\(task.schedulingMode == .manual ? 1 : 0)</Manual>
                   <WBS>\(escapeXML(task.wbsCode))</WBS>
                   <OutlineLevel>\(task.outlineLevel + 1)</OutlineLevel>
                   <Start>\(isoDate(task.startDate))</Start>
@@ -90,6 +91,9 @@ public enum MSPDIXMLExporter {
                   <FixedCost>\(String(format: "%.2f", task.fixedCost))</FixedCost>
                   <Cost>\(String(format: "%.2f", task.fixedCost + task.calculatedCost))</Cost>
             """
+            if let constraintDate = task.constraintDate {
+                xml += "\n      <ConstraintDate>\(isoDate(constraintDate))</ConstraintDate>"
+            }
             if let notes = task.notes, !notes.isEmpty {
                 xml += "\n      <Notes>\(escapeXML(notes))</Notes>"
             }
@@ -133,14 +137,16 @@ public enum MSPDIXMLExporter {
         xml += "\n  </Resources>\n  <Assignments>"
         for (index, asg) in assignments.enumerated() {
             guard let tUID = taskUIDMap[asg.taskId], let rUID = resUIDMap[asg.resourceId] else { continue }
+            // Only work resources have hours; material and cost assignments are described by their units.
+            let work = resources[rUID - 1].resourceType == .work
+                ? "\n      <Work>\(isoDuration(asg.workMinutes))</Work>" : ""
             xml += """
             
                 <Assignment>
                   <UID>\(index + 1)</UID>
                   <TaskUID>\(tUID)</TaskUID>
                   <ResourceUID>\(rUID)</ResourceUID>
-                  <Units>\(String(format: "%.2f", asg.units))</Units>
-                  <Work>\(isoDuration(asg.workMinutes))</Work>
+                  <Units>\(String(format: "%.2f", asg.units))</Units>\(work)
                   <Cost>\(String(format: "%.2f", asg.plannedCost))</Cost>
                 </Assignment>
             """

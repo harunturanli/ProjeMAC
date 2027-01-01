@@ -65,6 +65,12 @@ public struct ResourceItem: Codable, Equatable, Identifiable, Sendable, Fetchabl
         self.costPerUse = costPerUse
         self.calendarId = calendarId
     }
+
+    /// Work is charged per hour; material and cost resources are charged per assigned unit.
+    public func cost(durationMinutes: Int, units: Double) -> Double {
+        let quantity = resourceType == .work ? Double(durationMinutes) / 60.0 * units : units
+        return quantity * standardRate + costPerUse
+    }
 }
 
 public struct ResourceAssignment: Codable, Equatable, Identifiable, Sendable, FetchableRecord, PersistableRecord {

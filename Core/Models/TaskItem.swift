@@ -21,6 +21,14 @@ public enum ConstraintType: String, Codable, CaseIterable, Sendable, DatabaseVal
     case SNLT
     case FNET
     case FNLT
+
+    /// True when the constraint date refers to the finish of the task instead of its start.
+    public var limitsFinish: Bool {
+        switch self {
+        case .MFO, .FNET, .FNLT: return true
+        case .ASAP, .ALAP, .MSO, .SNET, .SNLT: return false
+        }
+    }
 }
 
 public struct TaskItem: Codable, Equatable, Identifiable, Sendable, FetchableRecord, PersistableRecord {

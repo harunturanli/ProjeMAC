@@ -3,11 +3,24 @@ import Foundation
 public struct ProjectSnapshot: Sendable, Equatable {
     public let tasks: [TaskItem]
     public let dependencies: [TaskDependency]
+    public let resources: [ResourceItem]
+    public let assignments: [ResourceAssignment]
+    public let project: Project?
     public let label: String
 
-    public init(tasks: [TaskItem], dependencies: [TaskDependency], label: String) {
+    public init(
+        tasks: [TaskItem],
+        dependencies: [TaskDependency],
+        resources: [ResourceItem] = [],
+        assignments: [ResourceAssignment] = [],
+        project: Project? = nil,
+        label: String
+    ) {
         self.tasks = tasks
         self.dependencies = dependencies
+        self.resources = resources
+        self.assignments = assignments
+        self.project = project
         self.label = label
     }
 }

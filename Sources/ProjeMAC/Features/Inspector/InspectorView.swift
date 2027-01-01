@@ -4,15 +4,6 @@ import SwiftUI
 struct InspectorView: View {
     @ObservedObject var vm: ProjectViewModel
 
-    private let dateFmt: DateFormatter = {
-        let f = DateFormatter()
-        f.dateStyle = .medium
-        f.timeStyle = .short
-        f.locale = AppLanguage.current.locale
-        f.timeZone = TimeZone(secondsFromGMT: 0)
-        return f
-    }()
-
     var body: some View {
         VStack(spacing: 0) {
             HStack {
@@ -61,8 +52,8 @@ struct InspectorView: View {
                         }
 
                         card(L("Çizelge")) {
-                            infoRow(L("Başlangıç"), dateFmt.string(from: Date(timeIntervalSince1970: TimeInterval(task.startDate))))
-                            infoRow(L("Bitiş"), dateFmt.string(from: Date(timeIntervalSince1970: TimeInterval(task.endDate))))
+                            infoRow(L("Başlangıç"), vm.formats.dateTime(task.startDate))
+                            infoRow(L("Bitiş"), vm.formats.dateTime(task.endDate))
                             infoRow(L("Toplam Bolluk"), DurationAndPredecessorParser.formatDuration(task.totalSlackMinutes, hoursPerDay: vm.project.hoursPerDay))
                             if task.isCritical {
                                 Text(L("Kritik Yol"))
@@ -117,8 +108,8 @@ struct InspectorView: View {
                                         HStack(spacing: 5) {
                                             Text(res.name).font(.caption).lineLimit(1)
                                             Spacer(minLength: 4)
-                                            CommitField(L("Miktar"), value: NumberText.format(isWork ? asg.units * 100 : asg.units)) { text in
-                                                guard let v = NumberText.parse(text), v > 0, v <= 1_000_000_000 else {
+                                            CommitField(L("Miktar"), value: vm.formats.number(isWork ? asg.units * 100 : asg.units)) { text in
+                                                guard let v = vm.formats.parseNumber(text), v > 0, v <= 1_000_000_000 else {
                                                     vm.showToast(L("Miktar anlaşılamadı: \(text)"))
                                                     return
                                                 }
@@ -149,7 +140,7 @@ struct InspectorView: View {
                                 }
                                 Menu(L("Kaynak Ata")) {
                                     ForEach(vm.resources) { res in
-                                        Button("\(res.name) (\(CurrencyText.format(res.standardRate, currencyCode: vm.project.currencyCode))\(res.resourceType == .work ? L("/sa") : L("/birim")))") {
+                                        Button("\(res.name) (\(vm.formats.money(res.standardRate, currencyCode: vm.project.currencyCode))\(res.resourceType == .work ? L("/sa") : L("/birim")))") {
                                             vm.assignResource(resourceId: res.id, to: task.id, units: 1.0)
                                         }
                                     }
@@ -161,10 +152,10 @@ struct InspectorView: View {
                         }
 
                         card(L("Maliyet")) {
-                            Text(CurrencyText.format(task.fixedCost + task.calculatedCost, currencyCode: vm.project.currencyCode))
+                            Text(vm.formats.money(task.fixedCost + task.calculatedCost, currencyCode: vm.project.currencyCode))
                             HStack {
                                 Text(L("Sabit Maliyet")).font(.caption).foregroundStyle(.secondary)
-                                CommitField("0", value: NumberText.format(task.fixedCost)) { vm.updateFixedCost(id: task.id, text: $0) }
+                                CommitField("0", value: vm.formats.number(task.fixedCost)) { vm.updateFixedCost(id: task.id, text: $0) }
                                     .textFieldStyle(.roundedBorder)
                                     .multilineTextAlignment(.trailing)
                                     .id("cost-\(task.id)")
@@ -182,7 +173,7 @@ struct InspectorView: View {
                                 )
                                 .controlSize(.small)
                                 .disabled(task.taskType == .summary)
-                                Text("\(NumberText.format(task.percentComplete))%")
+                                Text("\(vm.formats.number(task.percentComplete))%")
                                     .monospacedDigit()
                                     .frame(width: 42, alignment: .trailing)
                             }

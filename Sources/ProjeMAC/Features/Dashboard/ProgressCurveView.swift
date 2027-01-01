@@ -5,6 +5,7 @@ import SwiftUI
 /// Expected progress over time with the real progress of today.
 struct ProgressCurveView: View {
     let summary: DashboardSummary
+    let formats: RegionalFormat
     var baselineName = L("Baseline")
     @State private var hoveredTime: Int64?
 
@@ -78,7 +79,7 @@ struct ProgressCurveView: View {
                     }
                     .annotation(position: .trailing, spacing: 6) {
                         if hovered == nil {
-                            Text(DashboardText.percent(summary.percent)).font(.system(size: 12, weight: .semibold))
+                            Text(formats.wholePercent(summary.percent)).font(.system(size: 12, weight: .semibold))
                                 .padding(.horizontal, 4)
                                 .background(DashboardColor.card.opacity(0.85), in: RoundedRectangle(cornerRadius: 4))
                         }
@@ -97,7 +98,7 @@ struct ProgressCurveView: View {
         .chartYAxis {
             AxisMarks(position: .leading, values: [0, 25, 50, 75, 100]) { value in
                 AxisGridLine().foregroundStyle(DashboardColor.grid)
-                AxisValueLabel { Text(DashboardText.percent(value.as(Double.self) ?? 0)).monospacedDigit() }
+                AxisValueLabel { Text(formats.wholePercent(value.as(Double.self) ?? 0)).monospacedDigit() }
             }
         }
         .chartXAxis {
@@ -120,14 +121,14 @@ struct ProgressCurveView: View {
         }
         .frame(minHeight: 200)
         .environment(\.timeZone, Self.gmt)
-        .accessibilityLabel(L("Zamana göre beklenen ilerleme. Bugün beklenen \(DashboardText.percent(summary.plannedPercent)), gerçekleşen \(DashboardText.percent(summary.percent))."))
+        .accessibilityLabel(L("Zamana göre beklenen ilerleme. Bugün beklenen \(formats.wholePercent(summary.plannedPercent)), gerçekleşen \(formats.wholePercent(summary.percent))."))
     }
 
     private func tooltip(_ point: DashboardSummary.CurvePoint) -> some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(DateText.format(point.date)).foregroundStyle(.secondary)
-            Text(L("Güncel takvim: \(DashboardText.percent(point.scheduled))")).fontWeight(.semibold)
-            if let baseline = point.baseline { Text("\(baselineName): \(DashboardText.percent(baseline))") }
+            Text(formats.date(point.date)).foregroundStyle(.secondary)
+            Text(L("Güncel takvim: \(formats.wholePercent(point.scheduled))")).fontWeight(.semibold)
+            if let baseline = point.baseline { Text("\(baselineName): \(formats.wholePercent(baseline))") }
         }
         .font(.system(size: 11))
         .padding(8)

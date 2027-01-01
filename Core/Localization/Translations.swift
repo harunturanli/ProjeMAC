@@ -378,11 +378,6 @@ en: Eid al-Adha
 de: Opferfest
 fr: Aïd el-Adha
 
-tr: {} Arifesi
-en: {0} (Eve)
-de: {0} (Vorabend)
-fr: {0} (veille)
-
 
 # Status, constraints and scheduling conflicts
 
@@ -980,16 +975,6 @@ en: Calendar updated.
 de: Kalender aktualisiert.
 fr: Calendrier mis à jour.
 
-tr: Türkiye tatilleri zaten yüklü.
-en: Turkish public holidays are already loaded.
-de: Die türkischen Feiertage sind bereits geladen.
-fr: Les jours fériés turcs sont déjà chargés.
-
-tr: Türkiye tatilleri yüklenemedi: {}
-en: Turkish public holidays could not be loaded: {0}
-de: Die türkischen Feiertage konnten nicht geladen werden: {0}
-fr: Impossible de charger les jours fériés turcs : {0}
-
 tr: Pazartesi
 en: Monday
 de: Montag
@@ -1195,40 +1180,15 @@ en: No Holidays
 de: Keine Feiertage
 fr: Aucun jour férié
 
-tr: Türkiye tatillerini ekleyin ya da kendi gününüzü girin.
-en: Add Turkish public holidays or enter your own days.
-de: Fügen Sie die türkischen Feiertage hinzu oder geben Sie eigene Tage ein.
-fr: Ajoutez les jours fériés turcs ou saisissez vos propres jours.
-
 tr: Gün Ekle…
 en: Add Day…
 de: Tag hinzufügen …
 fr: Ajouter un jour…
 
-tr: Türkiye Tatillerini Ekle
-en: Add Turkish Holidays
-de: Türkische Feiertage hinzufügen
-fr: Ajouter les fériés turcs
-
 tr: Tüm Yıllar
 en: All Years
 de: Alle Jahre
 fr: Toutes les années
-
-tr: Arifeler ve 28 Ekim 13:00'e kadar çalışılan yarım gündür. İleri yıllardaki dini bayramlar hesaplanmış tarihlerdir; resmi duyuruyla karşılaştırın.
-en: Eves and 28 October are half days with work until 13:00. Religious holidays in later years are calculated dates; compare them with the official announcement.
-de: Vorabende und der 28. Oktober sind halbe Tage mit Arbeit bis 13:00 Uhr. Religiöse Feiertage späterer Jahre sind berechnet; vergleichen Sie sie mit der amtlichen Bekanntgabe.
-fr: Les veilles et le 28 octobre sont des demi-journées travaillées jusqu'à 13:00. Les fêtes religieuses des années à venir sont des dates calculées ; comparez-les à l'annonce officielle.
-
-tr: Türkiye tatilleri zaten ekli.
-en: Turkish public holidays have already been added.
-de: Die türkischen Feiertage sind bereits hinzugefügt.
-fr: Les jours fériés turcs sont déjà ajoutés.
-
-tr: 2025-2035 için {} kayıt eklendi.
-en: {0} {0:entry|entries} added for 2025–2035.
-de: {0} {0:Eintrag|Einträge} für 2025–2035 hinzugefügt.
-fr: {0} {0:entrée ajoutée|entrées ajoutées} pour 2025–2035.
 
 tr: Örn. Yıllık izin
 en: E.g. Annual leave
@@ -1322,11 +1282,6 @@ tr:  (kopya)
 en:  (copy)
 de:  (Kopie)
 fr:  (copie)
-
-tr: Tarih anlaşılamadı: {}. Örnek: 15.01.2027
-en: Date not understood: {0}. Example: 15 Jan 2027
-de: Datum nicht verstanden: {0}. Beispiel: 15.01.2027
-fr: Date non comprise : {0}. Exemple : 15/01/2027
 
 tr: Başlangıç Değiştir
 en: Change Start
@@ -2184,11 +2139,6 @@ en: Calendar & Baseline
 de: Kalender & Basisplan
 fr: Calendrier et référence
 
-tr: TR Tatilleri Yükle
-en: Load TR Holidays
-de: TR-Feiertage laden
-fr: Jours fériés TR
-
 tr: Yeniden Hesapla
 en: Recalculate
 de: Neu berechnen
@@ -2471,11 +2421,6 @@ tr: Baseline Kaydet (Slot 0)
 en: Save Baseline (Slot 0)
 de: Basisplan sichern (Platz 0)
 fr: Enregistrer la référence (emplacement 0)
-
-tr: Türkiye Resmi Tatillerini Yükle (2025-2035)
-en: Load Turkish Public Holidays (2025–2035)
-de: Türkische Feiertage laden (2025–2035)
-fr: Charger les jours fériés turcs (2025–2035)
 
 tr: Kritik Yolu Göster / Gizle
 en: Show / Hide Critical Path
@@ -3361,11 +3306,6 @@ en: Working hours, breaks, holidays and special days
 de: Arbeitszeiten, Pausen, Feiertage und besondere Tage
 fr: Heures de travail, pauses, jours fériés et spéciaux
 
-tr: 2025-2035 resmi ve dini tatillerini takvime ekler
-en: Adds the public and religious holidays of 2025–2035 to the calendar
-de: Trägt die staatlichen und religiösen Feiertage 2025–2035 in den Kalender ein
-fr: Ajoute au calendrier les fêtes légales et religieuses de 2025 à 2035
-
 tr: Şimdiki planı, sonradan karşılaştırmak için saklar
 en: Keeps the current plan to compare with later
 de: Bewahrt den aktuellen Plan für spätere Vergleiche auf
@@ -4226,5 +4166,207 @@ tr: Güncelleme güvenilir bir adresten gelmiyor, bu yüzden indirilmedi.
 en: The update does not come from a trusted address, so it was not downloaded.
 de: Das Update stammt nicht von einer vertrauenswürdigen Adresse und wurde deshalb nicht geladen.
 fr: La mise à jour ne provient pas d'une adresse fiable ; elle n'a donc pas été téléchargée.
+
+# Country holidays and regional formats
+
+tr: Tarih anlaşılamadı: {}. Örnek: {}
+en: Date not understood: {0}. Example: {1}
+de: Datum nicht verstanden: {0}. Beispiel: {1}
+fr: Date non comprise : {0}. Exemple : {1}
+
+tr: Tatil verileri okunamadı.
+en: The holiday data could not be read.
+de: Die Feiertagsdaten konnten nicht gelesen werden.
+fr: Impossible de lire les données des jours fériés.
+
+tr: Telafi Çalışma Günü
+en: Replacement Working Day
+de: Ersatzarbeitstag
+fr: Jour de travail de remplacement
+
+tr: Ülke Tatillerini Ekle
+en: Add Country Holidays
+de: Feiertage eines Landes hinzufügen
+fr: Ajouter les jours fériés d'un pays
+
+tr: Ülke Tatillerini Ekle…
+en: Add Country Holidays…
+de: Feiertage eines Landes hinzufügen …
+fr: Ajouter les jours fériés d'un pays…
+
+tr: Ülke Tatilleri
+en: Holidays
+de: Feiertage
+fr: Jours fériés
+
+tr: Seçtiğiniz ülkenin resmi ve dini tatillerini takvime ekler
+en: Adds the public and religious holidays of the country you choose to the calendar
+de: Trägt die gesetzlichen und religiösen Feiertage des gewählten Landes in den Kalender ein
+fr: Ajoute au calendrier les jours fériés et fêtes religieuses du pays choisi
+
+tr: Bir ülkenin tatillerini ekleyin ya da kendi gününüzü girin.
+en: Add the holidays of a country or enter your own days.
+de: Fügen Sie die Feiertage eines Landes hinzu oder geben Sie eigene Tage ein.
+fr: Ajoutez les jours fériés d'un pays ou saisissez vos propres jours.
+
+tr: Yarım günlerde belirtilen saate kadar çalışılır. Resmi kararlarla sonradan değişen tatilleri kendiniz düzenleyin.
+en: On half days people work until the time shown. Edit holidays yourself when an official decision changes them later.
+de: An halben Tagen wird bis zur angegebenen Uhrzeit gearbeitet. Ändern Sie Feiertage selbst, wenn sie später amtlich verlegt werden.
+fr: Les demi-journées sont travaillées jusqu'à l'heure indiquée. Modifiez vous-même les jours fériés changés plus tard par une décision officielle.
+
+tr: {} kayıt eklendi.
+en: {0} {0:entry|entries} added.
+de: {0} {0:Eintrag|Einträge} hinzugefügt.
+fr: {0} {0:entrée ajoutée|entrées ajoutées}.
+
+tr: Ülke Ara
+en: Search Countries
+de: Land suchen
+fr: Rechercher un pays
+
+tr: Ülke bulunamadı.
+en: No country found.
+de: Kein Land gefunden.
+fr: Aucun pays trouvé.
+
+tr: Veri tarihi: {}
+en: Data of {0}
+de: Datenstand: {0}
+fr: Données du {0}
+
+tr: Verileri Güncelle
+en: Update Data
+de: Daten aktualisieren
+fr: Actualiser les données
+
+tr: Yeni tatil verisi olup olmadığına internetten bakar. Seçtiğiniz ülke gönderilmez.
+en: Looks for newer holiday data on the internet. The country you choose is not sent.
+de: Sucht im Internet nach neueren Feiertagsdaten. Das gewählte Land wird nicht übertragen.
+fr: Recherche sur Internet des données plus récentes. Le pays choisi n'est pas transmis.
+
+tr: Hiçbirini Seçme
+en: Select None
+de: Keine auswählen
+fr: Ne rien sélectionner
+
+tr: Uygula
+en: Apply
+de: Anwenden
+fr: Appliquer
+
+tr: {} Tatili Ekle
+en: Add {0} {0:Holiday|Holidays}
+de: {0} {0:Feiertag|Feiertage} hinzufügen
+fr: Ajouter {0} {0:jour férié|jours fériés}
+
+tr: Tatil verileri güncellendi.
+en: The holiday data was updated.
+de: Die Feiertagsdaten wurden aktualisiert.
+fr: Les données des jours fériés ont été actualisées.
+
+tr: Tatil verileri zaten güncel.
+en: The holiday data is up to date.
+de: Die Feiertagsdaten sind aktuell.
+fr: Les données des jours fériés sont à jour.
+
+tr: Güncellenemedi; kayıtlı veriler kullanılıyor. {}
+en: The update failed; the stored data is used. {0}
+de: Aktualisierung fehlgeschlagen; die gespeicherten Daten werden verwendet. {0}
+fr: Échec de l'actualisation ; les données enregistrées sont utilisées. {0}
+
+tr: İlk Yıl
+en: First Year
+de: Erstes Jahr
+fr: Première année
+
+tr: Son Yıl
+en: Last Year
+de: Letztes Jahr
+fr: Dernière année
+
+tr: Takvimde var
+en: Already in the calendar
+de: Bereits im Kalender
+fr: Déjà dans le calendrier
+
+tr: Bu yıllar için tatil bulunamadı.
+en: No holidays found for these years.
+de: Für diese Jahre wurden keine Feiertage gefunden.
+fr: Aucun jour férié trouvé pour ces années.
+
+tr: Tarihi kesinleşmemiş tatiller listede yok: {}. Resmi duyurudan sonra kendiniz ekleyin.
+en: Holidays without a confirmed date are not listed: {0}. Add them yourself after the official announcement.
+de: Feiertage ohne bestätigtes Datum sind nicht aufgeführt: {0}. Fügen Sie sie nach der amtlichen Bekanntgabe selbst hinzu.
+fr: Les jours fériés dont la date n'est pas confirmée ne figurent pas dans la liste : {0}. Ajoutez-les après l'annonce officielle.
+
+tr: Yalnızca ülke genelindeki tatiller gösterilir; eyalet ve bölge tatillerini kendiniz ekleyin. Kaynak: açık kaynaklı “holidays” verisi (MIT).
+en: Only nationwide holidays are shown; add those of states and regions yourself. Source: the open-source “holidays” data (MIT).
+de: Nur landesweite Feiertage werden angezeigt; fügen Sie regionale selbst hinzu. Quelle: die Open-Source-Daten „holidays“ (MIT).
+fr: Seuls les jours fériés nationaux sont affichés ; ajoutez vous-même ceux des régions. Source : données open source « holidays » (MIT).
+
+tr: Projenin biçimlerini ve hafta sonunu da bu ülkeye göre ayarla
+en: Also use the formats and weekend of this country for the project
+de: Auch Formate und Wochenende dieses Landes für das Projekt übernehmen
+fr: Appliquer aussi au projet les formats et le week-end de ce pays
+
+tr: Hafta sonu: {}
+en: Weekend: {0}
+de: Wochenende: {0}
+fr: Week-end : {0}
+
+tr: Ülke
+en: Country
+de: Land
+fr: Pays
+
+tr: Uygulama diline göre
+en: As the app's language
+de: Wie die Sprache der App
+fr: Selon la langue de l'app
+
+tr: Tarih Biçimi
+en: Date Format
+de: Datumsformat
+fr: Format de date
+
+tr: Saat Biçimi
+en: Time Format
+de: Uhrzeitformat
+fr: Format de l'heure
+
+tr: Ondalık Ayracı
+en: Decimal Separator
+de: Dezimaltrennzeichen
+fr: Séparateur décimal
+
+tr: Binlik Ayracı
+en: Thousands Separator
+de: Tausendertrennzeichen
+fr: Séparateur de milliers
+
+tr: Haftanın İlk Günü
+en: First Day of the Week
+de: Erster Tag der Woche
+fr: Premier jour de la semaine
+
+tr: Otomatik ({})
+en: Automatic ({0})
+de: Automatisch ({0})
+fr: Automatique ({0})
+
+tr: Çalışma takviminin hafta sonunu da değiştir; görevler yeniden planlanır
+en: Also change the weekend of the working calendar; tasks are rescheduled
+de: Auch das Wochenende des Arbeitskalenders ändern; Vorgänge werden neu geplant
+fr: Modifier aussi le week-end du calendrier de travail ; les tâches sont replanifiées
+
+tr: Bölgesel Biçimler
+en: Regional Formats
+de: Regionale Formate
+fr: Formats régionaux
+
+tr: Bu projenin ekranlarında ve çıktılarında kullanılır; uygulama dilini değiştirmez. Kendi seçtiğiniz biçimler ülke değişince korunur.
+en: Used on the screens and in the exports of this project; the app's language does not change. Formats you have chosen yourself stay when the country changes.
+de: Gilt für Ansichten und Ausgaben dieses Projekts; die Sprache der App ändert sich nicht. Selbst gewählte Formate bleiben erhalten, wenn sich das Land ändert.
+fr: Utilisés dans les écrans et les exports de ce projet ; la langue de l'app ne change pas. Les formats que vous avez choisis sont conservés si le pays change.
 """#
 }

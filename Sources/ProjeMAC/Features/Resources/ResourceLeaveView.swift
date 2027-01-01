@@ -27,8 +27,8 @@ struct ResourceLeaveView: View {
             VStack(alignment: .leading, spacing: 10) {
                 Table(shown, selection: $selection) {
                     TableColumn(L("Ad"), value: \.name)
-                    TableColumn(L("Tarih")) { Text(SpecialDayDraft.dates($0)).monospacedDigit() }.width(AppLanguage.current == .english ? 190 : 165)
-                    TableColumn(L("Tür")) { Text(SpecialDayDraft($0).label(isLeave: true)) }.width(AppLanguage.current == .french ? 195 : 150)
+                    TableColumn(L("Tarih")) { Text(SpecialDayDraft.dates($0, vm.formats)).monospacedDigit() }.width(AppLanguage.current == .english ? 190 : 165)
+                    TableColumn(L("Tür")) { Text(SpecialDayDraft($0).label(vm.formats, isLeave: true)) }.width(AppLanguage.current == .french ? 195 : 150)
                 }
                 .contextMenu(forSelectionType: String.self) { ids in
                     Button(L("Düzenle…")) { edit(ids) }.disabled(ids.count != 1)

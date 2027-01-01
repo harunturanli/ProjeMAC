@@ -13,6 +13,7 @@ public struct ProjectSnapshot: Sendable, Equatable {
     public let baselineTasks: [BaselineTask]?
     public let baseline: Baseline?
     public let logos: ProjectLogos?
+    public let region: RegionalSettings?
     public let label: String
 
     public init(
@@ -27,6 +28,7 @@ public struct ProjectSnapshot: Sendable, Equatable {
         baseline: Baseline? = nil,
         baselineTasks: [BaselineTask]? = nil,
         logos: ProjectLogos? = nil,
+        region: RegionalSettings? = nil,
         label: String
     ) {
         self.tasks = tasks
@@ -40,6 +42,7 @@ public struct ProjectSnapshot: Sendable, Equatable {
         self.baseline = baseline
         self.baselineTasks = baselineTasks
         self.logos = logos
+        self.region = region
         self.label = label
     }
 }

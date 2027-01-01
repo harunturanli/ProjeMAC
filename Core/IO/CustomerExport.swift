@@ -29,7 +29,8 @@ public enum CustomerExport {
 
     public static func data(
         _ format: Format, project: Project, tasks: [TaskItem], dependencies: [TaskDependency],
-        calendar: WorkCalendar?, calendarExceptions: [CalendarException], letterhead: Letterhead = Letterhead()
+        calendar: WorkCalendar?, calendarExceptions: [CalendarException], letterhead: Letterhead = Letterhead(),
+        formats: RegionalFormat = RegionalFormat()
     ) throws -> Data {
         // The writers leave costs out as well; this covers fields they may write one day
         let tasks = tasks.map { task in
@@ -43,12 +44,16 @@ public enum CustomerExport {
         switch format {
         case .pdf:
             return try PDFExportEngine.exportPDF(
-                project: project, tasks: tasks, options: PDFExportOptions(highlightCritical: false), letterhead: letterhead
+                project: project, tasks: tasks, options: PDFExportOptions(highlightCritical: false), letterhead: letterhead, formats: formats
             )
-        case .png: return try PDFExportEngine.exportPNG(project: project, tasks: tasks, highlightCritical: false, letterhead: letterhead)
+        case .png:
+            return try PDFExportEngine.exportPNG(project: project, tasks: tasks, highlightCritical: false, letterhead: letterhead, formats: formats)
         case .xlsx:
-            return ExcelExport.workbook(project: project, tasks: tasks, dependencies: dependencies, letterhead: letterhead, includesCosts: false)
-        case .csv: return SpreadsheetIO.exportCSV(project: project, tasks: tasks, dependencies: dependencies, includesCosts: false)
+            return ExcelExport.workbook(
+                project: project, tasks: tasks, dependencies: dependencies, letterhead: letterhead, includesCosts: false, formats: formats
+            )
+        case .csv:
+            return SpreadsheetIO.exportCSV(project: project, tasks: tasks, dependencies: dependencies, includesCosts: false, formats: formats)
         case .xml:
             return Data(MSPDIXMLExporter.exportXML(
                 project: project, tasks: tasks, dependencies: dependencies, resources: [], assignments: [],

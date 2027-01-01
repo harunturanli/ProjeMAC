@@ -83,8 +83,7 @@ struct NewProjectTests {
     @Test("Örnek proje hangi gün başlarsa başlasın uyarısız çizelgelenir")
     func sampleFitsAnyStart() throws {
         let calendar = WorkCalendar(projectId: "p", name: "TR")
-        let json = try Data(contentsOf: #require(Bundle.module.url(forResource: "TurkeyHolidays", withExtension: "json")))
-        let holidays = try CalendarCalculator.loadTurkeyHolidays(from: json, calendarId: calendar.id)
+        let holidays = try turkishHolidays(calendarId: calendar.id)
         for exceptions in [holidays, []] {
             let calculator = CalendarCalculator(workingWeek: .standard, exceptions: exceptions)
             for day in stride(from: 0, to: 3 * 365, by: 11) {

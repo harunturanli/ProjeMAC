@@ -213,9 +213,9 @@ extension ProjectViewModel {
     // MARK: Typed dates
 
     private func typedDay(_ text: String, near epoch: Int64) -> Int64? {
-        let year = Int(DateText.format(epoch).suffix(4)) ?? 2000
-        guard let day = DateText.parse(text, defaultYear: year) else {
-            showToast(L("Tarih anlaşılamadı: \(text). Örnek: 15.01.2027"))
+        let year = DateText.year(of: epoch)
+        guard let day = formats.parseDate(text, defaultYear: year) else {
+            showToast(L("Tarih anlaşılamadı: \(text). Örnek: \(formats.date(1_799_971_200))"))
             return nil
         }
         return day
@@ -231,7 +231,7 @@ extension ProjectViewModel {
         let actual = result?.start ?? current
         let replaced = result?.replaced.map { L(" Önceki kısıt (\($0.title)) kaldırıldı.") } ?? ""
         if !DateText.isSameDay(actual, day) {
-            showToast(L("Başlangıç \(DateText.format(actual)) oldu: yazılan gün tatil ya da öncüller veya proje başlangıcı izin vermiyor.\(replaced)"))
+            showToast(L("Başlangıç \(formats.date(actual)) oldu: yazılan gün tatil ya da öncüller veya proje başlangıcı izin vermiyor.\(replaced)"))
         } else if !replaced.isEmpty {
             showToast(replaced.trimmingCharacters(in: .whitespaces))
         }
@@ -246,15 +246,15 @@ extension ProjectViewModel {
         let end = calendar.previousWorkingEnd(from: day + 86_400)
         let minutes = end > task.startDate ? calendar.workingMinutesBetween(start: task.startDate, end: end) : 0
         guard minutes > 0 else {
-            showToast(L("Bitiş, başlangıçtan (\(DateText.format(task.startDate))) önce olamaz."))
+            showToast(L("Bitiş, başlangıçtan (\(formats.date(task.startDate))) önce olamaz."))
             return
         }
         guard minutes != task.durationMinutes else {
-            showToast(L("\(DateText.format(day)) tatil; bitiş \(DateText.format(task.endDate)) olarak kaldı."))
+            showToast(L("\(formats.date(day)) tatil; bitiş \(formats.date(task.endDate)) olarak kaldı."))
             return
         }
         updateTaskDurationMinutes(id: id, minutes: minutes)
-        if !DateText.isSameDay(end, day) { showToast(L("\(DateText.format(day)) tatil; bitiş \(DateText.format(end)) oldu.")) }
+        if !DateText.isSameDay(end, day) { showToast(L("\(formats.date(day)) tatil; bitiş \(formats.date(end)) oldu.")) }
     }
 }
 

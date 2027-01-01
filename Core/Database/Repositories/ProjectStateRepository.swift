@@ -3,7 +3,8 @@ import GRDB
 
 /// Writes the complete in-memory project state in a single transaction, so the file always
 /// matches what is on screen: rows missing from memory are deleted and a failure changes nothing.
-/// `baselines` are those of slot 0, the only one in use; nil leaves the stored ones as they are, and so it does for `logos`.
+/// `baselines` are those of slot 0, the only one in use; nil leaves the stored ones as they are, and so it does for
+/// `logos` and `region`.
 public struct ProjectStateRepository: Sendable {
     private let db: DatabaseManager
 
@@ -21,7 +22,8 @@ public struct ProjectStateRepository: Sendable {
         calendars: [WorkCalendar] = [],
         calendarExceptions: [CalendarException] = [],
         baselines: [Baseline]? = nil,
-        logos: ProjectLogos? = nil
+        logos: ProjectLogos? = nil,
+        region: RegionalSettings? = nil
     ) throws {
         let pid = project.id
         let taskIds = Set(tasks.map(\.id))
@@ -44,6 +46,7 @@ public struct ProjectStateRepository: Sendable {
             try db.execute(sql: "PRAGMA defer_foreign_keys = ON")
             try project.save(db)
             if let logos { try Self.save(logos, projectId: pid, in: db) }
+            if let region { try Self.save(region, projectId: pid, in: db) }
             // Empty only when the caller has no calendars to manage
             if !calendars.isEmpty {
                 for calendar in calendars { try calendar.save(db) }
@@ -110,6 +113,25 @@ public struct ProjectStateRepository: Sendable {
             // Deleting a task cascades to its baseline rows; undoing the deletion has to restore them.
             for row in baselineTasks where taskIds.contains(row.taskId) { try row.save(db) }
         }
+    }
+
+    // MARK: Region
+
+    public func fetchRegion(projectId: String) throws -> RegionalSettings {
+        let text = try db.read { try String.fetchOne($0, sql: "SELECT settings FROM project_regions WHERE project_id = ?", arguments: [projectId]) }
+        return text.flatMap { try? JSONDecoder().decode(RegionalSettings.self, from: Data($0.utf8)) } ?? RegionalSettings()
+    }
+
+    private static func save(_ region: RegionalSettings, projectId: String, in db: Database) throws {
+        guard region != RegionalSettings() else {
+            return try db.execute(sql: "DELETE FROM project_regions WHERE project_id = ?", arguments: [projectId])
+        }
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        try db.execute(sql: """
+            INSERT INTO project_regions (project_id, settings) VALUES (?, ?)
+            ON CONFLICT(project_id) DO UPDATE SET settings = excluded.settings WHERE settings <> excluded.settings
+            """, arguments: [projectId, String(decoding: try encoder.encode(region), as: UTF8.self)])
     }
 
     // MARK: Logos

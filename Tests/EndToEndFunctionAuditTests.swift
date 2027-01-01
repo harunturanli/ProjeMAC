@@ -5,20 +5,6 @@ import Testing
 @Suite("Uçtan Uca Tüm Fonksiyon Denetimi")
 struct EndToEndFunctionAuditTests {
 
-    @Test("Gerçek TurkeyHolidays.json (2025-2035) eksiksiz yüklenir ve takvime işlenir")
-    func realTurkeyHolidaysJSONLoads() throws {
-        let jsonURL = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-            .appendingPathComponent("Sources/ProjeMAC/Resources/TurkeyHolidays.json")
-        let data = try Data(contentsOf: jsonURL)
-        let exceptions = try CalendarCalculator.loadTurkeyHolidays(from: data, calendarId: "cal-tr")
-        // 11 yıl × 7 sabit tatil (77) + 11 adet 28 Ekim + 23 dini bayram + 23 arife = 134 kayıt
-        #expect(exceptions.count == 134)
-        #expect(exceptions.contains { $0.name.contains("Cumhuriyet Bayramı (2026)") })
-        #expect(exceptions.contains { $0.name.contains("Ramazan Bayramı 2026") })
-    }
-
     @Test("Kısıt çakışması (MSO öncülden önce) tespit edilir ve çözüm önerisi sunar")
     func constraintConflictDetectionAndResolution() async {
         let start: Int64 = 1_767_603_600 // 2026-01-05 09:00 UTC (Pazartesi)

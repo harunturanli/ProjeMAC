@@ -42,7 +42,8 @@ public enum PDFExportEngine {
         project: Project,
         tasks: [TaskItem],
         options: PDFExportOptions = PDFExportOptions(),
-        letterhead: Letterhead = Letterhead()
+        letterhead: Letterhead = Letterhead(),
+        formats: RegionalFormat = RegionalFormat()
     ) throws -> Data {
         let pageSize = options.pageSize
         var mediaBox = CGRect(origin: .zero, size: pageSize)
@@ -89,7 +90,8 @@ public enum PDFExportEngine {
                 rowsPerPage: rowsPerPage,
                 minStart: minStart,
                 totalSpan: totalSpan,
-                highlightCritical: options.highlightCritical
+                highlightCritical: options.highlightCritical,
+                formats: formats
             )
 
             ctx.restoreGState()
@@ -105,7 +107,8 @@ public enum PDFExportEngine {
         project: Project,
         tasks: [TaskItem],
         highlightCritical: Bool = true,
-        letterhead: Letterhead = Letterhead()
+        letterhead: Letterhead = Letterhead(),
+        formats: RegionalFormat = RegionalFormat()
     ) throws -> Data {
         let rowHeight: CGFloat = 22
         let margin: CGFloat = 28
@@ -160,7 +163,8 @@ public enum PDFExportEngine {
             rowsPerPage: max(1, tasks.count),
             minStart: minStart,
             totalSpan: Double(maxEnd - minStart),
-            highlightCritical: highlightCritical
+            highlightCritical: highlightCritical,
+            formats: formats
         )
 
         guard let image = ctx.makeImage() else {
@@ -236,7 +240,8 @@ public enum PDFExportEngine {
         rowsPerPage: Int,
         minStart: Int64,
         totalSpan: Double,
-        highlightCritical: Bool
+        highlightCritical: Bool,
+        formats: RegionalFormat
     ) {
         let contentW = pageSize.width - margin * 2
         let tableW = contentW * 0.36
@@ -254,7 +259,7 @@ public enum PDFExportEngine {
         let titleBaseline = top + 14
         let columnBaseline = top + 31
         let columns = TableColumns(x: margin, width: tableW)
-        let rangeText = "\(DateText.formatShort(minStart)) – \(DateText.formatShort(minStart + Int64(totalSpan)))"
+        let rangeText = "\(formats.shortDate(minStart)) – \(formats.shortDate(minStart + Int64(totalSpan)))"
         drawText(project.name, in: ctx, x: margin + 6, baseline: titleBaseline, maxWidth: contentW - 130, size: 11, bold: true)
         drawText(rangeText, in: ctx, x: margin + contentW - 126, baseline: titleBaseline, maxWidth: 120, size: 8, alignRight: true)
         for (title, column, alignRight) in [
@@ -284,7 +289,7 @@ public enum PDFExportEngine {
             // The first day is usually cut off by the project start, so its label can reach the next one.
             if x >= labelsEnd, x + 36 <= ganttX + ganttW {
                 labelsEnd = x + 36
-                drawText(DateText.formatShort(tick), in: ctx, x: x + 2, baseline: columnBaseline, maxWidth: 40, size: 7)
+                drawText(formats.shortDate(tick), in: ctx, x: x + 2, baseline: columnBaseline, maxWidth: 40, size: 7)
             }
             ctx.setStrokeColor(CGColor(red: 0.90, green: 0.91, blue: 0.93, alpha: 1))
             ctx.setLineWidth(0.5)
@@ -326,8 +331,8 @@ public enum PDFExportEngine {
                     DurationAndPredecessorParser.formatDuration(task.durationMinutes, hoursPerDay: project.hoursPerDay),
                     in: ctx, x: columns.duration.x, baseline: baseline, maxWidth: columns.duration.width, size: 7.5, alignRight: true
                 )
-                drawText(DateText.formatShort(task.startDate), in: ctx, x: columns.start.x, baseline: baseline, maxWidth: columns.start.width, size: 7.5, alignRight: true)
-                drawText(DateText.formatShort(task.endDate), in: ctx, x: columns.end.x, baseline: baseline, maxWidth: columns.end.width, size: 7.5, alignRight: true)
+                drawText(formats.shortDate(task.startDate), in: ctx, x: columns.start.x, baseline: baseline, maxWidth: columns.start.width, size: 7.5, alignRight: true)
+                drawText(formats.shortDate(task.endDate), in: ctx, x: columns.end.x, baseline: baseline, maxWidth: columns.end.width, size: 7.5, alignRight: true)
 
                 // Gantt bar
                 let startFrac = max(0, min(1, Double(task.startDate - minStart) / totalSpan))

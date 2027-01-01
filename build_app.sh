@@ -23,7 +23,7 @@ cp "${BUILD_DIR}/${APP_NAME}" "${DIST_DIR}/${APP_BUNDLE}/Contents/MacOS/${APP_NA
 if [ -d "${BUILD_DIR}/ProjeMAC_ProjeMAC.bundle" ]; then
   cp -R "${BUILD_DIR}/ProjeMAC_ProjeMAC.bundle" "${DIST_DIR}/${APP_BUNDLE}/Contents/Resources/"
 fi
-cp "Sources/ProjeMAC/Resources/TurkeyHolidays.json" "${DIST_DIR}/${APP_BUNDLE}/Contents/Resources/TurkeyHolidays.json"
+cp "Sources/ProjeMAC/Resources/Holidays.json" "${DIST_DIR}/${APP_BUNDLE}/Contents/Resources/Holidays.json"
 cp "Sources/ProjeMAC/Resources/AppIcon.icns" "${DIST_DIR}/${APP_BUNDLE}/Contents/Resources/AppIcon.icns"
 cp "Sources/ProjeMAC/Resources/logo.png" "${DIST_DIR}/${APP_BUNDLE}/Contents/Resources/logo.png"
 cp LICENSE NOTICE THIRD_PARTY_NOTICES.txt "${DIST_DIR}/${APP_BUNDLE}/Contents/Resources/"

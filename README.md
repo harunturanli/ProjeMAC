@@ -79,14 +79,15 @@ The screenshots show the Turkish interface; the app is also available in English
 - All 8 task constraints (**`ASAP`, `ALAP`, `MSO`, `MFO`, `SNET`, `SNLT`, `FNET`, `FNLT`**) and automatic or manual scheduling.
 - **Total slack**, **free slack** and automatic highlighting of the **critical path**.
 - **Violation Resolver:** One-click suggestions for circular dependencies (`A → B → C → A`) and for impossible constraints or deadlines.
-- **Turkish public and religious holidays (2025–2035):** Adds 134 holiday entries to the working calendar in one click (eves and 28 October as half days).
+- **Public and religious holidays of 246 countries (2025–2035):** Search for a country, choose the years, look through the list and add the ones you want. Half days are included, existing entries stay, and dates that are not confirmed yet are left out and named. Works offline.
+- **Regional formats per project:** Dates, times, separators, currency, first day of the week and weekend follow the country you choose, independently of the app's language, on screen and in exports. Amounts are never converted.
 
 ### 📊 Modern Apple Interface with Familiar Habits
 - **Modern Apple Ribbon:** `.ultraThinMaterial` background, SF Symbols and the collapsible tabs *Task*, *Resource*, *Project*, *View*, *Format* and *Dashboard*; **System / Light / Dark** appearance beside the Command Palette.
 - **Button Popups:** Resting the pointer on a button shows its name, shortcut and purpose in the chosen language.
 - **WBS Table as Fast as Excel (`NSTableView`):** Editing in the cell, instant indent and outdent with `Tab` / `Shift+Tab`, automatic WBS codes (`1`, `1.1`, `1.1.1`) and summary task roll-up.
 - **Row Editing:** Multiple selection, cut/copy/paste between projects, collapsing summary tasks, moving by dragging, duplicating with subtasks, a context menu, and typing dates into the Start and Finish cells.
-- **Working Calendar:** Working hours and breaks day by day, holidays, half days, extra working days and ready-made Turkish holidays (2025–2035).
+- **Working Calendar:** Working hours and breaks day by day, holidays, half days, extra working days and ready-made holidays by country.
 - **Quick Duration & Predecessor Entry:** `5d`, `4h`, `2w`, `0d` (becomes a milestone) and the syntax `2, 3SS+2d, 4FF-1d`.
 - **Updates Inside the App:** Checks in the background at every start and shows what is new. Downloading and installing each wait for your approval.
 - **Background Operation:** When the last window is closed, the app stays open in the menu bar and the project comes back as you left it.
@@ -167,7 +168,7 @@ Turkish, English, German and French. You choose the language on first launch and
 - Projects are kept only in `.mproj` files, where you choose to save them. The working copy of an open project is kept in the macOS temporary folder.
 - Settings such as language, appearance and company details are stored in your user account on this Mac.
 - There is no account, cloud sync or usage tracking.
-- The app checks GitHub for a new version each time it starts and sends no project data. You can turn this off in ProjeMAC > Settings.
+- The app checks GitHub for a new version each time it starts and sends no project data. You can turn this off in ProjeMAC > Settings. Newer holiday data is only fetched when you press Update Data.
 - **Help > Report a Bug** and **Make a Suggestion** open a draft in your mail app that contains only the app and macOS versions. Sending it is up to you.
 
 ---

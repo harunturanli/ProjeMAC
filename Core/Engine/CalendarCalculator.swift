@@ -222,46 +222,4 @@ public struct CalendarCalculator: Sendable {
         }
         return total
     }
-
-    /// Builds Turkey official & religious holidays for a given calendarId from JSON data.
-    public static func loadTurkeyHolidays(from jsonData: Data, calendarId: String, years: ClosedRange<Int> = 2025...2035) throws -> [CalendarException] {
-        struct FixedHoliday: Decodable { let month: Int; let day: Int; let name: String; let workUntil: String? }
-        struct ReligiousHoliday: Decodable { let name: String; let start: String; let end: String }
-        struct Payload: Decodable { let fixedHolidays: [FixedHoliday]; let religiousHolidays: [ReligiousHoliday]; let eveWorkUntil: String }
-
-        let payload = try JSONDecoder().decode(Payload.self, from: jsonData)
-        var cal = Calendar(identifier: .gregorian)
-        cal.timeZone = TimeZone(secondsFromGMT: 0) ?? .current
-        let df = DateFormatter()
-        df.dateFormat = "yyyy-MM-dd"
-        df.timeZone = TimeZone(secondsFromGMT: 0)
-
-        var out: [CalendarException] = []
-        for year in years {
-            for fh in payload.fixedHolidays {
-                var comps = DateComponents()
-                comps.year = year; comps.month = fh.month; comps.day = fh.day
-                if let d = cal.date(from: comps) {
-                    let s = Int64(d.timeIntervalSince1970)
-                    var holiday = CalendarException(calendarId: calendarId, name: "\(L(key: fh.name)) (\(year))", startDate: s, endDate: s + 86_399)
-                    holiday.intervals = fh.workUntil.map { [WorkingInterval(start: "00:00", end: $0)] }
-                    out.append(holiday)
-                }
-            }
-        }
-        for rh in payload.religiousHolidays {
-            if let sd = df.date(from: rh.start), let ed = df.date(from: rh.end) {
-                let s = Int64(sd.timeIntervalSince1970)
-                let e = Int64(ed.timeIntervalSince1970) + 86_399
-                // "Ramazan Bayramı 2027": only the name is translated
-                let title = rh.name.prefix { !$0.isNumber }.trimmingCharacters(in: .whitespaces)
-                let name = L(key: title) + rh.name.dropFirst(title.count)
-                var eve = CalendarException(calendarId: calendarId, name: L("\(name) Arifesi"), startDate: s - 86_400, endDate: s - 1)
-                eve.intervals = [WorkingInterval(start: "00:00", end: payload.eveWorkUntil)]
-                out.append(eve)
-                out.append(CalendarException(calendarId: calendarId, name: name, startDate: s, endDate: e, isWorking: false))
-            }
-        }
-        return out
-    }
 }

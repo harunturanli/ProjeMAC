@@ -52,9 +52,7 @@ struct CalendarXMLTests {
 
     @Test("Türkiye tatillerinin 11 yılı gün gün aynı kalır ve yazılan günler çakışmaz")
     func turkeyHolidays() throws {
-        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("Sources/ProjeMAC/Resources/TurkeyHolidays.json")
-        let holidays = try CalendarCalculator.loadTurkeyHolidays(from: Data(contentsOf: url), calendarId: "c")
+        let holidays = try turkishHolidays(calendarId: "c")
         let clock = ContinuousClock.now
         let result = try roundtrip(.standard, holidays)
         #expect(clock.duration(to: .now) < .seconds(1))
@@ -151,6 +149,6 @@ struct CalendarXMLTests {
             try withOpenPanelReturning(url) { target.importMSPDIXMLDialog() }
         }
         await settle(target)
-        #expect(target.calendarExceptions.count == 134 && target.tasks.count == 12, "Takvimsiz dosya mevcut takvimi korumalı")
+        #expect(target.calendarExceptions.count == 116 && target.tasks.count == 12, "Takvimsiz dosya mevcut takvimi korumalı")
     }
 }

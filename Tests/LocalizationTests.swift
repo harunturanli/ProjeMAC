@@ -128,8 +128,8 @@ struct LocalizationTests {
         #expect(translated(.english) { L("\(0) görev kaydırıldı.") } == "0 tasks moved.")
         #expect(translated(.german) { L("\(2) görev kaydırıldı.") } == "2 Vorgänge verschoben.")
         #expect(translated(.french) { L("\(0) görev kaydırıldı.") } == "0 tâche décalée.")
-        #expect(translated(.english) { DashboardText.days(-480, perDay: 480) } == "−1 day")
-        #expect(translated(.english) { DashboardText.days(720, perDay: 480) } == "+1.5 days")
+        #expect(translated(.english) { RegionalFormat().movedDays(-480, perDay: 480) } == "−1 day")
+        #expect(translated(.english) { RegionalFormat().movedDays(720, perDay: 480) } == "+1.5 days")
         #expect(translated(.english) { L("Bağı kaldır: \("{1}") → \("B")") } == "Remove link: {1} → B")
         #expect(L("Bağı kaldır: \("{1}") → \("B")") == "Bağı kaldır: {1} → B")
     }
@@ -290,13 +290,13 @@ struct LocalizationTests {
         await settle(vm)
         for language in AppLanguage.allCases {
             try translated(language) {
-                #expect(try vm.missingTurkeyHolidays(in: vm.calendarExceptions).isEmpty)
-                let names = try vm.missingTurkeyHolidays(in: []).map(\.name)
+                #expect(try vm.missingHolidays(in: "TR").isEmpty)
+                let names = try turkishHolidays(calendarId: "c").map(\.name)
                 #expect(names.count == vm.calendarExceptions.count)
                 if language != .turkish { #expect(!names.contains { $0.contains("Bayram") || $0.contains("Arife") || $0.contains("Günü") }) }
             }
         }
-        #expect(try translated(.english) { try vm.missingTurkeyHolidays(in: []) }.contains { $0.name == "Eid al-Fitr 2027 (Eve)" })
+        #expect(try translated(.english) { try turkishHolidays(calendarId: "c") }.contains { $0.name == "Eid al-Fitr (Eve)" })
     }
 
     // MARK: Seçim

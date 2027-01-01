@@ -154,7 +154,7 @@ struct WorkCalendarTests {
 
         vm.loadTurkeyHolidays()
         await settle(vm)
-        #expect(try repo.fetchExceptions(calendarId: calendar.id).count == 134)
+        #expect(try repo.fetchExceptions(calendarId: calendar.id).count == 116)
         let depth = vm.calendarExceptions
         vm.updateCalendar(week: calendar.workingWeek, exceptions: depth.reversed()) // değişiklik yok
         vm.performUndo()

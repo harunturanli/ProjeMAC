@@ -77,14 +77,15 @@ ProjeMAC, proje planlarını Mac'inizde hazırlamak ve izlemek için yerel bir u
 - 8 görev kısıtının tamamı (**`ASAP`, `ALAP`, `MSO`, `MFO`, `SNET`, `SNLT`, `FNET`, `FNLT`**) ve Otomatik/Manuel planlama modu.
 - **Total Slack**, **Free Slack** ve **Kritik Yol (Critical Path)** otomatik vurgusu.
 - **Çakışma Çözücü (Violation Resolver):** Döngüsel bağımlılık (`A → B → C → A`) ve imkânsız kısıt veya son tarih çakışmalarında tek tıkla çözüm önerileri.
-- **Türkiye Resmi & Dini Tatilleri (2025–2035):** Tek tıkla çalışma takvimine 134 tatil kaydı (arifeler ve 28 Ekim yarım gün) yükleme.
+- **246 Ülkenin Resmi & Dini Tatilleri (2025–2035):** Ülkeyi arayın, yılları seçin, listeye bakıp istediklerinizi ekleyin. Yarım günler dahildir, var olan kayıtlar korunur; tarihi kesinleşmemiş tatiller eklenmez, hangi yıllarda eksik olduğu gösterilir. Çevrimdışı çalışır.
+- **Projeye Özel Bölgesel Biçimler:** Tarih, saat, ayraçlar, para birimi, haftanın ilk günü ve hafta sonu, uygulama dilinden bağımsız olarak seçilen ülkeye uyar; ekranda ve çıktılarda kullanılır. Tutarlar hiçbir zaman çevrilmez.
 
 ### 📊 Alışkanlık Koruyan Modern Apple Arayüzü
 - **Modern Apple Ribbon:** `.ultraThinMaterial` arka plan, SF Symbols, daraltılabilir *Görev*, *Kaynak*, *Proje*, *Görünüm*, *Biçim* ve *Dashboard* sekmeleri; Komut Paleti'nin yanından seçilebilen **Sistem / Açık / Karanlık** görünüm.
 - **Düğme Etiketleri:** Düğmelerin üzerine gelince adı, kısayolu ve ne yaptığı seçilen dilde küçük bir pencerede görünür.
 - **Excel Hızında WBS Tablosu (`NSTableView`):** Hücre içi düzenleme, `Tab` / `Shift+Tab` ile anında girintileme/çıkıntılama, otomatik WBS kodlama (`1`, `1.1`, `1.1.1`) ve özet görev yuvarlama.
 - **Satır Düzenleme:** Çoklu seçim, projeler arasında kes/kopyala/yapıştır, özet görevleri daraltma, sürükleyerek taşıma, alt görevleriyle çoğaltma, sağ tık menüsü ve Başlangıç/Bitiş hücresine tarih yazma.
-- **Çalışma Takvimi:** Gün gün çalışma ve mola saatleri, tatiller, yarım günler, ek çalışma günleri ve hazır Türkiye tatilleri (2025-2035).
+- **Çalışma Takvimi:** Gün gün çalışma ve mola saatleri, tatiller, yarım günler, ek çalışma günleri ve ülkelere göre hazır tatiller.
 - **Hızlı Süre & Öncül Girişi:** `5g` / `5d`, `4s` / `4h`, `2hf`, `0g` (otomatik Kilometre Taşı) ve `2, 3SS+2g, 4FF-1g` sözdizimi.
 - **Uygulama içinden güncelleme:** Yeni sürüm çıkınca haber verir; indirmeden ve kurmadan önce ayrı ayrı onayınızı ister. Bunun için her açılışta GitHub'daki sürüm bilgisine bakar, proje verisi göndermez; ProjeMAC > Ayarlar bölümünden kapatılabilir.
 - **Arka Planda Çalışma:** Son pencere kapanınca uygulama menü çubuğunda açık kalır ve proje kaldığı yerden döner.
@@ -165,7 +166,7 @@ Türkçe, İngilizce, Almanca ve Fransızca. Dil ilk açılışta seçilir, sonr
 - Projeler yalnızca sizin seçtiğiniz yerdeki `.mproj` dosyalarında durur. Açık projenin çalışma kopyası macOS'in geçici klasöründe tutulur.
 - Dil, görünüm ve firma bilgileri gibi ayarlar bu Mac'teki kullanıcı hesabınızda saklanır.
 - Hesap, bulut eşitleme ya da kullanım takibi yoktur.
-- Uygulama, yeni sürüm için her açılışta GitHub'a bakar ve proje verisi göndermez. ProjeMAC > Ayarlar bölümünden kapatılabilir.
+- Uygulama, yeni sürüm için her açılışta GitHub'a bakar ve proje verisi göndermez. ProjeMAC > Ayarlar bölümünden kapatılabilir. Yeni tatil verisi yalnızca "Verileri Güncelle"ye basınca indirilir.
 - **Yardım > Hata Bildir** ve **Öneride Bulun**, e-posta uygulamanızda yalnızca uygulama ve macOS sürümünü içeren bir taslak açar. Göndermek size kalır.
 
 ---

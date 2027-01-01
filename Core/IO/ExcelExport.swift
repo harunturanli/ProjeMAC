@@ -16,7 +16,8 @@ public enum ExcelExport {
     }
 
     public static func workbook(
-        project: Project, tasks: [TaskItem], dependencies: [TaskDependency], letterhead: Letterhead = Letterhead(), includesCosts: Bool = true
+        project: Project, tasks: [TaskItem], dependencies: [TaskDependency], letterhead: Letterhead = Letterhead(), includesCosts: Bool = true,
+        formats: RegionalFormat = RegionalFormat()
     ) -> Data {
         var columns = [
             Column(title: "ID", width: 6), Column(title: L("WBS"), width: 10), Column(title: L("Görev Adı"), width: 46),
@@ -86,7 +87,7 @@ public enum ExcelExport {
             <definedNames><definedName name="_xlnm.Print_Titles" localSheetId="0">'\(MSPDIXMLExporter.escapeXML(sheetName))'!$\(headerRow):$\(headerRow)</definedName></definedNames></workbook>
             """.utf8)),
             ("xl/_rels/workbook.xml.rels", Data(relations([("worksheet", "worksheets/sheet1.xml"), ("styles", "styles.xml")]).utf8)),
-            ("xl/styles.xml", Data(styles.utf8)),
+            ("xl/styles.xml", Data(styles(formats).utf8)),
             ("xl/worksheets/sheet1.xml", Data(sheet.utf8))
         ]
         if let logos {
@@ -164,28 +165,32 @@ public enum ExcelExport {
         """
     }
 
-    private static let styles: String = {
+    /// A project with a region of its own gives the dates its form. Separators of numbers always come from the Excel of the reader.
+    private static func styles(_ regional: RegionalFormat) -> String {
         func font(_ size: Int, bold: Bool = false) -> String { "<font>\(bold ? "<b/>" : "")<sz val=\"\(size)\"/><name val=\"Calibri\"/><family val=\"2\"/></font>" }
         func format(number: Int = 0, font: Int = 0, fill: Int = 0, border: Int = 0, align: String? = nil) -> String {
             let start = "<xf numFmtId=\"\(number)\" fontId=\"\(font)\" fillId=\"\(fill)\" borderId=\"\(border)\" xfId=\"0\" applyNumberFormat=\"1\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\""
             return align.map { "\(start) applyAlignment=\"1\"><alignment horizontal=\"\($0)\"/></xf>" } ?? "\(start)/>"
         }
+        let hasOwnDates = regional.settings.country != nil || regional.settings.datePattern != nil
+        // A plain slash would become the separator of the reader's region
+        let dateCode = regional.datePattern.lowercased().replacingOccurrences(of: "/", with: "\\/")
         // In the order of `Style`. 14 is the short date of the reader's own region, 4 is 1,234.50
         let formats = [
-            format(), format(font: 1, fill: 2, border: 1), format(number: 14), format(number: 164), format(number: 4), format(font: 1),
+            format(), format(font: 1, fill: 2, border: 1), format(number: hasOwnDates ? 165 : 14), format(number: 164), format(number: 4), format(font: 1),
             format(font: 2), format(font: 3), format(font: 3, align: "right")
         ]
         let noBorder = "<border><left/><right/><top/><bottom/><diagonal/></border>"
         let line = "<border><left/><right/><top/><bottom style=\"thin\"><color rgb=\"FF9CA3AF\"/></bottom><diagonal/></border>"
         return """
-        \(declaration)<styleSheet \(mainSpace)><numFmts count="1"><numFmt numFmtId="164" formatCode="0.0%"/></numFmts>\
+        \(declaration)<styleSheet \(mainSpace)><numFmts count="2"><numFmt numFmtId="164" formatCode="0.0%"/><numFmt numFmtId="165" formatCode="\(dateCode)"/></numFmts>\
         <fonts count="4">\(font(11))\(font(11, bold: true))\(font(16, bold: true))\(font(12, bold: true))</fonts>\
         <fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>\
         <fill><patternFill patternType="solid"><fgColor rgb="FFE5E7EB"/><bgColor indexed="64"/></patternFill></fill></fills>\
         <borders count="2">\(noBorder)\(line)</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>\
         <cellXfs count="\(formats.count)">\(formats.joined())</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>
         """
-    }()
+    }
 }
 
 /// A ZIP file without compression, which is all that a workbook needs.

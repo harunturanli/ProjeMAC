@@ -117,11 +117,11 @@ extension ProjectViewModel {
     }
 
     func describe(_ overload: ResourceOverload) -> String {
-        let first = DateText.format(overload.start)
-        let last = DateText.format(overload.end - 1) // a leave ends at midnight
+        let first = formats.date(overload.start)
+        let last = formats.date(overload.end - 1) // a leave ends at midnight
         let names = overload.taskIds.compactMap { id in tasks.first { $0.id == id }?.name }
         let more = names.count > 3 ? L(" ve \(names.count - 3) görev daha") : ""
-        let load = overload.isLeave ? L("izinli") : L("\(NumberText.percent(overload.peakUnits * 100)) yük")
+        let load = overload.isLeave ? L("izinli") : L("\(formats.percent(overload.peakUnits * 100)) yük")
         return "\(first == last ? first : "\(first) – \(last)"): \(load) (\(names.prefix(3).joined(separator: ", "))\(more))"
     }
 
@@ -178,7 +178,7 @@ extension ProjectViewModel {
 
         var text = L("\(result.delays.count) görev kaydırıldı.")
         if let old = oldFinish, let new = project.finishDate {
-            text += DateText.isSameDay(old, new) ? L(" Proje bitişi aynı kaldı.") : L(" Proje bitişi \(DateText.format(old)) → \(DateText.format(new)).")
+            text += DateText.isSameDay(old, new) ? L(" Proje bitişi aynı kaldı.") : L(" Proje bitişi \(formats.date(old)) → \(formats.date(new)).")
         }
         if !overloads.isEmpty { text += L(" \(overloads.count) çakışma kaldı; görevleri kaydırılamıyor.") }
         if violations.count > oldConflicts { text += L(" Yeni tarih çakışmaları var.") }

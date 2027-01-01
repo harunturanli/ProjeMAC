@@ -235,7 +235,7 @@ struct RibbonView: View {
                     vm.setPercentOfSelection(Double(pct))
                 }
                 .controlSize(.small)
-                .tip(L("İlerleme: \(NumberText.percent(Double(pct)))"), L("Seçili görevlerin tamamlanan kısmını ayarlar"))
+                .tip(L("İlerleme: \(vm.formats.percent(Double(pct)))"), L("Seçili görevlerin tamamlanan kısmını ayarlar"))
             }
         }
         ribbonGroup(L("Planlama")) {
@@ -273,7 +273,7 @@ struct RibbonView: View {
         }
         ribbonGroup(L("Takvim & Baseline")) {
             ribbonBtn("calendar", L("Çalışma Takvimi"), L("Çalışma saatleri, molalar, tatiller ve özel günler")) { vm.calendarSettingsOpen = true }
-            ribbonBtn("calendar.badge.plus", L("TR Tatilleri Yükle"), L("2025-2035 resmi ve dini tatillerini takvime ekler")) { vm.loadTurkeyHolidays() }
+            ribbonBtn("calendar.badge.plus", L("Ülke Tatilleri"), L("Seçtiğiniz ülkenin resmi ve dini tatillerini takvime ekler")) { vm.holidaysOpen = true }
             ribbonBtn("flag.checkered", L("Baseline Kaydet"), L("Şimdiki planı, sonradan karşılaştırmak için saklar")) { vm.captureBaseline0() }
             ribbonBtn("flag.slash", L("Baseline Temizle"), L("Saklanan karşılaştırma planını siler")) { vm.clearBaseline0() }
             ribbonBtn("arrow.triangle.2.circlepath", L("Yeniden Hesapla"), L("Bütün tarihleri ve kritik yolu yeniden hesaplar")) {

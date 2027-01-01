@@ -90,7 +90,7 @@ final class AppUpdater {
     }
 
     /// Keeps no cookies or cache and sends nothing about the user.
-    private static func session(limit: TimeInterval) -> URLSession {
+    static func session(limit: TimeInterval) -> URLSession {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.timeoutIntervalForRequest = 15
         configuration.timeoutIntervalForResource = limit
@@ -108,7 +108,7 @@ final class AppUpdater {
         return try AppRelease(githubJSON: data, repository: repository, assetName: assetName)
     }
 
-    private static func requireSuccess(_ response: URLResponse) throws {
+    static func requireSuccess(_ response: URLResponse) throws {
         let code = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard code == 200 else { throw UpdateError.server(code) }
     }

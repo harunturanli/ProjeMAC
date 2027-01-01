@@ -32,7 +32,7 @@ struct DashboardView: View {
         .background(DashboardColor.page)
     }
 
-    private func money(_ amount: Double) -> String { CurrencyText.format(amount, currencyCode: vm.project.currencyCode) }
+    private func money(_ amount: Double) -> String { vm.formats.money(amount, currencyCode: vm.project.currencyCode) }
 
     private var baselineName: String { isForCustomer ? L("İlk plan") : L("Baseline") }
     private var comparedToBaseline: String { isForCustomer ? L("İlk plana göre") : L("Baseline'a göre") }
@@ -49,7 +49,7 @@ struct DashboardView: View {
                         note: L("Kilometre taşları dahil")
                     ),
                     DashboardTile(
-                        icon: "flag", title: L("Sıradaki Kilometre Taşı"), value: next.map { DateText.format($0.date) } ?? "–",
+                        icon: "flag", title: L("Sıradaki Kilometre Taşı"), value: next.map { vm.formats.date($0.date) } ?? "–",
                         note: next?.name ?? (s.milestones.isEmpty ? L("Kilometre taşı yok") : L("Hepsi tamamlandı"))
                     )
                 ], columns: 2)
@@ -63,7 +63,7 @@ struct DashboardView: View {
 
     private func curveCard(_ s: DashboardSummary) -> some View {
         DashboardCard(title: L("İlerleme Eğrisi"), subtitle: L("Takvime göre bitmiş olması gereken iş oranı")) {
-            ProgressCurveView(summary: s, baselineName: baselineName)
+            ProgressCurveView(summary: s, formats: vm.formats, baselineName: baselineName)
         }
     }
 
@@ -103,23 +103,23 @@ struct DashboardView: View {
     private func verdict(_ s: DashboardSummary) -> (icon: String, color: Color, text: String) {
         let difference = Int(s.percent.rounded()) - Int(s.plannedPercent.rounded())
         if s.percent >= 100 { return ("checkmark.circle.fill", DashboardColor.good, L("Proje tamamlandı")) }
-        if s.now < s.start, s.percent == 0 { return ("calendar", DashboardColor.neutral, L("\(DateText.format(s.start)) tarihinde başlıyor")) }
+        if s.now < s.start, s.percent == 0 { return ("calendar", DashboardColor.neutral, L("\(vm.formats.date(s.start)) tarihinde başlıyor")) }
         if difference < -1 { return ("exclamationmark.triangle.fill", DashboardColor.critical, L("Planın \(-difference) puan gerisinde")) }
         if difference > 1 { return ("arrow.up.circle.fill", DashboardColor.good, L("Planın \(difference) puan önünde")) }
         return ("checkmark.circle.fill", DashboardColor.good, L("Plana uygun ilerliyor"))
     }
 
     private func expected(_ s: DashboardSummary) -> String {
-        let percent = DashboardText.percent(s.plannedPercent)
+        let percent = vm.formats.wholePercent(s.plannedPercent)
         if !s.hasBaseline { return L("Beklenen: \(percent) (takvime göre)") }
         return isForCustomer ? L("Beklenen: \(percent) (ilk plana göre)") : L("Beklenen: \(percent) (baseline'a göre)")
     }
 
     private func hero(_ s: DashboardSummary) -> some View {
         let state = verdict(s)
-        return DashboardCard(title: L("Tamamlanma"), subtitle: L("\(DateText.format(s.now)) itibarıyla")) {
+        return DashboardCard(title: L("Tamamlanma"), subtitle: L("\(vm.formats.date(s.now)) itibarıyla")) {
             VStack(alignment: .leading, spacing: 12) {
-                Text(DashboardText.percent(s.percent)).font(.system(size: 60, weight: .bold)).lineLimit(1)
+                Text(vm.formats.wholePercent(s.percent)).font(.system(size: 60, weight: .bold)).lineLimit(1)
                 DashboardMeter(value: s.percent / 100, height: 12, mark: s.plannedPercent / 100)
                 Text(expected(s))
                     .font(.system(size: 11)).foregroundStyle(.secondary)
@@ -130,10 +130,10 @@ struct DashboardView: View {
     }
 
     private func finishTile(_ s: DashboardSummary) -> DashboardTile {
-        let moved = s.finishVarianceMinutes.map { DashboardText.days($0, perDay: vm.project.minutesPerDay) }
+        let moved = s.finishVarianceMinutes.map { vm.formats.movedDays($0, perDay: vm.project.minutesPerDay) }
         return DashboardTile(
-            icon: "flag.checkered", title: L("Bitiş"), value: DateText.format(s.finish),
-            note: moved.map { $0.map { "\(comparedToBaseline) \($0)" } ?? (isForCustomer ? L("İlk plan ile aynı") : L("Baseline ile aynı")) } ?? L("Başlangıç: \(DateText.format(s.start))"),
+            icon: "flag.checkered", title: L("Bitiş"), value: vm.formats.date(s.finish),
+            note: moved.map { $0.map { "\(comparedToBaseline) \($0)" } ?? (isForCustomer ? L("İlk plan ile aynı") : L("Baseline ile aynı")) } ?? L("Başlangıç: \(vm.formats.date(s.start))"),
             alert: (s.finishVarianceMinutes ?? 0) > 0 ? .warning : nil
         )
     }
@@ -203,7 +203,7 @@ struct DashboardView: View {
                         Text(status.title)
                         Spacer()
                         Text("\(count)").fontWeight(.semibold).monospacedDigit()
-                        Text(DashboardText.percent(Double(count) / Double(total) * 100))
+                        Text(vm.formats.wholePercent(Double(count) / Double(total) * 100))
                             .foregroundStyle(.secondary).monospacedDigit().frame(width: 40, alignment: .trailing)
                     }
                     .font(.system(size: 13))
@@ -233,7 +233,7 @@ struct DashboardView: View {
                                     .padding(3).background(DashboardColor.card, in: Circle())
                             }
                             Text(stone.name).font(.system(size: 12, weight: .medium)).lineLimit(2).multilineTextAlignment(.center)
-                            Text("\(DateText.format(stone.date)) · \(stone.status == .notStarted ? L("Bekliyor") : stone.status.title)")
+                            Text("\(vm.formats.date(stone.date)) · \(stone.status == .notStarted ? L("Bekliyor") : stone.status.title)")
                                 .font(.system(size: 11)).foregroundStyle(.secondary)
                         }
                         .frame(maxWidth: .infinity)
@@ -258,9 +258,9 @@ struct DashboardView: View {
                                         .labelStyle(DashboardBadgeStyle(color: DashboardColor.critical))
                                 }
                                 Spacer()
-                                Text("\(DateText.format(phase.start)) – \(DateText.format(phase.finish))")
+                                Text("\(vm.formats.date(phase.start)) – \(vm.formats.date(phase.finish))")
                                     .font(.system(size: 11)).foregroundStyle(.secondary).monospacedDigit().lineLimit(1)
-                                Text(DashboardText.percent(phase.percent)).fontWeight(.semibold).monospacedDigit().frame(width: 42, alignment: .trailing)
+                                Text(vm.formats.wholePercent(phase.percent)).fontWeight(.semibold).monospacedDigit().frame(width: 42, alignment: .trailing)
                             }
                             .font(.system(size: 13))
                             DashboardMeter(value: phase.percent / 100)
@@ -290,7 +290,7 @@ struct DashboardView: View {
                             Text(share.name).fontWeight(.medium).lineLimit(1)
                             Spacer()
                             Text(money(share.cost)).fontWeight(.semibold).monospacedDigit()
-                            Text(DashboardText.percent(share.cost / max(1, s.cost) * 100))
+                            Text(vm.formats.wholePercent(share.cost / max(1, s.cost) * 100))
                                 .foregroundStyle(.secondary).monospacedDigit().frame(width: 42, alignment: .trailing)
                         }
                         .font(.system(size: 13))
@@ -310,7 +310,7 @@ struct DashboardView: View {
 
     private func workloadCard(_ s: DashboardSummary) -> some View {
         let largest = s.workloads.map(\.totalMinutes).max() ?? 1
-        let hours = { (minutes: Double) in NumberText.format((minutes / 60).rounded()) }
+        let hours = { (minutes: Double) in vm.formats.number((minutes / 60).rounded()) }
         return DashboardCard(title: L("Kaynak İş Yükü"), subtitle: L("Atanan çalışma saatleri")) {
             if s.workloads.isEmpty {
                 note(L("Görevlere işgücü atandığında iş yükü burada görünür."))

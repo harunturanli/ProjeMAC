@@ -14,6 +14,9 @@ struct CalendarSettingsView: View {
     @State private var selection: Set<String> = []
     @State private var edited: SpecialDayDraft?
     @State private var message: String?
+    @State private var addsHolidays = false
+    /// Chosen together with the holidays of another country
+    @State private var region: RegionalSettings?
 
     init(vm: ProjectViewModel, page: Page = .hours) {
         self.vm = vm
@@ -23,7 +26,9 @@ struct CalendarSettingsView: View {
         _year = State(initialValue: Self.year(of: vm.project.startDate))
     }
 
-    private static func year(of epoch: Int64) -> Int { Int(DateText.format(epoch).suffix(4)) ?? 2000 }
+    private static func year(of epoch: Int64) -> Int { DateText.year(of: epoch) }
+
+    private var formats: RegionalFormat { RegionalFormat(region ?? vm.region) }
 
     private var week: WorkingWeek {
         var week = WorkingWeek.standard
@@ -67,7 +72,7 @@ struct CalendarSettingsView: View {
                 Button(L("Vazgeç"), role: .cancel) { dismiss() }
                     .keyboardShortcut(.cancelAction)
                 Button(L("Kaydet")) {
-                    vm.updateCalendar(week: week, exceptions: exceptions)
+                    vm.updateCalendar(week: week, exceptions: exceptions, region: region)
                     dismiss()
                 }
                 .keyboardShortcut(.defaultAction)
@@ -76,6 +81,18 @@ struct CalendarSettingsView: View {
             .padding(14)
         }
         .frame(width: 740, height: 500)
+        .sheet(isPresented: $addsHolidays) {
+            HolidayPicker(vm: vm, existing: exceptions, region: region ?? vm.region) { added, newRegion in
+                exceptions += added
+                if let newRegion {
+                    let adapted = vm.week(week, from: region, for: newRegion)
+                    if adapted != week { days = adapted.days.map { DayDraft($0) } }
+                    region = newRegion
+                }
+                if let first = added.first { year = Self.year(of: first.startDate) }
+                message = L("\(added.count) kayıt eklendi.")
+            }
+        }
         .sheet(item: $edited) { draft in
             SpecialDayEditor(draft: draft, isNew: !exceptions.contains { $0.id == draft.id }) { store($0) }
         }
@@ -95,7 +112,7 @@ struct CalendarSettingsView: View {
                 }
                 .font(.caption)
                 .foregroundStyle(.secondary)
-                ForEach(days.indices, id: \.self) { i in row(i) }
+                ForEach(formats.weekdays, id: \.self) { i in row(i) }
             }
             Spacer(minLength: 0)
             Text(summary)
@@ -175,8 +192,8 @@ struct CalendarSettingsView: View {
         VStack(alignment: .leading, spacing: 10) {
             Table(shown, selection: $selection) {
                 TableColumn(L("Ad"), value: \.name)
-                TableColumn(L("Tarih")) { Text(SpecialDayDraft.dates($0)).monospacedDigit() }.width(AppLanguage.current == .english ? 190 : 165)
-                TableColumn(L("Tür")) { Text(SpecialDayDraft($0).label()) }.width(AppLanguage.current == .french ? 195 : 170)
+                TableColumn(L("Tarih")) { Text(SpecialDayDraft.dates($0, formats)).monospacedDigit() }.width(AppLanguage.current == .english ? 190 : 165)
+                TableColumn(L("Tür")) { Text(SpecialDayDraft($0).label(formats)) }.width(AppLanguage.current == .french ? 195 : 170)
             }
             .contextMenu(forSelectionType: String.self) { ids in
                 Button(L("Düzenle…")) { edit(ids) }.disabled(ids.count != 1)
@@ -187,7 +204,7 @@ struct CalendarSettingsView: View {
                 if shown.isEmpty {
                     ContentUnavailableView(
                         L("Tatil Yok"), systemImage: "calendar",
-                        description: Text(L("Türkiye tatillerini ekleyin ya da kendi gününüzü girin."))
+                        description: Text(L("Bir ülkenin tatillerini ekleyin ya da kendi gününüzü girin."))
                     )
                 }
             }
@@ -202,8 +219,8 @@ struct CalendarSettingsView: View {
                 Button(L("Sil")) { remove(selection) }.disabled(selection.isEmpty)
                     .tip(L("Sil"), L("Listede seçili günleri siler"))
                 Divider().frame(height: 16)
-                Button(L("Türkiye Tatillerini Ekle"), action: addTurkeyHolidays)
-                    .tip(L("Türkiye Tatillerini Ekle"), L("2025-2035 resmi ve dini tatillerini takvime ekler"))
+                Button(L("Ülke Tatillerini Ekle…")) { addsHolidays = true }
+                    .tip(L("Ülke Tatillerini Ekle…"), L("Seçtiğiniz ülkenin resmi ve dini tatillerini takvime ekler"))
                 Spacer()
                 Picker(L("Yıl"), selection: $year) {
                     Text(L("Tüm Yıllar")).tag(Int?.none)
@@ -211,7 +228,7 @@ struct CalendarSettingsView: View {
                 }
                 .fixedSize()
             }
-            Text(message ?? L("Arifeler ve 28 Ekim 13:00'e kadar çalışılan yarım gündür. İleri yıllardaki dini bayramlar hesaplanmış tarihlerdir; resmi duyuruyla karşılaştırın."))
+            Text(message ?? L("Yarım günlerde belirtilen saate kadar çalışılır. Resmi kararlarla sonradan değişen tatilleri kendiniz düzenleyin."))
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -241,19 +258,9 @@ struct CalendarSettingsView: View {
         // After onChange(of: year), which clears the selection
         DispatchQueue.main.async { selection = [ex.id] }
     }
-
-    private func addTurkeyHolidays() {
-        do {
-            let missing = try vm.missingTurkeyHolidays(in: exceptions)
-            exceptions += missing
-            message = missing.isEmpty ? L("Türkiye tatilleri zaten ekli.") : L("2025-2035 için \(missing.count) kayıt eklendi.")
-        } catch {
-            message = L("Türkiye tatilleri yüklenemedi: \(UserMessage.text(for: error))")
-        }
-    }
 }
 
-/// Time of day as minutes since midnight, always in 24-hour form.
+/// Time of day as minutes since midnight, in the form of the project's region.
 private struct TimeField: View {
     let title: String
     @Binding var minute: Int
@@ -270,7 +277,6 @@ private struct TimeField: View {
         ), displayedComponents: [.hourAndMinute])
         .labelsHidden()
         .environment(\.timeZone, TimeZone(secondsFromGMT: 0) ?? .current)
-        .environment(\.locale, AppLanguage.current.locale)
         .fixedSize()
     }
 }

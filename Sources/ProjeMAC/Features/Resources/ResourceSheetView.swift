@@ -16,11 +16,11 @@ struct ResourceSheetView: View {
 
     private var leaveWidth: CGFloat { AppLanguage.current == .turkish ? 58 : 88 }
 
-    private func money(_ amount: Double) -> String { CurrencyText.format(amount, currencyCode: vm.project.currencyCode) }
+    private func money(_ amount: Double) -> String { vm.formats.money(amount, currencyCode: vm.project.currencyCode) }
 
     /// Nil and a message when the text is not a number of at least `minimum`.
     private func number(_ text: String, _ field: String, above minimum: Double = -0.001) -> Double? {
-        if let value = NumberText.parse(text), value > minimum { return value }
+        if let value = vm.formats.parseNumber(text), value > minimum { return value }
         vm.showToast(L("\(field) anlaşılamadı: \(text)"))
         return nil
     }
@@ -121,7 +121,7 @@ struct ResourceSheetView: View {
                     .frame(width: 92)
                 Group {
                     if res.resourceType == .work {
-                        CommitField(L("Kapasite"), value: NumberText.format(res.maxUnits * 100)) { text in
+                        CommitField(L("Kapasite"), value: vm.formats.number(res.maxUnits * 100)) { text in
                             if let v = number(text, L("Kapasite"), above: 0) { vm.updateResource(id: res.id) { $0.maxUnits = v / 100 } }
                         }
                         .foregroundStyle(overloads.isEmpty ? Color.primary : .red)
@@ -131,14 +131,14 @@ struct ResourceSheetView: View {
                 }
                 .frame(width: 70)
                 HStack(spacing: 3) {
-                    CommitField(L("Ücret"), value: NumberText.format(res.standardRate)) { text in
+                    CommitField(L("Ücret"), value: vm.formats.number(res.standardRate)) { text in
                         if let v = number(text, L("Ücret")) { vm.updateResource(id: res.id) { $0.standardRate = v } }
                     }
                     Text(res.resourceType == .work ? L("/sa") : L("/birim"))
                         .font(.caption).foregroundStyle(.secondary).frame(width: 32, alignment: .leading)
                 }
                 .frame(width: 120)
-                CommitField(L("Kullanım başı"), value: NumberText.format(res.costPerUse)) { text in
+                CommitField(L("Kullanım başı"), value: vm.formats.number(res.costPerUse)) { text in
                     if let v = number(text, L("Kullanım başı ücret")) { vm.updateResource(id: res.id) { $0.costPerUse = v } }
                 }
                 .frame(width: 84)
@@ -156,7 +156,7 @@ struct ResourceSheetView: View {
                 }
                 .frame(width: leaveWidth)
                 Text("\(assigned.count)").frame(width: 44, alignment: .trailing)
-                Text(res.resourceType == .work ? L("\(NumberText.format(Double(assigned.reduce(0) { $0 + $1.workMinutes }) / 60)) sa") : "–")
+                Text(res.resourceType == .work ? L("\(vm.formats.number(Double(assigned.reduce(0) { $0 + $1.workMinutes }) / 60)) sa") : "–")
                     .frame(width: 62, alignment: .trailing)
                 Text(money(assigned.reduce(0) { $0 + $1.plannedCost })).frame(width: 84, alignment: .trailing)
                 Button(role: .destructive) { vm.deleteResource(id: res.id) } label: { Image(systemName: "trash").font(.caption) }

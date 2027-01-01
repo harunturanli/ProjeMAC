@@ -178,10 +178,10 @@ struct RegressionTests {
         let vm = await makeViewModel()
         vm.loadTurkeyHolidays()
         await settle(vm)
-        #expect(vm.calendarExceptions.count == 134)
+        #expect(vm.calendarExceptions.count == 116)
         vm.loadTurkeyHolidays()
         await settle(vm)
-        #expect(vm.calendarExceptions.count == 134)
+        #expect(vm.calendarExceptions.count == 116)
     }
 
     @Test("Anlaşılmayan gecikme veya olmayan satır da mevcut bağları korur", arguments: ["2FS+3xyz", "99", "3", "2, abc"])

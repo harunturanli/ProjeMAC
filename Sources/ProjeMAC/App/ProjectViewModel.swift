@@ -106,8 +106,12 @@ public final class ProjectViewModel: ObservableObject {
     @Published public var projectSettingsOpen: Bool = false
     @Published public var customerInfoOpen = false
     @Published public internal(set) var logos = ProjectLogos()
+    @Published public internal(set) var region = RegionalSettings()
+    /// How this project writes dates, numbers and money
+    public var formats: RegionalFormat { RegionalFormat(region) }
     var companyStore = CompanyProfileStore()
     @Published public var calendarSettingsOpen: Bool = false
+    @Published public var holidaysOpen: Bool = false
     @Published public var toastMessage: String?
 
     // Format flags
@@ -210,6 +214,7 @@ public final class ProjectViewModel: ObservableObject {
             baseline = try baselineRepo.fetchBaselines(projectId: pid).first { $0.slotNumber == 0 }
             baselineTasks = try baseline.map { try baselineRepo.fetchBaselineTasks(baselineId: $0.id) } ?? []
             logos = try stateRepo.fetchLogos(projectId: pid)
+            region = try stateRepo.fetchRegion(projectId: pid)
             isFullyLoaded = true
         } catch {
             isFullyLoaded = false
@@ -240,6 +245,7 @@ public final class ProjectViewModel: ObservableObject {
             baseline: baseline,
             baselineTasks: baselineTasks,
             logos: logos,
+            region: region,
             label: label
         )
     }
@@ -254,6 +260,7 @@ public final class ProjectViewModel: ObservableObject {
         assignments = snapshot.assignments
         if let p = snapshot.project { project = p }
         if let l = snapshot.logos, l != logos { logos = l }
+        if let r = snapshot.region, r != region { region = r }
         if let c = snapshot.calendars, c != calendars { calendars = c }
         if let e = snapshot.calendarExceptions, e != calendarExceptions { calendarExceptions = e }
         if let l = snapshot.resourceLeaves, l != resourceLeaves { resourceLeaves = l }
@@ -343,22 +350,30 @@ public final class ProjectViewModel: ObservableObject {
             calendars: calendars,
             calendarExceptions: calendarExceptions + resourceLeaves,
             baselines: baseline.map { [$0] } ?? [],
-            logos: logos
+            logos: logos,
+            region: region
         )
     }
 
     // MARK: Project Settings
 
     /// Automatically scheduled tasks follow a new start date; manual tasks and constraint dates stay.
-    public func updateProjectSettings(name: String, startDate: Int64, currencyCode: String) {
+    /// Nil leaves the region and the working week as they are.
+    public func updateProjectSettings(
+        name: String, startDate: Int64, currencyCode: String, region newRegion: RegionalSettings? = nil, week: WorkingWeek? = nil
+    ) {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         var updated = project
         if !trimmed.isEmpty { updated.name = trimmed }
         updated.startDate = startDate
         updated.currencyCode = currencyCode
-        guard updated != project else { return }
+        let newRegion = newRegion ?? region
+        let newWeek = week == activeCalendar?.workingWeek ? nil : week
+        guard updated != project || newRegion != region || newWeek != nil else { return }
         recordUndo(L("Proje Ayarları"))
         project = updated
+        region = newRegion
+        if let newWeek { replaceWeek(newWeek) }
         Task { await rescheduleAndPersist() }
     }
 
@@ -465,7 +480,7 @@ public final class ProjectViewModel: ObservableObject {
         let panel = NSSavePanel()
         panel.nameFieldStringValue = "\(project.name).csv"
         if panel.runModal() == .OK, let url = panel.url {
-            let data = SpreadsheetIO.exportCSV(project: project, tasks: tasks, dependencies: dependencies)
+            let data = SpreadsheetIO.exportCSV(project: project, tasks: tasks, dependencies: dependencies, formats: formats)
             do {
                 try data.write(to: url, options: .atomic)
                 showToast(L("CSV dışa aktarıldı."))
@@ -493,7 +508,8 @@ public final class ProjectViewModel: ObservableObject {
             project: project,
             tasks: filteredTasks,
             options: PDFExportOptions(paperSize: .a4, landscape: true, highlightCritical: highlightCriticalPath),
-            letterhead: letterhead()
+            letterhead: letterhead(),
+            formats: formats
         )
     }
 
@@ -518,7 +534,9 @@ public final class ProjectViewModel: ObservableObject {
         panel.nameFieldStringValue = "\(project.name).xlsx"
         if panel.runModal() == .OK, let url = panel.url {
             do {
-                let data = ExcelExport.workbook(project: project, tasks: tasks, dependencies: dependencies, letterhead: letterhead())
+                let data = ExcelExport.workbook(
+                    project: project, tasks: tasks, dependencies: dependencies, letterhead: letterhead(), formats: formats
+                )
                 try data.write(to: url, options: .atomic)
                 showToast(L("Excel dosyası dışa aktarıldı."))
             } catch {
@@ -536,7 +554,8 @@ public final class ProjectViewModel: ObservableObject {
                     project: project,
                     tasks: filteredTasks,
                     highlightCritical: highlightCriticalPath,
-                    letterhead: letterhead()
+                    letterhead: letterhead(),
+                    formats: formats
                 )
                 try data.write(to: url, options: .atomic)
                 showToast(L("Yüksek çözünürlüklü PNG dışa aktarıldı."))
@@ -590,7 +609,7 @@ public final class ProjectViewModel: ObservableObject {
         saveForCustomer(L("Müşteri"), format) { letterhead in
             try CustomerExport.data(
                 format, project: project, tasks: tasks, dependencies: dependencies,
-                calendar: activeCalendar, calendarExceptions: calendarExceptions, letterhead: letterhead
+                calendar: activeCalendar, calendarExceptions: calendarExceptions, letterhead: letterhead, formats: formats
             )
         }
     }
@@ -728,7 +747,7 @@ public final class ProjectViewModel: ObservableObject {
     public func loadSampleProject() {
         guard tasks.isEmpty else { return }
         recordUndo(L("Örnek Projeyi Yükle"))
-        if calendarExceptions.isEmpty, let holidays = try? missingTurkeyHolidays(in: []) {
+        if calendarExceptions.isEmpty, let holidays = try? missingHolidays(in: "TR") {
             calendarExceptions = holidays.sorted { ($0.startDate, $0.name) < ($1.startDate, $1.name) }
         }
         let sample = SampleProject(projectId: project.id, startDate: project.startDate, calendar: activeCalendarCalculator)
@@ -906,7 +925,7 @@ public final class ProjectViewModel: ObservableObject {
             return
         }
         let notes = [
-            result.start == wanted ? nil : L("Başlangıç \(DateText.format(result.start)) oldu: öncüller veya proje başlangıcı izin vermiyor."),
+            result.start == wanted ? nil : L("Başlangıç \(formats.date(result.start)) oldu: öncüller veya proje başlangıcı izin vermiyor."),
             result.replaced.map { L("Önceki kısıt (\($0.title)) kaldırıldı.") }
         ].compactMap { $0 }
         if !notes.isEmpty { showToast(notes.joined(separator: " ")) }
@@ -938,7 +957,7 @@ public final class ProjectViewModel: ObservableObject {
 
     /// Percentage as typed in the table.
     public func updatePercent(id: String, text: String) {
-        guard let value = NumberText.parse(text), (0...100).contains(value) else {
+        guard let value = formats.parseNumber(text), (0...100).contains(value) else {
             showToast(L("Yüzde anlaşılamadı: \(text.prefix(40)). 0 ile 100 arasında bir sayı yazın."))
             return
         }
@@ -946,7 +965,7 @@ public final class ProjectViewModel: ObservableObject {
     }
 
     public func updateFixedCost(id: String, text: String) {
-        guard let value = NumberText.parse(text), value >= 0, value <= 1e12 else {
+        guard let value = formats.parseNumber(text), value >= 0, value <= 1e12 else {
             showToast(L("Tutar anlaşılamadı: \(text.prefix(40)). Örnek: 1.500,50"))
             return
         }

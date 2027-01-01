@@ -103,11 +103,11 @@ struct ResourceLeaveTests {
         #expect(vm.overloads.contains { $0.isLeave && $0.taskIds.contains(target.id) })
         let text = vm.overloads.first { $0.isLeave }.map(vm.describe) ?? ""
         #expect(text.hasPrefix("\(DateText.format(target.startDate)): izinli"), "Tek günlük izin tek gün görünmeli: \(text)")
-        #expect(vm.calendarExceptions.count == 134 && vm.activeCalendar?.isBaseCalendar == true)
+        #expect(vm.calendarExceptions.count == 116 && vm.activeCalendar?.isBaseCalendar == true)
 
         let again = ProjectViewModel(document: document)
         #expect(again.leaves(of: resource.id) == vm.leaves(of: resource.id) && again.leaves(of: resource.id).count == 1)
-        #expect(again.calendarExceptions.count == 134 && again.activeCalendar?.id == vm.activeCalendar?.id)
+        #expect(again.calendarExceptions.count == 116 && again.activeCalendar?.id == vm.activeCalendar?.id)
 
         await vm.levelResources()
         #expect(vm.overloads.isEmpty)
@@ -127,6 +127,6 @@ struct ResourceLeaveTests {
         #expect(try repo.fetchCalendars(projectId: vm.project.id).count == 2)
         vm.performUndo()
         await settle(vm)
-        #expect(vm.leaves(of: resource.id).isEmpty && vm.overloads.isEmpty && vm.calendarExceptions.count == 134)
+        #expect(vm.leaves(of: resource.id).isEmpty && vm.overloads.isEmpty && vm.calendarExceptions.count == 116)
     }
 }

@@ -52,7 +52,8 @@ struct GanttCanvasView: View {
                     totalDays: totalDays,
                     pixelsPerDay: pixelsPerDay,
                     zoomLevel: vm.zoomLevel,
-                    workCalendar: vm.activeCalendarCalculator
+                    workCalendar: vm.activeCalendarCalculator,
+                    firstWeekday: vm.formats.firstWeekday
                 )
                 .zIndex(2)
 

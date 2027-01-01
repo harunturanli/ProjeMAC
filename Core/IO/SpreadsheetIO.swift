@@ -269,19 +269,20 @@ public enum SpreadsheetIO {
         return f
     }
 
-    /// Exports tasks to UTF-8 BOM CSV, which Excel opens with all letters intact. Excel expects commas in English and
-    /// semicolons in the languages that write decimals with a comma.
+    /// Exports tasks to UTF-8 BOM CSV, which Excel opens with all letters intact. Excel expects semicolons where
+    /// decimals are written with a comma, and commas elsewhere.
     public static func exportCSV(
         project: Project,
         tasks: [TaskItem],
         dependencies: [TaskDependency],
-        includesCosts: Bool = true
+        includesCosts: Bool = true,
+        formats: RegionalFormat = RegionalFormat()
     ) -> Data {
         let df = exportDateFormatter("yyyy-MM-dd")
         let dateTime = exportDateFormatter("yyyy-MM-dd HH:mm")
         let rowMap = Dictionary(uniqueKeysWithValues: tasks.enumerated().map { ($1.id, $0 + 1) })
 
-        let delimiter = AppLanguage.current == .english ? "," : ";"
+        let delimiter = formats.decimalSeparator == "," ? ";" : ","
         func csvCell(_ raw: String) -> String {
             if raw.contains(delimiter) || raw.contains("\"") || raw.contains("\n") {
                 return "\"\(raw.replacingOccurrences(of: "\"", with: "\"\""))\""
@@ -323,7 +324,7 @@ public enum SpreadsheetIO {
                 start,
                 end,
                 csvCell(preds),
-                csvCell("\(NumberText.format(t.percentComplete))%")
+                csvCell("\(formats.number(t.percentComplete))%")
             ] + internals).joined(separator: delimiter))
         }
 

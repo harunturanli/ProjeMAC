@@ -10,6 +10,8 @@ struct GanttTimelineHeader: View {
     let pixelsPerDay: CGFloat
     let zoomLevel: GanttZoomLevel
     let workCalendar: CalendarCalculator
+    /// 1 is Sunday
+    let firstWeekday: Int
 
     private let dayFmt: DateFormatter = {
         let f = DateFormatter(); f.dateFormat = "d"; f.timeZone = TimeZone(secondsFromGMT: 0); return f
@@ -73,7 +75,7 @@ struct GanttTimelineHeader: View {
                 let showLabel: Bool
                 switch zoomLevel {
                 case .day: showLabel = true
-                case .week: showLabel = day.weekday == 2
+                case .week: showLabel = day.weekday == firstWeekday
                 case .month: showLabel = day.day == 1 || day.day == 15
                 case .quarter, .year: showLabel = day.day == 1
                 }

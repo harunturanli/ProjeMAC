@@ -93,15 +93,15 @@ struct SpecialDayDraft: Identifiable, Equatable {
         }
     }
 
-    static func dates(_ ex: CalendarException) -> String {
-        let first = DateText.format(ex.startDate)
-        return DateText.isSameDay(ex.startDate, ex.endDate) ? first : "\(first) – \(DateText.format(ex.endDate))"
+    static func dates(_ ex: CalendarException, _ formats: RegionalFormat) -> String {
+        let first = formats.date(ex.startDate)
+        return DateText.isSameDay(ex.startDate, ex.endDate) ? first : "\(first) – \(formats.date(ex.endDate))"
     }
 
     /// The kind as shown in a list, with the hour for half days.
-    func label(isLeave: Bool = false) -> String {
+    func label(_ formats: RegionalFormat, isLeave: Bool = false) -> String {
         switch kind {
-        case .halfDay: return L("Yarım gün (\(String(format: "%02d:%02d", workUntil / 60, workUntil % 60))'e kadar)")
+        case .halfDay: return L("Yarım gün (\(formats.time(workUntil))'e kadar)")
         case .holiday: return isLeave ? L("Tam gün") : kind.title
         case .working: return kind.title
         }

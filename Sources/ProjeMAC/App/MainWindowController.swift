@@ -197,9 +197,16 @@ struct MainWorkspaceShellView: View {
         .background(DocumentEditedMarker(vm: vm))
         .onAppear { vm.adoptCompanyLogo() }
         .environment(\.pendingText, vm.pendingText)
-        .sheet(isPresented: $vm.projectSettingsOpen) { ProjectSettingsView(vm: vm).environment(\.locale, AppLanguage.current.locale) }
-        .sheet(isPresented: $vm.customerInfoOpen) { CustomerInfoView(vm: vm).environment(\.locale, AppLanguage.current.locale) }
-        .sheet(isPresented: $vm.calendarSettingsOpen) { CalendarSettingsView(vm: vm).environment(\.locale, AppLanguage.current.locale) }
-        .environment(\.locale, AppLanguage.current.locale)
+        .sheet(isPresented: $vm.projectSettingsOpen) { ProjectSettingsView(vm: vm).environment(\.locale, vm.formats.locale) }
+        .sheet(isPresented: $vm.customerInfoOpen) { CustomerInfoView(vm: vm).environment(\.locale, vm.formats.locale) }
+        .sheet(isPresented: $vm.holidaysOpen) {
+            HolidayPicker(vm: vm, existing: vm.calendarExceptions) { days, region in
+                let week = vm.activeCalendar?.workingWeek ?? .standard
+                vm.updateCalendar(week: region.map { vm.week(week, for: $0) } ?? week, exceptions: vm.calendarExceptions + days, region: region)
+            }
+            .environment(\.locale, vm.formats.locale)
+        }
+        .sheet(isPresented: $vm.calendarSettingsOpen) { CalendarSettingsView(vm: vm).environment(\.locale, vm.formats.locale) }
+        .environment(\.locale, vm.formats.locale)
     }
 }

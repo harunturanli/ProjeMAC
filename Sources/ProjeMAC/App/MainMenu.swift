@@ -208,7 +208,7 @@ struct MainMenuCommands: Commands {
                     .disabled(!state.canUnlink)
                 Menu(L("İlerleme")) {
                     ForEach([0, 25, 50, 75, 100], id: \.self) { percent in
-                        Button(NumberText.percent(Double(percent))) { vm?.setPercentOfSelection(Double(percent)) }
+                        Button((vm?.formats ?? RegionalFormat()).percent(Double(percent))) { vm?.setPercentOfSelection(Double(percent)) }
                     }
                 }
                 .disabled(!state.hasSelectedWork)
@@ -246,7 +246,7 @@ struct MainMenuCommands: Commands {
             Button(L("Baseline Temizle")) { vm?.clearBaseline0() }
                 .disabled(!state.hasBaseline)
             Divider()
-            Button(L("Türkiye Tatillerini Ekle")) { vm?.loadTurkeyHolidays() }
+            Button(dialog(L("Ülke Tatillerini Ekle"))) { vm?.holidaysOpen = true }
                 .disabled(!state.hasProject)
         }
     }

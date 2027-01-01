@@ -17,6 +17,8 @@
 - Her projede firma ve müşteri logosu: ikisi de proje dosyasının içinde saklanıyor, PDF, PNG, Excel, Durum Özeti ve baskıların üstünde görünüyor. Eski projeler bu Mac'teki firma logosunu devralıyor.
 - Excel (XLSX) çıktısı ve yazdırma (`⌘P`) eklendi.
 - Dosya menüsüne "Tam Yedek Al" ve "Yedekten Geri Yükle" eklendi: bütün projeler, logolar ve ayarlar tek dosyada yeni Mac'e taşınıyor. Yedek isteğe bağlı olarak parola ile şifreleniyor; geri yükleme öncesinde güvenlik yedeği alınıyor ve var olan projeler değiştirilmiyor.
+- Resmi ve dini tatiller artık 246 ülke için eklenebiliyor: ülke aranıyor, yıllar seçiliyor, liste önizlenip istenen günler ekleniyor. Takvimdeki kayıtlar korunuyor. Tarihi kesinleşmemiş dini bayramlar artık eklenmiyor; Türkiye için bu, 2032 Ramazan Bayramı ile 2033 ve sonrası. Daha önce eklenmiş olanlar takvimde kalıyor.
+- Proje Ayarları'nda bölgesel biçimler: tarih, saat, ondalık ve binlik ayracı, haftanın ilk günü ve hafta sonu, uygulama dilinden bağımsız olarak projeye göre seçiliyor. Tutarlar ve para birimi kendiliğinden çevrilmiyor.
 - Güncelleme denetimi artık her açılışta arka planda yapılıyor ve çalışmanızı bölmüyor; internet yoksa sessizce geçiliyor. Yeni sürüm ayrı bir pencerede yenilikleriyle gösteriliyor; indirme ve kurulum için ayrı ayrı onay isteniyor. Taslak ve ön sürümler önerilmiyor. "Güncellemeleri Kontrol Et…" Yardım menüsünde de var.
 - Yardım menüsüne "Hata Bildir" ve "Öneride Bulun" eklendi; e-posta uygulamanızda hazır bir taslak açılıyor.
 - Dar pencerede üst şeritteki düğmeler sekmelerin üstüne binmiyor.

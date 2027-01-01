@@ -34,8 +34,8 @@ struct CommandPaletteView: View {
             PaletteEntry(id: "cmd-b0", title: L("Baseline Kaydet (Slot 0)"), subtitle: L("Komut • Proje"), icon: "flag.checkered") {
                 vm.captureBaseline0()
             },
-            PaletteEntry(id: "cmd-tr", title: L("Türkiye Resmi Tatillerini Yükle (2025-2035)"), subtitle: L("Komut • Takvim"), icon: "calendar.badge.plus") {
-                vm.loadTurkeyHolidays()
+            PaletteEntry(id: "cmd-tr", title: L("Ülke Tatillerini Ekle"), subtitle: L("Komut • Takvim"), icon: "calendar.badge.plus") {
+                vm.holidaysOpen = true
             },
             PaletteEntry(id: "cmd-crit", title: L("Kritik Yolu Göster / Gizle"), subtitle: L("Biçim"), icon: "flame") {
                 vm.highlightCriticalPath.toggle()

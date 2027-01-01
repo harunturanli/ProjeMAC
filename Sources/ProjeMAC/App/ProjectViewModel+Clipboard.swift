@@ -53,7 +53,7 @@ extension ProjectViewModel {
             [
                 t.wbsCode, t.name.replacingOccurrences(of: "[\\t\\r\\n]+", with: " ", options: .regularExpression),
                 DurationAndPredecessorParser.formatDuration(t.durationMinutes, hoursPerDay: project.hoursPerDay),
-                DateText.format(t.startDate), DateText.format(t.endDate), "\(NumberText.format(t.percentComplete))%"
+                formats.date(t.startDate), formats.date(t.endDate), "\(formats.number(t.percentComplete))%"
             ].joined(separator: "\t")
         }
         return ([L("WBS\tGörev Adı\tSüre\tBaşlangıç\tBitiş\t%")] + rows).joined(separator: "\n")

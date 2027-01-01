@@ -86,3 +86,23 @@ func withTemporaryFile(_ data: Data, ext: String, _ body: (URL) throws -> Void) 
 func sampleDocument() -> ProjectDocument {
     ProjectDocument(creating: { try ProjectTemplateFactory.seedStarterProject(in: $0) })
 }
+
+/// The holiday data as it is in the repository
+func bundledHolidays() throws -> HolidayCatalog {
+    let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        .appendingPathComponent("Sources/ProjeMAC/Resources/Holidays.json")
+    return try HolidayCatalog(data: Data(contentsOf: url))
+}
+
+/// All confirmed Turkish holidays of the data, as entries for an empty calendar
+func turkishHolidays(calendarId: String) throws -> [CalendarException] {
+    let catalog = try bundledHolidays()
+    return HolidayCatalog.missing(catalog.holidays(in: "TR", years: catalog.years), in: [], calendarId: calendarId)
+}
+
+extension ProjectViewModel {
+    func loadTurkeyHolidays() {
+        guard let week = activeCalendar?.workingWeek, let missing = try? missingHolidays(in: "TR"), !missing.isEmpty else { return }
+        updateCalendar(week: week, exceptions: calendarExceptions + missing)
+    }
+}

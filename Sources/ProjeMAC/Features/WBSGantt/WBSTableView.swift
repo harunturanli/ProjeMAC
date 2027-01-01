@@ -115,14 +115,15 @@ struct WBSTableView: NSViewRepresentable {
         case .german: (44, 76, 64)
         case .french: (44, 76, 86)
         }
+        let dayWidth = vm.formats.datePattern.contains("MMM") ? 82 : dateWidth
         let columns: [(String, String, CGFloat)] = [
             ("id", "#", 28),
             ("info", "!", 24),
             ("wbs", L("WBS"), 42),
             ("name", L("Görev Adı"), 196),
             ("duration", L("Süre"), durationWidth),
-            ("start", L("Başlangıç"), dateWidth),
-            ("end", L("Bitiş"), dateWidth),
+            ("start", L("Başlangıç"), dayWidth),
+            ("end", L("Bitiş"), dayWidth),
             ("preds", L("Öncüller"), predecessorsWidth),
             ("pct", "%", 42),
             ("cost", L("Maliyet"), 78)
@@ -237,6 +238,7 @@ struct WBSTableView: NSViewRepresentable {
             var violations: [ScheduleViolation]
             var overloads: [ResourceOverload]
             var currency: String
+            var region: RegionalSettings
             var hoursPerDay: Double
             var highlightCritical: Bool
         }
@@ -246,7 +248,7 @@ struct WBSTableView: NSViewRepresentable {
             Content(
                 rows: vm.visibleTasks, rowNumbers: vm.rowNumberMap(), dependencies: vm.dependencies, violations: vm.violations,
                 overloads: vm.overloads,
-                currency: vm.project.currencyCode, hoursPerDay: vm.project.hoursPerDay, highlightCritical: vm.highlightCriticalPath
+                currency: vm.project.currencyCode, region: vm.region, hoursPerDay: vm.project.hoursPerDay, highlightCritical: vm.highlightCriticalPath
             )
         }
 
@@ -285,7 +287,7 @@ struct WBSTableView: NSViewRepresentable {
             }
         }
 
-        private static func percentText(_ task: TaskItem) -> String { "\(NumberText.format(task.percentComplete))%" }
+        private func percentText(_ task: TaskItem) -> String { "\(vm.formats.number(task.percentComplete))%" }
 
         private static func indent(for task: TaskItem) -> String { String(repeating: "   ", count: task.outlineLevel) }
 
@@ -404,7 +406,7 @@ struct WBSTableView: NSViewRepresentable {
                 let overload = vm.overloads.first { $0.taskIds.contains(task.id) }
                 tf.toolTip = hasViolation ? L("Çizelge çakışması") : overload.map { o in
                     "\(o.isLeave ? L("İzin çakışması") : L("Aşırı yük")), \(vm.resources.first { $0.id == o.resourceId }?.name ?? ""): \(vm.describe(o))"
-                } ?? (hasConstraint ? L("Kısıt: \(task.constraintType.title)\(task.constraintDate.map { " " + DateText.format($0) } ?? "")") : nil)
+                } ?? (hasConstraint ? L("Kısıt: \(task.constraintType.title)\(task.constraintDate.map { " " + vm.formats.date($0) } ?? "")") : nil)
                 tf.stringValue = hasViolation ? "⚠️" : overload != nil ? (overload?.isLeave == true ? "🌴" : "👥") : (hasConstraint ? "📌" : (task.notes?.isEmpty == false ? "📝" : ""))
                 tf.alignment = .center
             case "wbs":
@@ -432,11 +434,11 @@ struct WBSTableView: NSViewRepresentable {
                 tf.alignment = .right
                 tf.isEditable = !isSummary
             case "start":
-                tf.stringValue = DateText.format(task.startDate)
+                tf.stringValue = vm.formats.date(task.startDate)
                 tf.isEditable = !isSummary
                 tf.font = NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .regular)
             case "end":
-                tf.stringValue = DateText.format(task.endDate)
+                tf.stringValue = vm.formats.date(task.endDate)
                 tf.isEditable = !isSummary
                 tf.font = NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .regular)
             case "preds":
@@ -448,12 +450,12 @@ struct WBSTableView: NSViewRepresentable {
                 )
                 tf.isEditable = !isSummary
             case "pct":
-                tf.stringValue = Self.percentText(task)
+                tf.stringValue = percentText(task)
                 tf.alignment = .right
                 tf.isEditable = !isSummary
             case "cost":
                 let total = task.fixedCost + task.calculatedCost
-                tf.stringValue = CurrencyText.format(total, currencyCode: vm.project.currencyCode)
+                tf.stringValue = vm.formats.money(total, currencyCode: vm.project.currencyCode)
                 tf.alignment = .right
             default:
                 tf.stringValue = ""
@@ -495,7 +497,7 @@ struct WBSTableView: NSViewRepresentable {
             case "preds":
                 vm.updatePredecessors(for: task.id, text: raw)
             case "pct":
-                if raw != Self.percentText(task) { vm.updatePercent(id: task.id, text: raw) }
+                if raw != percentText(task) { vm.updatePercent(id: task.id, text: raw) }
             default:
                 break
             }

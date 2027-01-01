@@ -7,35 +7,45 @@ extension ProjectViewModel {
         calendars.first { $0.id == project.defaultCalendarId } ?? calendars.first(where: \.isBaseCalendar) ?? calendars.first
     }
 
-    /// Replaces the working week and all special days in one undo step.
-    public func updateCalendar(week: WorkingWeek, exceptions: [CalendarException]) {
-        guard let calendar = activeCalendar, let index = calendars.firstIndex(where: { $0.id == calendar.id }) else {
+    /// Replaces the working week and all special days in one undo step, and the region when there is a new one.
+    public func updateCalendar(week: WorkingWeek, exceptions: [CalendarException], region newRegion: RegionalSettings? = nil) {
+        guard let calendar = activeCalendar else {
             showToast(L("Takvim bulunamadı."))
             return
         }
         let weekChanged = week != calendar.workingWeek
         let sorted = exceptions.sorted { ($0.startDate, $0.name) < ($1.startDate, $1.name) }
-        guard weekChanged || sorted != calendarExceptions else { return }
+        let newRegion = newRegion ?? region
+        guard weekChanged || sorted != calendarExceptions || newRegion != region else { return }
         recordUndo(L("Çalışma Takvimi"))
 
         let old = activeCalendarCalculator
-        if weekChanged { calendars[index].workingWeek = week }
         calendarExceptions = sorted
-        if weekChanged {
-            keepDurationsInDays(newMinutesPerDay: week.typicalDayMinutes)
-            project.hoursPerWeek = Double(week.days.map(WorkingWeek.minutes).reduce(0, +)) / 60
-            followWorkingHours(from: old, to: activeCalendarCalculator)
+        if weekChanged { replaceWeek(week, from: old) }
+        if newRegion != region {
+            project.currencyCode = currency(for: newRegion)
+            region = newRegion
         }
 
         let finish = project.finishDate
         Task {
             await rescheduleAndPersist()
             if let new = project.finishDate, let finish, !DateText.isSameDay(new, finish) {
-                showToast(L("Takvim güncellendi. Proje bitişi: \(DateText.format(new))"))
+                showToast(L("Takvim güncellendi. Proje bitişi: \(formats.date(new))"))
             } else {
                 showToast(L("Takvim güncellendi."))
             }
         }
+    }
+
+    /// Durations in days and the hours tasks begin at follow the new week.
+    func replaceWeek(_ week: WorkingWeek, from old: CalendarCalculator? = nil) {
+        guard let id = activeCalendar?.id, let index = calendars.firstIndex(where: { $0.id == id }) else { return }
+        let old = old ?? activeCalendarCalculator
+        calendars[index].workingWeek = week
+        keepDurationsInDays(newMinutesPerDay: week.typicalDayMinutes)
+        project.hoursPerWeek = Double(week.days.map(WorkingWeek.minutes).reduce(0, +)) / 60
+        followWorkingHours(from: old, to: activeCalendarCalculator)
     }
 
     /// A task of 3 days stays a task of 3 days when the working day gets shorter or longer.
@@ -72,32 +82,36 @@ extension ProjectViewModel {
         }
     }
 
-    /// Turkish public holidays that are not among `existing`.
-    func missingTurkeyHolidays(in existing: [CalendarException]) throws -> [CalendarException] {
-        let url = Bundle.main.url(forResource: "TurkeyHolidays", withExtension: "json")
-            ?? Bundle.module.url(forResource: "TurkeyHolidays", withExtension: "json")
-        guard let url, let calendar = activeCalendar else { throw CocoaError(.fileNoSuchFile) }
-        let data = try Data(contentsOf: url)
-        let known = Set(existing.map { "\($0.name)|\($0.startDate)" })
-        // They may have been added while the app spoke another language
-        let inOtherLanguages = try AppLanguage.allCases.map { language in
-            try AppLanguage.$override.withValue(language) { try CalendarCalculator.loadTurkeyHolidays(from: data, calendarId: calendar.id) }
+    // MARK: Region
+
+    /// The week with the free days of a new country. A week whose free days the user has chosen stays as it is.
+    func week(_ week: WorkingWeek, from old: RegionalSettings? = nil, for new: RegionalSettings) -> WorkingWeek {
+        let free = Set(week.days.indices.filter { WorkingWeek.minutes(in: week.days[$0]) == 0 })
+        let weekend = RegionalFormat(new).weekend
+        guard free == RegionalFormat(old ?? region).weekend, free != weekend, weekend.count < 7 else { return week }
+        var result = week
+        result.days = week.days.enumerated().map { i, day in
+            weekend.contains(i) ? [] : day.isEmpty ? week.typicalDay : day
         }
-        return try CalendarCalculator.loadTurkeyHolidays(from: data, calendarId: calendar.id).enumerated()
-            .filter { i, _ in !inOtherLanguages.contains { known.contains("\($0[i].name)|\($0[i].startDate)") } }
-            .map(\.element)
+        return result
     }
 
-    public func loadTurkeyHolidays() {
-        do {
-            let missing = try missingTurkeyHolidays(in: calendarExceptions)
-            guard let week = activeCalendar?.workingWeek, !missing.isEmpty else {
-                showToast(L("Türkiye tatilleri zaten yüklü."))
-                return
-            }
-            updateCalendar(week: week, exceptions: calendarExceptions + missing)
-        } catch {
-            showToast(L("Türkiye tatilleri yüklenemedi: \(UserMessage.text(for: error))"))
-        }
+    /// The currency of a new country, as long as the project has no amounts and no currency chosen by the user.
+    func currency(for new: RegionalSettings) -> String {
+        let hasAmounts = tasks.contains { $0.fixedCost != 0 || $0.calculatedCost != 0 }
+            || resources.contains { $0.standardRate != 0 || $0.overtimeRate != 0 || $0.costPerUse != 0 }
+        guard !hasAmounts, new.country != region.country, project.currencyCode == formats.defaultCurrency else { return project.currencyCode }
+        return RegionalFormat(new).defaultCurrency
+    }
+
+    // MARK: Holidays
+
+    /// Holidays of a country that the calendar does not have yet; all years of the data without `years`.
+    func missingHolidays(in country: String, years: ClosedRange<Int>? = nil) throws -> [CalendarException] {
+        guard let calendar = activeCalendar else { throw UserError(L("Takvim bulunamadı.")) }
+        let catalog = try HolidayStore.catalog()
+        return HolidayCatalog.missing(
+            catalog.holidays(in: country, years: years ?? catalog.years), in: calendarExceptions, calendarId: calendar.id
+        )
     }
 }

@@ -41,6 +41,7 @@ public final class DatabaseManager: Sendable {
         V1_InitialSchema.register(in: &migrator)
         V2_CustomerName.register(in: &migrator)
         V3_ProjectLogos.register(in: &migrator)
+        V4_ProjectRegions.register(in: &migrator)
         return migrator
     }
 

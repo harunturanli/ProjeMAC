@@ -18,7 +18,7 @@ struct CustomerDashboardPage: View {
             if !letterhead.isEmpty { header }
             VStack(alignment: .leading, spacing: 3) {
                 Text(vm.project.name).font(.system(size: 26, weight: .bold)).lineLimit(2)
-                Text(L("Proje Durum Özeti · \(DateText.format(summary.now))")).font(.system(size: 13)).foregroundStyle(.secondary)
+                Text(L("Proje Durum Özeti · \(vm.formats.date(summary.now))")).font(.system(size: 13)).foregroundStyle(.secondary)
             }
             DashboardView(vm: vm, now: summary.now, isForCustomer: true).customerPage(summary, width: Self.width - Self.margin * 2)
         }

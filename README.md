@@ -88,7 +88,7 @@ The screenshots show the Turkish interface; the app is also available in English
 - **Row Editing:** Multiple selection, cut/copy/paste between projects, collapsing summary tasks, moving by dragging, duplicating with subtasks, a context menu, and typing dates into the Start and Finish cells.
 - **Working Calendar:** Working hours and breaks day by day, holidays, half days, extra working days and ready-made Turkish holidays (2025–2035).
 - **Quick Duration & Predecessor Entry:** `5d`, `4h`, `2w`, `0d` (becomes a milestone) and the syntax `2, 3SS+2d, 4FF-1d`.
-- **Updates Inside the App:** Tells you about a new version and, if you agree, downloads, verifies and installs it.
+- **Updates Inside the App:** Checks in the background at every start and shows what is new. Downloading and installing each wait for your approval.
 - **Background Operation:** When the last window is closed, the app stays open in the menu bar and the project comes back as you left it.
 - **Interactive Gantt & Tracking Gantt:** Drag bars to move dates, drag the right end to change the duration, orthogonal dependency arrows, slack line, gray baseline bar and variance (`+1.0d`).
 - **Dashboard:** Actual and expected completion, finish, time remaining, cost, late and critical work, progress curve, phases, resource workload and items that need attention on one page; compares with the baseline if there is one, and a click on a task opens it in the Gantt chart.
@@ -167,7 +167,7 @@ Turkish, English, German and French. You choose the language on first launch and
 - Projects are kept only in `.mproj` files, where you choose to save them. The working copy of an open project is kept in the macOS temporary folder.
 - Settings such as language, appearance and company details are stored in your user account on this Mac.
 - There is no account, cloud sync or usage tracking.
-- The app checks GitHub for a new version at most once a day and sends no project data. You can turn this off in ProjeMAC > Settings.
+- The app checks GitHub for a new version each time it starts and sends no project data. You can turn this off in ProjeMAC > Settings.
 - **Help > Report a Bug** and **Make a Suggestion** open a draft in your mail app that contains only the app and macOS versions. Sending it is up to you.
 
 ---

@@ -27,10 +27,15 @@ struct MainMenuCommands: Commands {
 
     // MARK: ProjeMAC
 
+    /// In the app menu, where macOS users look for it, and under Help
+    private var updateButton: some View {
+        Button(L("Güncellemeleri Kontrol Et…")) { Task { await AppUpdater.shared.check(userInitiated: true) } }
+    }
+
     private var appCommands: some Commands {
         CommandGroup(replacing: .appInfo) {
             Button(L("ProjeMAC Hakkında")) { AboutPanel.show() }
-            Button(L("Güncellemeleri Denetle…")) { Task { await AppUpdater.shared.check(userInitiated: true) } }
+            updateButton
         }
     }
 
@@ -253,6 +258,7 @@ struct MainMenuCommands: Commands {
         CommandGroup(replacing: .help) {
             Button(L("ProjeMAC Yardım")) { NSWorkspace.shared.open(Self.guide) }
                 .keyboardShortcut("?", modifiers: .command)
+            updateButton
             Divider()
             Button(L("Hata Bildir")) { Feedback.bug.compose() }
             Button(L("Öneride Bulun")) { Feedback.suggestion.compose() }

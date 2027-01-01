@@ -9,7 +9,9 @@ struct UpdateTests {
     private func version(_ text: String) throws -> AppVersion { try #require(AppVersion(text)) }
 
     @Test("Sürümler sayı olarak karşılaştırılır", arguments: [
-        ("1.0.3", "1.0.4"), ("1.0.9", "1.0.10"), ("v1.9", "v2.0"), ("1.0", "1.0.1")
+        ("1.0.3", "1.0.4"), ("1.0.9", "1.0.10"), ("v1.9", "v2.0"), ("1.0", "1.0.1"),
+        ("1.0.0-alpha", "1.0.0-alpha.1"), ("1.0.0-alpha.1", "1.0.0-alpha.beta"), ("1.0.0-alpha.beta", "1.0.0-beta"),
+        ("1.0.0-beta.2", "1.0.0-beta.11"), ("1.0.0-rc.1", "1.0.0"), ("1.2.2", "1.3.0-beta")
     ])
     func ordering(older: String, newer: String) throws {
         #expect(try version(older) < version(newer))
@@ -19,25 +21,27 @@ struct UpdateTests {
     @Test("Eksik parça sıfır sayılır, geçersiz sürüm okunmaz")
     func parsing() throws {
         #expect(try version("1.0") == version("v1.0.0"))
-        for bad in ["", "v", "1.x", "1..2", "1.0-beta", "-1"] { #expect(AppVersion(bad) == nil) }
+        #expect(try version("1.0.0+5") == version("1.0.0+9"), "Derleme bilgisi sıralamayı etkilemez")
+        #expect(try !version("2.0.0-beta.1+5").isStable && version("2.0.0-beta.1+5").description == "2.0.0-beta.1")
+        for bad in ["", "v", "1.x", "1..2", "-1", "+1.0", "1.0-", "1.0-beta..1", "1.0-01", "1.0+", "1.0-ş", "99999999999999999999.0"] { #expect(AppVersion(bad) == nil) }
     }
 
-    private func json(digest: String?) -> Data {
+    private func json(digest: String?, tag: String = "v1.1.0", flags: String = "", download: String = "https://github.com/o/r/A.dmg") -> Data {
         let asset = digest.map { #""digest":"\#($0)","# } ?? ""
         return Data(#"""
-        {"tag_name":"v1.1.0","html_url":"https://github.com/o/r/releases/tag/v1.1.0",
+        {"tag_name":"\#(tag)",\#(flags)"html_url":"https://github.com/o/r/releases/tag/v1.1.0",
          "body":"### Yenilikler\r\n- Tutar `₺5` ve [bağlantı](https://example.com)\r\n\r\n### Kurulum\r\n1. İndirin",
          "assets":[{"name":"baska.zip","browser_download_url":"https://example.com/z"},
-                   {"name":"A.dmg",\#(asset)"browser_download_url":"https://github.com/o/r/A.dmg"}]}
+                   {"name":"A.dmg",\#(asset)"browser_download_url":"\#(download)"}]}
         """#.utf8)
     }
 
     @Test("GitHub yanıtından sürüm, not ve özet okunur; kurulum adımları gösterilmez")
     func release() throws {
         let hash = String(repeating: "a1", count: 32)
-        let release = try AppRelease(githubJSON: json(digest: "sha256:" + hash), assetName: "A.dmg")
+        let release = try AppRelease(githubJSON: json(digest: "sha256:" + hash), repository: "o/r", assetName: "A.dmg")
         #expect(release.version == (try version("1.1.0")))
-        #expect(release.sha256 == hash)
+        #expect(release.sha256 == hash && release.isStable)
         #expect(release.downloadURL.lastPathComponent == "A.dmg")
         #expect(release.notes == "Yenilikler\n• Tutar ₺5 ve bağlantı")
         #expect(!release.notes.contains("Kurulum") && !release.notes.contains("İndirin"))
@@ -45,9 +49,36 @@ struct UpdateTests {
 
     @Test("Özeti veya paketi olmayan sürüm önerilmez")
     func incompleteRelease() {
-        #expect(throws: UpdateError.self) { try AppRelease(githubJSON: json(digest: nil), assetName: "A.dmg") }
+        #expect(throws: UpdateError.self) { try AppRelease(githubJSON: json(digest: nil), repository: "o/r", assetName: "A.dmg") }
         #expect(throws: UpdateError.self) {
-            try AppRelease(githubJSON: json(digest: "sha256:" + String(repeating: "a", count: 64)), assetName: "yok.dmg")
+            try AppRelease(githubJSON: json(digest: "sha256:" + String(repeating: "a", count: 64)), repository: "o/r", assetName: "yok.dmg")
+        }
+    }
+
+    @Test("Taslak ve ön sürümler kararlı sayılmaz", arguments: [
+        ("v1.1.0", #""draft":true,"#), ("v1.1.0", #""prerelease":true,"#), ("v1.1.0-beta.1", #""draft":false,"prerelease":false,"#)
+    ])
+    func unstable(tag: String, flags: String) throws {
+        let data = json(digest: "sha256:" + String(repeating: "a", count: 64), tag: tag, flags: flags)
+        #expect(try !AppRelease(githubJSON: data, repository: "o/r", assetName: "A.dmg").isStable)
+    }
+
+    @Test("Yalnızca deponun HTTPS adresleri kabul edilir", arguments: [
+        "http://github.com/o/r/A.dmg", "https://example.com/o/r/A.dmg", "https://github.com.example.com/o/r/A.dmg",
+        "https://github.com/other/r/A.dmg", "https://github.com/o/r/../../x/A.dmg", "https://a@github.com/o/r/A.dmg", "https://github.com:8443/o/r/A.dmg"
+    ])
+    func untrusted(address: String) {
+        let data = json(digest: "sha256:" + String(repeating: "a", count: 64), download: address)
+        #expect(throws: UpdateError.untrustedSource) { try AppRelease(githubJSON: data, repository: "o/r", assetName: "A.dmg") }
+    }
+
+    @Test("Yönlendirme yalnızca GitHub sunucularına izlenir")
+    func redirects() throws {
+        for (address, isTrusted) in [
+            ("https://release-assets.githubusercontent.com/x", true), ("https://api.github.com/x", true),
+            ("http://release-assets.githubusercontent.com/x", false), ("https://evilgithubusercontent.com/x", false)
+        ] {
+            #expect(AppRelease.isTrustedHost(try #require(URL(string: address))) == isTrusted)
         }
     }
 
@@ -57,23 +88,21 @@ struct UpdateTests {
         #expect(AppUpdater.shouldOffer(new, current: old, skipped: nil, userInitiated: false))
         #expect(!AppUpdater.shouldOffer(new, current: old, skipped: "1.0.4", userInitiated: false))
         #expect(AppUpdater.shouldOffer(new, current: old, skipped: "1.0.4", userInitiated: true))
+        #expect(try !AppUpdater.shouldOffer(version("1.1.0-beta"), current: old, skipped: nil, userInitiated: true))
         #expect(!AppUpdater.shouldOffer(old, current: old, skipped: nil, userInitiated: true))
         #expect(!AppUpdater.shouldOffer(old, current: new, skipped: nil, userInitiated: true))
     }
 
-    @Test("Otomatik denetim günde bir kezdir ve kapatılabilir") @MainActor
-    func schedule() throws {
+    @Test("Otomatik denetim her açılışta açıktır ve kapatılabilir") @MainActor
+    func automatic() throws {
         let name = "ProjeMAC-Test-Update" // sabit ad: her çalıştırma yeni bir tercih dosyası bırakmasın
         let defaults = try #require(UserDefaults(suiteName: name))
         defer { defaults.removePersistentDomain(forName: name) }
-        let now = Date()
-        #expect(AppUpdater.isAutomaticCheckDue(in: defaults, now: now))
-        defaults.set(now.addingTimeInterval(-3_600), forKey: AppUpdater.lastCheckKey)
-        #expect(!AppUpdater.isAutomaticCheckDue(in: defaults, now: now))
-        defaults.set(now.addingTimeInterval(-90_000), forKey: AppUpdater.lastCheckKey)
-        #expect(AppUpdater.isAutomaticCheckDue(in: defaults, now: now))
+        #expect(AppUpdater.isAutomaticCheckEnabled(in: defaults))
+        defaults.set(Date(), forKey: AppUpdater.lastCheckKey)
+        #expect(AppUpdater.isAutomaticCheckEnabled(in: defaults), "Az önce denetlenmiş olması fark etmez")
         defaults.set(false, forKey: AppUpdater.automaticKey)
-        #expect(!AppUpdater.isAutomaticCheckDue(in: defaults, now: now))
+        #expect(!AppUpdater.isAutomaticCheckEnabled(in: defaults))
     }
 
     // MARK: Kurulum (geçici klasördeki sahte uygulamalarla)

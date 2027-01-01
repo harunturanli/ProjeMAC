@@ -86,7 +86,7 @@ ProjeMAC, proje planlarını Mac'inizde hazırlamak ve izlemek için yerel bir u
 - **Satır Düzenleme:** Çoklu seçim, projeler arasında kes/kopyala/yapıştır, özet görevleri daraltma, sürükleyerek taşıma, alt görevleriyle çoğaltma, sağ tık menüsü ve Başlangıç/Bitiş hücresine tarih yazma.
 - **Çalışma Takvimi:** Gün gün çalışma ve mola saatleri, tatiller, yarım günler, ek çalışma günleri ve hazır Türkiye tatilleri (2025-2035).
 - **Hızlı Süre & Öncül Girişi:** `5g` / `5d`, `4s` / `4h`, `2hf`, `0g` (otomatik Kilometre Taşı) ve `2, 3SS+2g, 4FF-1g` sözdizimi.
-- **Uygulama içinden güncelleme:** Yeni sürüm çıkınca haber verir; onaylarsanız indirir, doğrular ve kurar. Bunun için günde en fazla bir kez GitHub'daki sürüm bilgisine bakar, proje verisi göndermez; ProjeMAC > Ayarlar bölümünden kapatılabilir.
+- **Uygulama içinden güncelleme:** Yeni sürüm çıkınca haber verir; indirmeden ve kurmadan önce ayrı ayrı onayınızı ister. Bunun için her açılışta GitHub'daki sürüm bilgisine bakar, proje verisi göndermez; ProjeMAC > Ayarlar bölümünden kapatılabilir.
 - **Arka Planda Çalışma:** Son pencere kapanınca uygulama menü çubuğunda açık kalır ve proje kaldığı yerden döner.
 - **Etkileşimli Gantt & Tracking Gantt:** Çubuk sürükleyerek tarih kaydırma, sağ uçtan süre uzatma/kısaltma, ortogonal bağımlılık okları, bolluk çizgisi, Baseline gri çubuğu ve gecikme sapması (`+1.0g`).
 - **Dashboard:** Tamamlanma ve beklenen ilerleme, bitiş, kalan süre, maliyet, geciken ve kritik işler, ilerleme eğrisi, aşamalar, kaynak iş yükü ve dikkat gerektirenler tek sayfada; baseline varsa ona göre karşılaştırır, görevlere tıklayınca Gantt'ta açar.
@@ -165,7 +165,7 @@ Türkçe, İngilizce, Almanca ve Fransızca. Dil ilk açılışta seçilir, sonr
 - Projeler yalnızca sizin seçtiğiniz yerdeki `.mproj` dosyalarında durur. Açık projenin çalışma kopyası macOS'in geçici klasöründe tutulur.
 - Dil, görünüm ve firma bilgileri gibi ayarlar bu Mac'teki kullanıcı hesabınızda saklanır.
 - Hesap, bulut eşitleme ya da kullanım takibi yoktur.
-- Uygulama, yeni sürüm için günde en fazla bir kez GitHub'a bakar ve proje verisi göndermez. ProjeMAC > Ayarlar bölümünden kapatılabilir.
+- Uygulama, yeni sürüm için her açılışta GitHub'a bakar ve proje verisi göndermez. ProjeMAC > Ayarlar bölümünden kapatılabilir.
 - **Yardım > Hata Bildir** ve **Öneride Bulun**, e-posta uygulamanızda yalnızca uygulama ve macOS sürümünü içeren bir taslak açar. Göndermek size kalır.
 
 ---

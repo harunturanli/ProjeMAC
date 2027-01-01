@@ -867,15 +867,15 @@ en: ProjeMAC {0} is available
 de: ProjeMAC {0} ist verfügbar
 fr: ProjeMAC {0} est disponible
 
-tr: Kullandığınız sürüm: {}. Güncelleme indirilir, doğrulanır ve ProjeMAC yeniden açılır.
-en: You have version {0}. The update is downloaded and verified, then ProjeMAC reopens.
-de: Sie verwenden Version {0}. Das Update wird geladen und überprüft, danach öffnet sich ProjeMAC neu.
-fr: Vous utilisez la version {0}. La mise à jour est téléchargée et vérifiée, puis ProjeMAC se rouvre.
+tr: Kullandığınız sürüm: {}. Güncelleme indirilip doğrulanır; kurmadan önce yeniden sorulur.
+en: You have version {0}. The update is downloaded and verified; you are asked again before it is installed.
+de: Sie verwenden Version {0}. Das Update wird geladen und überprüft; vor der Installation werden Sie noch einmal gefragt.
+fr: Vous utilisez la version {0}. La mise à jour est téléchargée et vérifiée ; une confirmation vous est demandée avant l'installation.
 
-tr: Güncelle
-en: Update
-de: Aktualisieren
-fr: Mettre à jour
+tr: Güncellemeyi İndir
+en: Download Update
+de: Update laden
+fr: Télécharger la mise à jour
 
 tr: Daha Sonra
 en: Later
@@ -902,15 +902,15 @@ en: The update is ready to install
 de: Das Update ist bereit zur Installation
 fr: La mise à jour est prête à être installée
 
-tr: ProjeMAC kapandığında yeni sürüm kurulur ve uygulama yeniden açılır.
-en: The new version is installed when ProjeMAC quits, and the app reopens.
-de: Die neue Version wird beim Beenden von ProjeMAC installiert, danach öffnet sich die App neu.
-fr: La nouvelle version est installée à la fermeture de ProjeMAC, puis l'app se rouvre.
+tr: Onaylarsanız ProjeMAC kapanır, yeni sürüm kurulur ve uygulama yeniden açılır.
+en: If you agree, ProjeMAC quits, the new version is installed and the app reopens.
+de: Wenn Sie zustimmen, wird ProjeMAC beendet, die neue Version installiert und die App wieder geöffnet.
+fr: Si vous acceptez, ProjeMAC se ferme, la nouvelle version est installée et l'app se rouvre.
 
-tr: Yeniden Başlat
-en: Restart
-de: Neu starten
-fr: Redémarrer
+tr: Kur ve Yeniden Başlat
+en: Install and Restart
+de: Installieren und neu starten
+fr: Installer et redémarrer
 
 tr: Güncelleme tamamlanamadı
 en: The update was not completed
@@ -947,7 +947,7 @@ en: Update
 de: Update
 fr: Mise à jour
 
-tr: Güncellemeleri Denetle…
+tr: Güncellemeleri Kontrol Et…
 en: Check for Updates…
 de: Nach Updates suchen …
 fr: Rechercher les mises à jour…
@@ -4221,5 +4221,10 @@ tr: Projeler geri yükleniyor…
 en: Restoring projects…
 de: Projekte werden wiederhergestellt …
 fr: Restauration des projets…
+
+tr: Güncelleme güvenilir bir adresten gelmiyor, bu yüzden indirilmedi.
+en: The update does not come from a trusted address, so it was not downloaded.
+de: Das Update stammt nicht von einer vertrauenswürdigen Adresse und wurde deshalb nicht geladen.
+fr: La mise à jour ne provient pas d'une adresse fiable ; elle n'a donc pas été téléchargée.
 """#
 }

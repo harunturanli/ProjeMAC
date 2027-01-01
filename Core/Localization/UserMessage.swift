@@ -21,6 +21,8 @@ public struct UserError: UserFacingError {
     }
 
     public var errorDescription: String? { message }
+    /// macOS shows its own sentence when a file cannot be opened or saved, and adds only this to it
+    public var failureReason: String? { message }
 }
 
 /// Turns errors into sentences for the user. System and database texts are technical and follow the language of macOS,

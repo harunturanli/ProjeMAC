@@ -59,7 +59,8 @@ public final class ProjectDocument: FileDocument, @unchecked Sendable {
     }
 
     private static func open(_ contents: Data?) throws -> (URL, DatabaseManager, String) {
-        guard let data = contents else { throw CocoaError(.fileReadCorruptFile) }
+        // SQLite takes an empty file for a new database, but here it is a project that has lost its contents
+        guard let data = contents, !data.isEmpty else { throw CocoaError(.fileReadCorruptFile) }
         try ImportFile.check(data, limit: ImportLimits.maxProjectFile)
         let folder = try TemporaryFolder()
         let dbURL = try folder.makeFile("project.mproj", contents: data)

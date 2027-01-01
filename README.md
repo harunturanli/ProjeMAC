@@ -12,7 +12,7 @@ Swift 6 + SwiftUI + AppKit (`NSTableView` & `CoreGraphics`) + SQLite (`GRDB.swif
 [![Sürüm](https://img.shields.io/github/v/release/harunturanli/projemac?label=S%C3%BCr%C3%BCm&color=2563eb)](https://github.com/harunturanli/projemac/releases/latest)
 [![Swift](https://img.shields.io/badge/Swift-6.0-F05138?logo=swift&logoColor=white)](https://swift.org)
 [![Downloads](https://img.shields.io/github/downloads/harunturanli/projemac/total?color=16a34a&logo=github&label=Downloads)](https://github.com/harunturanli/projemac/releases)
-[![Size](https://img.shields.io/badge/DMG-~4.7%20MB-16a34a)](https://github.com/harunturanli/projemac/releases/latest)
+[![Size](https://img.shields.io/badge/DMG-~5.4%20MB-16a34a)](https://github.com/harunturanli/projemac/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 ### [⬇️ ProjeMAC Son Sürümü (.dmg) İndir — Apple Silicon](https://github.com/harunturanli/projemac/releases/latest/download/ProjeMAC_aarch64.dmg)
@@ -33,6 +33,21 @@ Swift 6 + SwiftUI + AppKit (`NSTableView` & `CoreGraphics`) + SQLite (`GRDB.swif
 <div align="center">
   <img src="docs/assets/screenshot-tracking-light.png" alt="ProjeMAC Light Mode Tracking Gantt" width="880" />
   <p><em>Açık Mod — Görünüm sekmesi: Tracking Gantt, gri Baseline çubukları ve gün cinsinden sapmalar; görev paneli kapalı (örnek proje)</em></p>
+</div>
+
+<div align="center">
+  <img src="docs/assets/screenshot-resources.png" alt="ProjeMAC Kaynak Sayfası" width="880" />
+  <p><em>Kaynak Sayfası — satırda düzenleme, aşırı yük ve izin uyarıları (örnek proje)</em></p>
+</div>
+
+<div align="center">
+  <img src="docs/assets/screenshot-calendar.png" alt="ProjeMAC Çalışma Takvimi" width="620" />
+  <p><em>Çalışma Takvimi — gün gün çalışma ve mola saatleri; tatiller ikinci sekmede</em></p>
+</div>
+
+<div align="center">
+  <img src="docs/assets/screenshot-customer.png" alt="ProjeMAC Müşteri Çıktısı" width="880" />
+  <p><em>Müşteri Çıktısı — maliyet içermeyen, logolu ve firma adlı PNG (firma ve müşteri uydurmadır)</em></p>
 </div>
 
 ---

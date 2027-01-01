@@ -173,10 +173,18 @@ final class AppUpdater {
             let (file, response) = try await session.download(from: release.downloadURL, delegate: TrustedRedirects())
             defer { try? FileManager.default.removeItem(at: file) }
             try Self.requireSuccess(response)
+            let trust = UpdateTrust.ofThisApp
+            var signature: Data?
+            if trust.publicKey != nil, let url = release.signatureURL {
+                let (data, response) = try await session.data(from: url, delegate: TrustedRedirects())
+                try Self.requireSuccess(response)
+                signature = data
+            }
             let id = Self.bundleIdentifier
-            let result = try await Task.detached {
+            let result = try await Task.detached { [signature] in
                 try UpdateInstaller.verifyChecksum(of: file, sha256: release.sha256)
-                return try UpdateInstaller.stage(diskImage: file, version: release.version, bundleIdentifier: id, target: target)
+                try trust.verify(sha256: release.sha256, signature: signature)
+                return try UpdateInstaller.stage(diskImage: file, version: release.version, bundleIdentifier: id, target: target, trust: trust)
             }.value
             if Task.isCancelled {
                 try? FileManager.default.removeItem(at: result.folder)

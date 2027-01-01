@@ -4368,5 +4368,12 @@ tr: Bu projenin ekranlarında ve çıktılarında kullanılır; uygulama dilini 
 en: Used on the screens and in the exports of this project; the app's language does not change. Formats you have chosen yourself stay when the country changes.
 de: Gilt für Ansichten und Ausgaben dieses Projekts; die Sprache der App ändert sich nicht. Selbst gewählte Formate bleiben erhalten, wenn sich das Land ändert.
 fr: Utilisés dans les écrans et les exports de ce projet ; la langue de l'app ne change pas. Les formats que vous avez choisis sont conservés si le pays change.
+
+# Publisher of updates
+
+tr: Güncellemenin ProjeMAC'in yayıncısından geldiği doğrulanamadı, bu yüzden kurulmadı.
+en: The update could not be verified as coming from the publisher of ProjeMAC, so it was not installed.
+de: Es konnte nicht bestätigt werden, dass das Update vom Herausgeber von ProjeMAC stammt. Es wurde deshalb nicht installiert.
+fr: Impossible de vérifier que la mise à jour provient de l'éditeur de ProjeMAC ; elle n'a donc pas été installée.
 """#
 }

@@ -103,12 +103,24 @@ cat > "${DIST_DIR}/${APP_BUNDLE}/Contents/Info.plist" << 'PLIST'
 </plist>
 PLIST
 
+# Updates must carry a signature of this key; see Tools/installer/update_key.swift
+PUBLIC_KEY_FILE="Tools/installer/update_public_key.txt"
+if [ -s "${PUBLIC_KEY_FILE}" ]; then
+  /usr/libexec/PlistBuddy -c "Add :ProjeMACUpdateKey string $(tr -d '[:space:]' < "${PUBLIC_KEY_FILE}")" "${DIST_DIR}/${APP_BUNDLE}/Contents/Info.plist"
+fi
+
+# Libraries come from macOS alone; the build leaves the folders of Xcode in the search path
+BINARY="${DIST_DIR}/${APP_BUNDLE}/Contents/MacOS/${APP_NAME}"
+otool -l "${BINARY}" | awk '/LC_RPATH/ { found = 1 } found && $1 == "path" { print $2; found = 0 }' | sort -u | while read -r path; do
+  if [ "${path}" != /usr/lib/swift ]; then install_name_tool -delete_rpath "${path}" "${BINARY}"; fi
+done
+
 xattr -cr "${DIST_DIR}/${APP_BUNDLE}" || true
 if [ -n "${SIGN_IDENTITY}" ]; then
   # Notarization requires the hardened runtime and a secure timestamp
   codesign --force --options runtime --timestamp --sign "${SIGN_IDENTITY}" "${DIST_DIR}/${APP_BUNDLE}"
 else
-  codesign --force --deep --sign - --timestamp=none "${DIST_DIR}/${APP_BUNDLE}"
+  codesign --force --deep --options runtime --sign - --timestamp=none "${DIST_DIR}/${APP_BUNDLE}"
 fi
 codesign --verify --deep --strict "${DIST_DIR}/${APP_BUNDLE}"
 

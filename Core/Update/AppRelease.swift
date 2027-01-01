@@ -76,6 +76,8 @@ public struct AppRelease: Sendable {
     public let downloadURL: URL
     /// Lowercase hex; the download is refused when it does not match.
     public let sha256: String
+    /// The publisher's signature, a small file next to the download
+    public let signatureURL: URL?
     /// False for drafts and previews, which are never offered
     public let isStable: Bool
 
@@ -99,7 +101,8 @@ public struct AppRelease: Sendable {
               let asset = payload.assets.first(where: { $0.name == assetName }),
               let digest = asset.digest?.lowercased(), digest.hasPrefix("sha256:"), digest.count == 71
         else { throw UpdateError.incompleteRelease }
-        guard [payload.html_url, asset.browser_download_url].allSatisfy({ Self.isTrusted($0, repository: repository) }) else {
+        let signature = payload.assets.first { $0.name == assetName + ".sig" }?.browser_download_url
+        guard ([payload.html_url, asset.browser_download_url] + [signature].compactMap { $0 }).allSatisfy({ Self.isTrusted($0, repository: repository) }) else {
             throw UpdateError.untrustedSource
         }
         self.version = version
@@ -107,6 +110,7 @@ public struct AppRelease: Sendable {
         notes = Self.newsOnly(payload.body ?? "")
         pageURL = payload.html_url
         downloadURL = asset.browser_download_url
+        signatureURL = signature
         sha256 = String(digest.dropFirst(7))
     }
 
@@ -149,6 +153,7 @@ public enum UpdateError: UserFacingError, Equatable {
     case server(Int)
     case incompleteRelease
     case untrustedSource
+    case untrustedPublisher
     case checksumMismatch
     case invalidPackage
     case timedOut
@@ -159,6 +164,7 @@ public enum UpdateError: UserFacingError, Equatable {
         case .server(let code): return L("GitHub yanıt vermedi (hata \(code)). Biraz sonra yeniden deneyin.")
         case .incompleteRelease: return L("Yayındaki sürümün bilgileri eksik.")
         case .untrustedSource: return L("Güncelleme güvenilir bir adresten gelmiyor, bu yüzden indirilmedi.")
+        case .untrustedPublisher: return L("Güncellemenin ProjeMAC'in yayıncısından geldiği doğrulanamadı, bu yüzden kurulmadı.")
         case .checksumMismatch: return L("İndirilen dosya yayınlanan dosyayla eşleşmiyor, bu yüzden kurulmadı.")
         case .invalidPackage: return L("İndirilen paket doğrulanamadı, bu yüzden kurulmadı.")
         case .timedOut: return L("Paket zamanında açılamadı. Biraz sonra yeniden deneyin.")

@@ -25,9 +25,9 @@ public enum UpdateInstaller {
         }
     }
 
-    /// Copies the app out of the disk image and checks that it is the expected, intact version.
+    /// Copies the app out of the disk image and checks that it is the expected, intact version from the same publisher.
     public static func stage(
-        diskImage: URL, version: AppVersion, bundleIdentifier: String, target: URL
+        diskImage: URL, version: AppVersion, bundleIdentifier: String, target: URL, trust: UpdateTrust
     ) throws -> StagedUpdate {
         guard canReplace(target) else { throw UpdateError.notWritable }
         let fm = FileManager.default
@@ -51,6 +51,11 @@ public enum UpdateInstaller {
                   (info?["CFBundleShortVersionString"] as? String).flatMap(AppVersion.init) == version
             else { throw UpdateError.invalidPackage }
             try run("/usr/bin/codesign", ["--verify", "--deep", "--strict", app.path])
+            if let requirement = trust.requirement {
+                do { try run("/usr/bin/codesign", ["--verify", "-R", requirement, app.path]) } catch UpdateError.invalidPackage {
+                    throw UpdateError.untrustedPublisher
+                }
+            }
             return StagedUpdate(app: app, folder: folder, target: target)
         } catch {
             try? fm.removeItem(at: folder)

@@ -5,6 +5,7 @@
 #
 # Result, in OUT_DIR (default .build/installer, so that an app running from dist/ is left alone):
 #   ProjeMAC_aarch64.dmg            the bare app; the updater of installed versions expects this name and content
+#   ProjeMAC_aarch64.dmg.sig        its signature, once there is an update key (see update_key.swift); publish both
 #   ProjeMAC_Installer_aarch64.dmg  the installer package for new users
 #
 # Optional environment:
@@ -12,6 +13,7 @@
 #   SIGN_IDENTITY       "Developer ID Application: Name (TEAMID)"; without it the app is signed ad hoc
 #   INSTALLER_IDENTITY  "Developer ID Installer: Name (TEAMID)"; without it the package is unsigned
 #   NOTARY_PROFILE      keychain profile from `xcrun notarytool store-credentials`; needs both identities
+#   RELEASE=1           for a version that is published: stops unless everything is signed and notarized
 set -euo pipefail
 
 cd "$(dirname "$0")/../.."
@@ -25,6 +27,11 @@ OUT_DIR="${OUT_DIR:-.build/installer}"
 
 if [ -n "$NOTARY_PROFILE" ] && { [ -z "$SIGN_IDENTITY" ] || [ -z "$INSTALLER_IDENTITY" ]; }; then
   echo "NOTARY_PROFILE needs SIGN_IDENTITY and INSTALLER_IDENTITY." >&2
+  exit 1
+fi
+public_key="$here/update_public_key.txt"
+if [ "${RELEASE:-0}" = 1 ] && { [ -z "$NOTARY_PROFILE" ] || [ ! -s "$public_key" ]; }; then
+  echo "RELEASE=1 needs NOTARY_PROFILE, both identities and an update key (swift $here/update_key.swift create)." >&2
   exit 1
 fi
 case "$ARCHS" in
@@ -65,6 +72,7 @@ notarize "$app"
 mkdir "$work/update"
 ditto "$app" "$work/update/ProjeMAC.app"
 make_image "$work/update" "ProjeMAC" "$OUT_DIR/ProjeMAC_aarch64.dmg"
+if [ -s "$public_key" ]; then swift "$here/update_key.swift" sign "$OUT_DIR/ProjeMAC_aarch64.dmg"; fi
 
 # 3. The package
 mkdir "$work/root" "$work/packages"

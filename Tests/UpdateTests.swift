@@ -105,6 +105,24 @@ struct UpdateTests {
         #expect(!AppUpdater.isAutomaticCheckEnabled(in: defaults))
     }
 
+    @Test("Anahtarlı sürüm yalnızca yayıncının imzaladığı güncellemeyi kabul eder")
+    func publisherSignature() throws {
+        let key = Curve25519.Signing.PrivateKey(), hash = String(repeating: "a", count: 64)
+        let trust = UpdateTrust(publicKey: key.publicKey.rawRepresentation)
+        func signature(_ key: Curve25519.Signing.PrivateKey, _ hash: String) throws -> Data {
+            Data((try key.signature(for: UpdateTrust.message(sha256: hash)).base64EncodedString() + "\n").utf8)
+        }
+        let good = try signature(key, hash)
+        try trust.verify(sha256: hash, signature: good)
+        for (bad, sum) in [(nil, hash), (good, String(repeating: "b", count: 64)), (try signature(.init(), hash), hash), (Data("x".utf8), hash)] {
+            #expect(throws: UpdateError.untrustedPublisher) { try trust.verify(sha256: sum, signature: bad) }
+        }
+        #expect(throws: UpdateError.untrustedPublisher, "Bozuk anahtar hiçbir şeyi kabul etmez") {
+            try UpdateTrust(publicKey: Data()).verify(sha256: hash, signature: good)
+        }
+        try UpdateTrust().verify(sha256: hash, signature: nil)
+    }
+
     // MARK: Kurulum (geçici klasördeki sahte uygulamalarla)
 
     private func shell(_ tool: String, _ arguments: [String]) throws {
@@ -153,14 +171,21 @@ struct UpdateTests {
 
         let new = try version("1.1")
         #expect(throws: UpdateError.self) {
-            try UpdateInstaller.stage(diskImage: dmg, version: version("1.2"), bundleIdentifier: "test.fake", target: target)
+            try UpdateInstaller.stage(diskImage: dmg, version: version("1.2"), bundleIdentifier: "test.fake", target: target, trust: UpdateTrust())
         }
         #expect(throws: UpdateError.self) {
-            try UpdateInstaller.stage(diskImage: dmg, version: new, bundleIdentifier: "test.other", target: target)
+            try UpdateInstaller.stage(diskImage: dmg, version: new, bundleIdentifier: "test.other", target: target, trust: UpdateTrust())
+        }
+        for team in ["ABCDE12345", "A\" or true"] {
+            #expect(throws: UpdateError.untrustedPublisher, "Başka yayıncının paketi") {
+                try UpdateInstaller.stage(
+                    diskImage: dmg, version: new, bundleIdentifier: "test.fake", target: target, trust: UpdateTrust(teamIdentifier: team)
+                )
+            }
         }
         #expect(installedVersion(target) == "1.0")
 
-        let staged = try UpdateInstaller.stage(diskImage: dmg, version: new, bundleIdentifier: "test.fake", target: target)
+        let staged = try UpdateInstaller.stage(diskImage: dmg, version: new, bundleIdentifier: "test.fake", target: target, trust: UpdateTrust())
         let app = Process()
         app.executableURL = URL(fileURLWithPath: "/bin/sleep")
         app.arguments = ["2"]

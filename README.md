@@ -9,12 +9,15 @@
 Swift 6 + SwiftUI + AppKit (`NSTableView` & `CoreGraphics`) + SQLite (`GRDB.swift`) ile geliştirilmiştir. Her proje taşınabilir tek bir `.mproj` dosyasında saklanır.
 
 [![macOS](https://img.shields.io/badge/macOS-14.0%2B-000000?logo=apple&logoColor=white)](https://github.com/harunturanli/projemac/releases)
+[![Sürüm](https://img.shields.io/github/v/release/harunturanli/projemac?label=S%C3%BCr%C3%BCm&color=2563eb)](https://github.com/harunturanli/projemac/releases/latest)
 [![Swift](https://img.shields.io/badge/Swift-6.0-F05138?logo=swift&logoColor=white)](https://swift.org)
 [![Downloads](https://img.shields.io/github/downloads/harunturanli/projemac/total?color=16a34a&logo=github&label=Downloads)](https://github.com/harunturanli/projemac/releases)
-[![Size](https://img.shields.io/badge/DMG-~4.6%20MB-16a34a)](https://github.com/harunturanli/projemac/releases/latest)
+[![Size](https://img.shields.io/badge/DMG-~4.7%20MB-16a34a)](https://github.com/harunturanli/projemac/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-### [⬇️ ProjeMAC v1.0.0 (.dmg) İndir — Apple Silicon](https://github.com/harunturanli/projemac/releases/download/v1.0.0/ProjeMAC_aarch64.dmg)
+### [⬇️ ProjeMAC Son Sürümü (.dmg) İndir — Apple Silicon](https://github.com/harunturanli/projemac/releases/latest/download/ProjeMAC_aarch64.dmg)
+
+[Sürüm notları](CHANGELOG.md)
 
 </div>
 
@@ -39,10 +42,10 @@ Swift 6 + SwiftUI + AppKit (`NSTableView` & `CoreGraphics`) + SQLite (`GRDB.swif
 ### ⚡ Yüksek Performanslı CPM Çizelgeleme Motoru (`Actor`)
 - **2.000+ görevli projelerde < 60 ms** yeniden hesaplama hızı (Release benchmark: ~58 ms).
 - Topolojik sıralama (Kahn) ile **Forward Pass (`ES`, `EF`)** ve **Backward Pass (`LS`, `LF`)**.
-- 4 bağımlılık türünün tamamı (**`FS`, `SS`, `FF`, `SF`**) + pozitif **Lag** ve negatif **Lead** desteği.
+- 4 bağımlılık türünün tamamı (**`FS`, `SS`, `FF`, `SF`**) + pozitif **Lag** ve negatif **Lead** desteği; özet görevlere verilen bağlar alt görevlere uygulanır.
 - 8 görev kısıtının tamamı (**`ASAP`, `ALAP`, `MSO`, `MFO`, `SNET`, `SNLT`, `FNET`, `FNLT`**) ve Otomatik/Manuel planlama modu.
 - **Total Slack**, **Free Slack** ve **Kritik Yol (Critical Path)** otomatik vurgusu.
-- **Çakışma Çözücü (Violation Resolver):** Döngüsel bağımlılık (`A → B → C → A`) ve imkânsız kısıt çakışmalarında tek tıkla çözüm önerileri.
+- **Çakışma Çözücü (Violation Resolver):** Döngüsel bağımlılık (`A → B → C → A`) ve imkânsız kısıt veya son tarih çakışmalarında tek tıkla çözüm önerileri.
 - **Türkiye Resmi & Dini Tatilleri (2025–2035):** Tek tıkla çalışma takvimine 100 tatil kaydı yükleme.
 
 ### 📊 Alışkanlık Koruyan Modern Apple Arayüzü
@@ -53,11 +56,11 @@ Swift 6 + SwiftUI + AppKit (`NSTableView` & `CoreGraphics`) + SQLite (`GRDB.swif
 - **`⌘K` Komut Paleti & `⌘I` Inspector:** Komutlara, görünümlere ve görevlere Spotlight hızında erişim; atomik `⌘Z` / `⌘⇧Z` geri al / yinele.
 
 ### 💰 Kaynak Sayfası, Maliyet ve Dosya Uyumluluğu
-- **Kaynak Sayfası (Resource Sheet):** İşgücü, Malzeme ve Maliyet kaynakları; çoklu görev ataması ve özet görevlere otomatik maliyet yuvarlama (`Sabit + Çalışma Saati × Ücret + Kullanım Başı`).
-- **Taşınabilir `.mproj` Formatı:** Her proje dosyası kendi başına tam bir SQLite (WAL) veritabanıdır.
+- **Kaynak Sayfası (Resource Sheet):** İşgücü, Malzeme ve Maliyet kaynakları; çoklu görev ataması ve özet görevlere otomatik maliyet yuvarlama (işgücü: `Sabit + Çalışma Saati × Ücret + Kullanım Başı`; malzeme ve maliyet kaynakları saatle değil, birimle çarpılır).
+- **Taşınabilir `.mproj` Formatı:** Her proje dosyası kendi başına tam bir SQLite (WAL) veritabanıdır; değişiklikler tek işlemde (transaction) yazılır.
 - **MS Project XML (`.xml` / MSPDI):** Harici bağımlılık olmadan görev, hiyerarşi, bağımlılık, kısıt, kaynak ve atamaları içe ve dışa aktarma (takvim ve baseline aktarılmaz).
 - **MS Project `.mpp` Köprüsü (isteğe bağlı):** `mpxj-bridge` yan servisi uygulamayla birlikte gelmez; `Tools/mpxj-bridge/` kaynağından derleyip `ProjeMAC.app/Contents/Helpers/` içine koymanız gerekir. Alternatif: dosyayı MS Project'te `.xml` olarak kaydedin.
-- **CSV (UTF-8 BOM) & Baskıya Hazır PDF / PNG:** Türkçe Excel uyumlu CSV, çok sayfalı vektör **PDF** (`A4/A3/Letter`) ve 2x Retina **PNG** Gantt çıktısı.
+- **CSV (UTF-8 BOM) & Baskıya Hazır PDF / PNG:** Türkçe Excel uyumlu CSV (sütunlar başlıklarından tanınır), çok sayfalı vektör **PDF** (`A4/A3/Letter`) ve tüm görevleri içeren **PNG** Gantt çıktısı (2x Retina; çok uzun projelerde 1x).
 
 ---
 
@@ -92,7 +95,7 @@ Gereksinimler: **macOS 14.0+**, **Xcode 16+** veya **Swift 6.0+**.
 ```bash
 git clone https://github.com/harunturanli/projemac.git
 cd projemac
-swift test -c release
+swift test
 chmod +x build_app.sh
 ./build_app.sh
 open dist/ProjeMAC.app

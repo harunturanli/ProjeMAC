@@ -1,0 +1,44 @@
+# Sürüm Notları
+
+## 1.0.1
+
+Hata düzeltme sürümü. 1.0.0'da veri kaybına yol açabilen hatalar giderildiği için tüm kullanıcıların güncellemesi önerilir.
+
+### Veri güvenliği
+- Silme, geri alma ve içe aktarma işlemleri artık dosyaya eksiksiz ve tek işlemde yazılıyor.
+- Kaydedilmemiş değişiklikler macOS'a bildiriliyor; belge kapatılırken otomatik kaydediliyor veya uyarı çıkıyor.
+- Hesaplama sürerken yapılan değişiklikler kaybolmuyor.
+
+### Çizelgeleme ve maliyet
+- Özet görevlere verilen bağımlılıklar uygulanıyor; uygulanamayan bağ türlerinde uyarı çıkıyor.
+- `ALAP` görevlerin bitişi ertesi sabaha kaymıyor ve ardılıyla çakışmıyor.
+- Öncülü olmayan görevlerde de aşılan son tarihler (`SNLT`, `FNLT`) bildiriliyor.
+- Malzeme ve maliyet kaynakları çalışma saatiyle çarpılmıyor.
+- Türkiye tatilleri ikinci kez yüklendiğinde çoğalmıyor.
+
+### İçe ve dışa aktarma
+- PDF ve PNG çıktısında görev adları, tarihler ve zaman ekseni görünüyor; PNG tüm görevleri içeriyor.
+- MS Project XML: kısıt tarihi ve manuel planlama modu korunuyor; baseline içeren dosyalarda süre ve bağımlılıklar bozulmuyor.
+- CSV: sütunlar başlıklarından tanınıyor, uygulamanın kendi CSV dosyası doğru içe aktarılıyor. Dışa aktarmaya "Sabit Maliyet" sütunu eklendi.
+
+### Arayüz
+- Tablo ve Gantt satırları hizalı, içerik pencereden taşmıyor; Gantt üzerinde dikey kaydırma çalışıyor.
+- Hücreye yazarken ekran yenilenince metin silinmiyor.
+- Geçersiz öncül girildiğinde mevcut bağlar korunuyor ve uyarı çıkıyor.
+- Girintileme ve çıkıntılama alt görevleri de taşıyor.
+- Komut paletinde `ESC` ve Türkçe karakterli arama çalışıyor; seçilen görev tabloda görünür hale geliyor.
+- Geri Al / Yinele Düzen menüsünde; kayıt penceresinde "Vazgeç" dendikten sonra da çalışıyor.
+
+### Güncellemeden önce bilmeniz gerekenler
+- Malzeme veya maliyet kaynağı kullanan projelerde **toplam maliyet değişebilir**.
+- Özet göreve bağlı görevlerin **tarihleri kayabilir**; bu bağlar önceden yok sayılıyordu.
+- Çıkıntılanan görevin altındaki kardeş görevler artık onun alt görevi olur.
+- 1.0.0'da iki kez yüklenmiş tatil kayıtları otomatik silinmez.
+
+### Bilinen sınırlar
+- `.mpp` dosyaları için gereken dönüştürücü uygulamayla birlikte gelmez. Dosyayı MS Project'te `.xml` olarak kaydedip içe aktarabilirsiniz.
+- XML aktarımında takvim ve baseline bilgisi taşınmaz.
+
+## 1.0.0
+
+İlk sürüm.

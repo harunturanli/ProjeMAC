@@ -72,7 +72,8 @@ struct RegionTests {
         try withTemporaryFile(text("2027-01-01"), ext: "json") { bundled in
             for (data, expected) in [(text("2027-02-01"), "2027-02-01"), (text("2026-02-01"), "2027-01-01"), (Data("x".utf8), "2027-01-01")] {
                 try withTemporaryFile(data, ext: "json") { cache in
-                    #expect(try HolidayStore.read(bundled: bundled, cache: cache).generated == expected)
+                    let used = try HolidayStore.read(bundled: bundled, cache: cache).generated
+                    #expect(used == expected)
                 }
             }
         }

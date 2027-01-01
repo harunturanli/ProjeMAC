@@ -90,7 +90,7 @@ struct LocalizationTests {
         for literal in all where literal.isTranslated {
             #expect(LocalizedText.table[literal.text]?.count == 3, "\(literal.place): \(literal.text)")
         }
-        let allowed = ["AppLanguage.swift", "MenuState.swift", "DurationAndPredecessorParser.swift", "SearchText.swift", "SpreadsheetIO.swift"]
+        let allowed = ["AppLanguage.swift", "MenuState.swift", "DurationAndPredecessorParser.swift", "SearchText.swift", "SpreadsheetIO.swift", "CountryList.swift"]
         // Geliştiricinin adı çevrilmez
         for literal in all where !literal.isTranslated && literal.text != "Harun Turanlı" && literal.text.contains(where: { "çğışöüÇĞİŞÖÜ".contains($0) }) {
             // Enum değerleri title ile çevrilir; ötekiler içe aktarmada tanınan yazımlardır

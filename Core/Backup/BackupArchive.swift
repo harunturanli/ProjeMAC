@@ -291,7 +291,7 @@ public enum BackupArchive {
             }
             guard let result else { throw BackupError.unusableProject(name) }
             return result
-        } catch let error as DatabaseError where error.primaryResultCode != .SQLITE_FULL {
+        } catch let error as DatabaseError where error.resultCode != .SQLITE_FULL {
             throw BackupError.unusableProject(name)
         }
     }

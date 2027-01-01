@@ -70,10 +70,15 @@ make_image "$work/update" "ProjeMAC" "$OUT_DIR/ProjeMAC_aarch64.dmg"
 mkdir "$work/root" "$work/packages"
 ditto "$app" "$work/root/ProjeMAC.app"
 pkgbuild --analyze --root "$work/root" "$work/component.plist"
+# Newer versions of pkgbuild leave out keys that have their usual value
+set_flag() {
+  /usr/libexec/PlistBuddy -c "Set :0:$1 $2" "$work/component.plist" 2>/dev/null \
+    || /usr/libexec/PlistBuddy -c "Add :0:$1 bool $2" "$work/component.plist"
+}
 # Always to Applications, also when another copy of the app lies elsewhere
-/usr/libexec/PlistBuddy -c "Set :0:BundleIsRelocatable false" "$work/component.plist"
+set_flag BundleIsRelocatable false
 # The chosen version is installed, also over a newer one
-/usr/libexec/PlistBuddy -c "Set :0:BundleIsVersionChecked false" "$work/component.plist"
+set_flag BundleIsVersionChecked false
 pkgbuild --root "$work/root" --component-plist "$work/component.plist" --scripts "$here/scripts" \
   --install-location /Applications --identifier com.projemac.app.pkg --version "$version" \
   "$work/packages/component.pkg"

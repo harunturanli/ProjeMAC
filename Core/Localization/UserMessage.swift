@@ -48,7 +48,7 @@ public enum UserMessage {
     }
 
     private static func explain(_ error: DatabaseError) -> String {
-        switch error.primaryResultCode {
+        switch error.resultCode {
         case .SQLITE_FULL: return diskFull
         case .SQLITE_PERM, .SQLITE_READONLY, .SQLITE_CANTOPEN: return noPermission
         case .SQLITE_CORRUPT, .SQLITE_NOTADB: return damaged

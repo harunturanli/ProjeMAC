@@ -3639,5 +3639,62 @@ tr: Devam
 en: Continue
 de: Weiter
 fr: Continuer
+
+# Feedback by e-mail
+
+tr: Hata Bildir
+en: Report a Bug
+de: Fehler melden
+fr: Signaler un bug
+
+tr: Öneride Bulun
+en: Make a Suggestion
+de: Vorschlag machen
+fr: Faire une suggestion
+
+tr: [Hata] {} - {}
+en: [Bug] {0} - {1}
+de: [Fehler] {0} - {1}
+fr: [Bug] {0} - {1}
+
+tr: [Öneri] {} - {}
+en: [Suggestion] {0} - {1}
+de: [Vorschlag] {0} - {1}
+fr: [Suggestion] {0} - {1}
+
+tr: Ne oldu?\n\n\nNe olmasını bekliyordunuz?\n\n\nHatayı yeniden oluşturmak için adımlar:\n1. \n2. \n3. \n
+en: What happened?\n\n\nWhat did you expect to happen?\n\n\nSteps to reproduce the bug:\n1. \n2. \n3. \n
+de: Was ist passiert?\n\n\nWas haben Sie erwartet?\n\n\nSchritte, um den Fehler nachzustellen:\n1. \n2. \n3. \n
+fr: Que s'est-il passé ?\n\n\nÀ quoi vous attendiez-vous ?\n\n\nÉtapes pour reproduire le bug :\n1. \n2. \n3. \n
+
+tr: Öneriniz nedir?\n\n\nHangi işinizi kolaylaştırır?\n\n\nŞu anda bunu nasıl yapıyorsunuz?\n\n
+en: What do you suggest?\n\n\nWhat would it make easier for you?\n\n\nHow do you do this today?\n\n
+de: Was schlagen Sie vor?\n\n\nWas würde es Ihnen erleichtern?\n\n\nWie machen Sie das heute?\n\n
+fr: Que suggérez-vous ?\n\n\nQu'est-ce que cela vous faciliterait ?\n\n\nComment faites-vous aujourd'hui ?\n\n
+
+tr: ProjeMAC sürümü: {}
+en: ProjeMAC version: {0}
+de: ProjeMAC-Version: {0}
+fr: Version de ProjeMAC : {0}
+
+tr: macOS sürümü: {}
+en: macOS version: {0}
+de: macOS-Version: {0}
+fr: Version de macOS : {0}
+
+tr: E-posta uygulaması açılamadı
+en: The mail app could not be opened
+de: Das Mail-Programm konnte nicht geöffnet werden
+fr: Impossible d'ouvrir l'app de messagerie
+
+tr: Bize şu adresten yazabilirsiniz: {}
+en: You can write to us at: {0}
+de: Sie können uns hier schreiben: {0}
+fr: Vous pouvez nous écrire à : {0}
+
+tr: Adresi Kopyala
+en: Copy Address
+de: Adresse kopieren
+fr: Copier l'adresse
 """#
 }

@@ -20,6 +20,7 @@ struct ProjeMACApp: App {
             UndoCommands(language: language)
             TaskCommands(language: language)
             UpdateCommands(language: language)
+            FeedbackCommands(language: language)
         }
     }
 }

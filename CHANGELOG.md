@@ -2,6 +2,7 @@
 
 ## Yayınlanmamış
 
+- Lisans değişti: bu sürümden itibaren PolyForm Noncommercial 1.0.0. Kaynak kod erişilebilir kalıyor, ticari kullanım yazılı izin gerektiriyor (hrn@trnl.net). 1.2.2 ve önceki sürümler MIT lisansıyla kalıyor.
 - ProjeMAC artık Türkçenin yanında İngilizce, Almanca ve Fransızca. Dil, üst şeritte görünüm modunun yanındaki küre düğmesinden seçiliyor ve açık bütün pencerelerde hemen değişiyor. macOS'in kendi eklediği bazı menü satırları uygulama yeniden açılınca değişiyor.
 - Ekranlar, mesajlar, Dashboard, PDF, PNG, CSV, müşteri çıktıları, tatil adları ve örnek proje seçilen dilde. Tarih, sayı, para ve süre birimleri de dile uyuyor (`5g`, `5d`, `5T`, `5j`). Projenize yazdığınız adlar ve notlar çevrilmiyor.
 - Süre birimleri ve CSV başlıkları hangi dilde yazılmış olursa olsun tanınıyor. İngilizce CSV'de sütunlar virgülle ayrılıyor.

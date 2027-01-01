@@ -79,7 +79,13 @@ pkgbuild --root "$work/root" --component-plist "$work/component.plist" --scripts
   "$work/packages/component.pkg"
 
 cp -R "$here/resources" "$work/resources"
-cp LICENSE "$work/resources/license.txt"
+# As HTML, because the installer guesses the encoding of plain text
+{
+  echo '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><style>:root { color-scheme: light dark; }'
+  echo 'pre { font: 12px -apple-system, sans-serif; white-space: pre-wrap; }</style></head><body><pre>'
+  cat NOTICE <(echo; echo) LICENSE | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g'
+  echo '</pre></body></html>'
+} > "$work/resources/license.html"
 sips -z 110 110 docs/assets/logo.png --out "$work/resources/background.png" >/dev/null
 sed -e "s/@VERSION@/$version/" -e "s/@ARCHS@/${ARCHS// /,}/" "$here/distribution.xml" > "$work/distribution.xml"
 

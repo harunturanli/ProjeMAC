@@ -15,7 +15,7 @@ Swift 6 + SwiftUI + AppKit (`NSTableView` & `CoreGraphics`) + SQLite (`GRDB.swif
 [![Swift](https://img.shields.io/badge/Swift-6.0-F05138?logo=swift&logoColor=white)](https://swift.org)
 [![Downloads](https://img.shields.io/github/downloads/harunturanli/projemac/total?color=16a34a&logo=github&label=Downloads)](https://github.com/harunturanli/projemac/releases)
 [![Size](https://img.shields.io/badge/DMG-~5.7%20MB-16a34a)](https://github.com/harunturanli/projemac/releases/latest)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/License-PolyForm%20Noncommercial%201.0.0-blue.svg)](LICENSE)
 
 ### [⬇️ ProjeMAC Son Sürümü (.dmg) İndir — Apple Silicon](https://github.com/harunturanli/projemac/releases/latest/download/ProjeMAC_aarch64.dmg)
 
@@ -203,7 +203,13 @@ Kurulum paketi (PKG içeren DMG) `Tools/installer/build_installer.sh` ile hazır
 
 ## Lisans
 
-Bu proje [MIT Lisansı](LICENSE) altında açık kaynak olarak lisanslanmıştır.
+ProjeMAC'in **kaynak kodu erişilebilirdir**: kod incelenebilir; ticari olmayan kullanım, değişiklik ve paylaşım [PolyForm Noncommercial License 1.0.0](LICENSE) kapsamında serbesttir.
+
+- **Ticari kullanım için önceden yazılı izin gerekir:** [hrn@trnl.net](mailto:hrn@trnl.net)
+- 1.2.2 ve önceki sürümler [MIT Lisansı](docs/licenses/MIT-1.2.2-and-earlier.txt) ile yayınlandı; o sürümlerin kopyalarında bu lisans geçerliliğini korur.
+- Üçüncü taraf bileşenler kendi lisanslarına tabidir: [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt)
+
+Telif hakkı © 2027 Harun Turanlı / TrnL Software
 
 ---
 

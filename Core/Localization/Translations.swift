@@ -3838,5 +3838,27 @@ tr: ProjeMAC Yardım
 en: ProjeMAC Help
 de: ProjeMAC-Hilfe
 fr: Aide ProjeMAC
+
+# About and license
+
+tr: Kaynak kodu erişilebilir yazılım, PolyForm Noncommercial License 1.0.0 ile lisanslanmıştır.
+en: Source-available software, licensed under the PolyForm Noncommercial License 1.0.0.
+de: Software mit einsehbarem Quellcode, lizenziert unter der PolyForm Noncommercial License 1.0.0.
+fr: Logiciel à code source accessible, sous licence PolyForm Noncommercial License 1.0.0.
+
+tr: Ticari kullanım için önceden yazılı izin gerekir: {}
+en: Commercial use requires prior written permission: {0}
+de: Die kommerzielle Nutzung erfordert eine vorherige schriftliche Genehmigung: {0}
+fr: L'utilisation commerciale nécessite une autorisation écrite préalable : {0}
+
+tr: Lisans
+en: License
+de: Lizenz
+fr: Licence
+
+tr: Üçüncü taraf bildirimleri
+en: Third-party notices
+de: Hinweise zu Drittanbietern
+fr: Mentions des tiers
 """#
 }

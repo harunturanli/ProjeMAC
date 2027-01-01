@@ -15,7 +15,7 @@ Built with Swift 6 + SwiftUI + AppKit (`NSTableView` & `CoreGraphics`) + SQLite 
 [![Swift](https://img.shields.io/badge/Swift-6.0-F05138?logo=swift&logoColor=white)](https://swift.org)
 [![Downloads](https://img.shields.io/github/downloads/harunturanli/projemac/total?color=16a34a&logo=github&label=Downloads)](https://github.com/harunturanli/projemac/releases)
 [![Size](https://img.shields.io/badge/DMG-~5.7%20MB-16a34a)](https://github.com/harunturanli/projemac/releases/latest)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/License-PolyForm%20Noncommercial%201.0.0-blue.svg)](LICENSE)
 
 ### [⬇️ Download the Latest ProjeMAC (.dmg) — Apple Silicon](https://github.com/harunturanli/projemac/releases/latest/download/ProjeMAC_aarch64.dmg)
 
@@ -205,7 +205,13 @@ open dist/ProjeMAC.app
 
 ## License
 
-This project is open source under the [MIT License](LICENSE).
+ProjeMAC is **source-available**: the source code is open to read, and noncommercial use, changes and sharing are allowed under the [PolyForm Noncommercial License 1.0.0](LICENSE).
+
+- **Commercial use requires prior written permission:** [hrn@trnl.net](mailto:hrn@trnl.net)
+- Versions 1.2.2 and earlier were published under the [MIT License](docs/licenses/MIT-1.2.2-and-earlier.txt); copies of those versions keep it.
+- Third-party components keep their own licenses: [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt)
+
+Copyright © 2027 Harun Turanlı / TrnL Software
 
 ---
 

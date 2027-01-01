@@ -27,7 +27,8 @@ struct MainMenuCommands: Commands {
     // MARK: ProjeMAC
 
     private var appCommands: some Commands {
-        CommandGroup(after: .appInfo) {
+        CommandGroup(replacing: .appInfo) {
+            Button(L("ProjeMAC Hakkında")) { AboutPanel.show() }
             Button(L("Güncellemeleri Denetle…")) { Task { await AppUpdater.shared.check(userInitiated: true) } }
         }
     }

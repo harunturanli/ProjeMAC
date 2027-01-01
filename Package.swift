@@ -1,4 +1,6 @@
 // swift-tools-version: 6.0
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright (c) 2027 Harun Turanlı / TrnL Software
 import PackageDescription
 
 let package = Package(

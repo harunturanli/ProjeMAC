@@ -26,6 +26,7 @@ fi
 cp "Sources/ProjeMAC/Resources/TurkeyHolidays.json" "${DIST_DIR}/${APP_BUNDLE}/Contents/Resources/TurkeyHolidays.json"
 cp "Sources/ProjeMAC/Resources/AppIcon.icns" "${DIST_DIR}/${APP_BUNDLE}/Contents/Resources/AppIcon.icns"
 cp "Sources/ProjeMAC/Resources/logo.png" "${DIST_DIR}/${APP_BUNDLE}/Contents/Resources/logo.png"
+cp LICENSE NOTICE THIRD_PARTY_NOTICES.txt "${DIST_DIR}/${APP_BUNDLE}/Contents/Resources/"
 
 cat > "${DIST_DIR}/${APP_BUNDLE}/Contents/Info.plist" << 'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
@@ -55,6 +56,8 @@ cat > "${DIST_DIR}/${APP_BUNDLE}/Contents/Info.plist" << 'PLIST'
   <string>1.2.2</string>
   <key>CFBundleVersion</key>
   <string>10</string>
+  <key>NSHumanReadableCopyright</key>
+  <string>Copyright © 2027 Harun Turanlı / TrnL Software</string>
   <key>CFBundleIconFile</key>
   <string>AppIcon</string>
   <key>LSMinimumSystemVersion</key>

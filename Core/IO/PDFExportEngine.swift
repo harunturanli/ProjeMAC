@@ -246,7 +246,8 @@ public enum PDFExportEngine {
         let contentW = pageSize.width - margin * 2
         let tableW = contentW * 0.36
         let ganttX = margin + tableW + 8
-        let ganttW = contentW - tableW - 8
+        // Room for the half of a milestone that lies after the last day
+        let ganttW = contentW - tableW - 8 - 6
 
         // Header bar
         ctx.setFillColor(CGColor(red: 0.94, green: 0.95, blue: 0.97, alpha: 1))

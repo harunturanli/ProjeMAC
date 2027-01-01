@@ -9,6 +9,8 @@ struct ResourceSheetView: View {
     @State private var newCostPerUse = "0"
     @State private var newMaxUnits = "100"
     @State private var onLeave: ResourceItem?
+    /// Below this the names have no room; then the sheet scrolls sideways
+    private static let minWidth: CGFloat = 980
 
     private var totalProjectCost: Double {
         vm.tasks.filter { $0.outlineLevel == 0 }.reduce(0.0) { $0 + $1.fixedCost + $1.calculatedCost }
@@ -36,6 +38,15 @@ struct ResourceSheetView: View {
     }
 
     var body: some View {
+        GeometryReader { space in
+            ScrollView(.horizontal) {
+                content.frame(width: max(space.size.width, Self.minWidth), height: space.size.height)
+            }
+        }
+        .sheet(item: $onLeave) { ResourceLeaveView(vm: vm, resource: $0) }
+    }
+
+    private var content: some View {
         VStack(spacing: 0) {
             HStack(spacing: 8) {
                 TextField(L("Kaynak Adı (ör. Kıdemli Mühendis)"), text: $newName)
@@ -95,7 +106,6 @@ struct ResourceSheetView: View {
                 }
             }
         }
-        .sheet(item: $onLeave) { ResourceLeaveView(vm: vm, resource: $0) }
     }
 
     private func typePicker(_ type: Binding<ResourceType>) -> some View {

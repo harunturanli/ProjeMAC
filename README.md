@@ -1,134 +1,174 @@
 <div align="center">
 
+**English** | [Türkçe](README.tr.md)
+
 <img src="docs/assets/logo.png" alt="ProjeMAC Logo" width="160" />
 
 # ProjeMAC
 
-**macOS için %100 yerel (zero-cloud / offline-first), ultra hızlı Microsoft Project alternatifi.**
+**A 100% local (zero-cloud / offline-first), ultra-fast Microsoft Project alternative for macOS.**
 
-Swift 6 + SwiftUI + AppKit (`NSTableView` & `CoreGraphics`) + SQLite (`GRDB.swift`) ile geliştirilmiştir. Her proje taşınabilir tek bir `.mproj` dosyasında saklanır.
+Built with Swift 6 + SwiftUI + AppKit (`NSTableView` & `CoreGraphics`) + SQLite (`GRDB.swift`). Every project is kept in a single portable `.mproj` file.
 
 [![macOS](https://img.shields.io/badge/macOS-14.0%2B-000000?logo=apple&logoColor=white)](https://github.com/harunturanli/projemac/releases)
-[![Sürüm](https://img.shields.io/github/v/release/harunturanli/projemac?label=S%C3%BCr%C3%BCm&color=2563eb)](https://github.com/harunturanli/projemac/releases/latest)
+[![Release](https://img.shields.io/github/v/release/harunturanli/projemac?label=Release&color=2563eb)](https://github.com/harunturanli/projemac/releases/latest)
 [![Swift](https://img.shields.io/badge/Swift-6.0-F05138?logo=swift&logoColor=white)](https://swift.org)
 [![Downloads](https://img.shields.io/github/downloads/harunturanli/projemac/total?color=16a34a&logo=github&label=Downloads)](https://github.com/harunturanli/projemac/releases)
 [![Size](https://img.shields.io/badge/DMG-~5.7%20MB-16a34a)](https://github.com/harunturanli/projemac/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-### [⬇️ ProjeMAC Son Sürümü (.dmg) İndir — Apple Silicon](https://github.com/harunturanli/projemac/releases/latest/download/ProjeMAC_aarch64.dmg)
+### [⬇️ Download the Latest ProjeMAC (.dmg) — Apple Silicon](https://github.com/harunturanli/projemac/releases/latest/download/ProjeMAC_aarch64.dmg)
 
-[Sürüm notları](CHANGELOG.md)
+[Release notes (Turkish)](CHANGELOG.md)
 
 </div>
 
 ---
 
-## Ekran Görüntüleri
+## About
+
+ProjeMAC is a native app for preparing and tracking project plans on your Mac. The task table, Gantt chart, resources, costs, baseline comparison and Dashboard all belong to the same project. You need no account and no server, and you can exchange plans with MS Project through XML.
+
+## Screenshots
+
+The screenshots show the Turkish interface; the app is also available in English.
 
 <div align="center">
   <img src="docs/assets/screenshot-dashboard.png" alt="ProjeMAC Dashboard" width="880" />
-  <p><em>Dashboard — ilerleme, bitiş, maliyet, geciken işler, ilerleme eğrisi ve kilometre taşları tek sayfada (örnek proje)</em></p>
+  <p><em>Dashboard — progress, finish date, cost, late work, progress curve and milestones on one page (sample project)</em></p>
 </div>
 
 <div align="center">
   <img src="docs/assets/screenshot-gantt-dark.png" alt="ProjeMAC Dark Mode WBS & Gantt" width="880" />
-  <p><em>Karanlık Mod — Görev sekmesi: WBS tablosu, Gantt ve görev paneli (örnek proje)</em></p>
+  <p><em>Dark mode — Task tab: WBS table, Gantt chart and task panel (sample project)</em></p>
 </div>
 
 <div align="center">
   <img src="docs/assets/screenshot-tracking-light.png" alt="ProjeMAC Light Mode Tracking Gantt" width="880" />
-  <p><em>Açık Mod — Görünüm sekmesi: Tracking Gantt, gri Baseline çubukları ve gün cinsinden sapmalar; görev paneli kapalı (örnek proje)</em></p>
+  <p><em>Light mode — View tab: Tracking Gantt with gray baseline bars and variances in days; task panel closed (sample project)</em></p>
 </div>
 
 <div align="center">
-  <img src="docs/assets/screenshot-resources.png" alt="ProjeMAC Kaynak Sayfası" width="880" />
-  <p><em>Kaynak Sayfası — satırda düzenleme, aşırı yük ve izin uyarıları (örnek proje)</em></p>
+  <img src="docs/assets/screenshot-resources.png" alt="ProjeMAC Resource Sheet" width="880" />
+  <p><em>Resource Sheet — editing in the row, overload and leave warnings (sample project)</em></p>
 </div>
 
 <div align="center">
-  <img src="docs/assets/screenshot-calendar.png" alt="ProjeMAC Çalışma Takvimi" width="620" />
-  <p><em>Çalışma Takvimi — gün gün çalışma ve mola saatleri; tatiller ikinci sekmede</em></p>
+  <img src="docs/assets/screenshot-calendar.png" alt="ProjeMAC Working Calendar" width="620" />
+  <p><em>Working Calendar — working hours and breaks day by day; holidays are on the second tab</em></p>
 </div>
 
 <div align="center">
-  <img src="docs/assets/screenshot-customer.png" alt="ProjeMAC Müşteri Çıktısı" width="880" />
-  <p><em>Müşteri Çıktısı — maliyet içermeyen, logolu ve firma adlı PNG (firma ve müşteri uydurmadır)</em></p>
+  <img src="docs/assets/screenshot-customer.png" alt="ProjeMAC Customer Output" width="880" />
+  <p><em>Customer Output — PNG without costs, with logo and company name (company and customer are fictitious)</em></p>
 </div>
 
 <div align="center">
-  <img src="docs/assets/screenshot-customer-summary.png" alt="ProjeMAC Müşteri Durum Özeti" width="520" />
-  <p><em>Müşteri Durum Özeti — Dashboard'un maliyetsiz, logolu, tek sayfalık hâli (firma ve müşteri uydurmadır)</em></p>
+  <img src="docs/assets/screenshot-customer-summary.png" alt="ProjeMAC Customer Status Summary" width="520" />
+  <p><em>Customer Status Summary — the Dashboard on a single page without costs, with logo (company and customer are fictitious)</em></p>
 </div>
 
 ---
 
-## Öne Çıkan Özellikler
+## Key Features
 
-### ⚡ Yüksek Performanslı CPM Çizelgeleme Motoru (`Actor`)
-- **2.000+ görevli projelerde < 60 ms** yeniden hesaplama hızı (Release benchmark: ~58 ms).
-- Topolojik sıralama (Kahn) ile **Forward Pass (`ES`, `EF`)** ve **Backward Pass (`LS`, `LF`)**.
-- 4 bağımlılık türünün tamamı (**`FS`, `SS`, `FF`, `SF`**) + pozitif **Lag** ve negatif **Lead** desteği; özet görevlere verilen bağlar alt görevlere uygulanır.
-- 8 görev kısıtının tamamı (**`ASAP`, `ALAP`, `MSO`, `MFO`, `SNET`, `SNLT`, `FNET`, `FNLT`**) ve Otomatik/Manuel planlama modu.
-- **Total Slack**, **Free Slack** ve **Kritik Yol (Critical Path)** otomatik vurgusu.
-- **Çakışma Çözücü (Violation Resolver):** Döngüsel bağımlılık (`A → B → C → A`) ve imkânsız kısıt veya son tarih çakışmalarında tek tıkla çözüm önerileri.
-- **Türkiye Resmi & Dini Tatilleri (2025–2035):** Tek tıkla çalışma takvimine 134 tatil kaydı (arifeler ve 28 Ekim yarım gün) yükleme.
+### ⚡ High-Performance CPM Scheduling Engine (`Actor`)
+- Recalculates **projects with 2,000+ tasks in < 60 ms** (release benchmark: ~58 ms).
+- **Forward pass (`ES`, `EF`)** and **backward pass (`LS`, `LF`)** on a topological sort (Kahn).
+- All 4 dependency types (**`FS`, `SS`, `FF`, `SF`**) with positive **lag** and negative **lead**; links given to summary tasks apply to their subtasks.
+- All 8 task constraints (**`ASAP`, `ALAP`, `MSO`, `MFO`, `SNET`, `SNLT`, `FNET`, `FNLT`**) and automatic or manual scheduling.
+- **Total slack**, **free slack** and automatic highlighting of the **critical path**.
+- **Violation Resolver:** One-click suggestions for circular dependencies (`A → B → C → A`) and for impossible constraints or deadlines.
+- **Turkish public and religious holidays (2025–2035):** Adds 134 holiday entries to the working calendar in one click (eves and 28 October as half days).
 
-### 📊 Alışkanlık Koruyan Modern Apple Arayüzü
-- **Modern Apple Ribbon:** `.ultraThinMaterial` arka plan, SF Symbols, daraltılabilir *Görev*, *Kaynak*, *Proje*, *Görünüm*, *Biçim* ve *Dashboard* sekmeleri; Komut Paleti'nin yanından seçilebilen **Sistem / Açık / Karanlık** görünüm.
-- **Dört Dil:** Türkçe, İngilizce, Almanca ve Fransızca; üst şeritten seçilir, ekranlarla birlikte PDF, PNG, CSV ve Dashboard çıktıları da o dilde olur.
-- **Düğme Etiketleri:** Düğmelerin üzerine gelince adı, kısayolu ve ne yaptığı seçilen dilde küçük bir pencerede görünür.
-- **Excel Hızında WBS Tablosu (`NSTableView`):** Hücre içi düzenleme, `Tab` / `Shift+Tab` ile anında girintileme/çıkıntılama, otomatik WBS kodlama (`1`, `1.1`, `1.1.1`) ve özet görev yuvarlama.
-- **Satır Düzenleme:** Çoklu seçim, projeler arasında kes/kopyala/yapıştır, özet görevleri daraltma, sürükleyerek taşıma, alt görevleriyle çoğaltma, sağ tık menüsü ve Başlangıç/Bitiş hücresine tarih yazma.
-- **Çalışma Takvimi:** Gün gün çalışma ve mola saatleri, tatiller, yarım günler, ek çalışma günleri ve hazır Türkiye tatilleri (2025-2035).
-- **Hızlı Süre & Öncül Girişi:** `5g` / `5d`, `4s` / `4h`, `2hf`, `0g` (otomatik Kilometre Taşı) ve `2, 3SS+2g, 4FF-1g` sözdizimi.
-- **Uygulama içinden güncelleme:** Yeni sürüm çıkınca haber verir; onaylarsanız indirir, doğrular ve kurar. Bunun için günde en fazla bir kez GitHub'daki sürüm bilgisine bakar, proje verisi göndermez; ProjeMAC menüsünden kapatılabilir.
-- **Etkileşimli Gantt & Tracking Gantt:** Çubuk sürükleyerek tarih kaydırma, sağ uçtan süre uzatma/kısaltma, ortogonal bağımlılık okları, bolluk çizgisi, Baseline gri çubuğu ve gecikme sapması (`+1.0g`).
-- **Dashboard:** Tamamlanma ve beklenen ilerleme, bitiş, kalan süre, maliyet, geciken ve kritik işler, ilerleme eğrisi, aşamalar, kaynak iş yükü ve dikkat gerektirenler tek sayfada; baseline varsa ona göre karşılaştırır, görevlere tıklayınca Gantt'ta açar.
-- **`⌘K` Komut Paleti & `⌘I` Inspector:** Komutlara, görünümlere ve görevlere Spotlight hızında erişim; atomik `⌘Z` / `⌘⇧Z` geri al / yinele.
+### 📊 Modern Apple Interface with Familiar Habits
+- **Modern Apple Ribbon:** `.ultraThinMaterial` background, SF Symbols and the collapsible tabs *Task*, *Resource*, *Project*, *View*, *Format* and *Dashboard*; **System / Light / Dark** appearance beside the Command Palette.
+- **Button Popups:** Resting the pointer on a button shows its name, shortcut and purpose in the chosen language.
+- **WBS Table as Fast as Excel (`NSTableView`):** Editing in the cell, instant indent and outdent with `Tab` / `Shift+Tab`, automatic WBS codes (`1`, `1.1`, `1.1.1`) and summary task roll-up.
+- **Row Editing:** Multiple selection, cut/copy/paste between projects, collapsing summary tasks, moving by dragging, duplicating with subtasks, a context menu, and typing dates into the Start and Finish cells.
+- **Working Calendar:** Working hours and breaks day by day, holidays, half days, extra working days and ready-made Turkish holidays (2025–2035).
+- **Quick Duration & Predecessor Entry:** `5d`, `4h`, `2w`, `0d` (becomes a milestone) and the syntax `2, 3SS+2d, 4FF-1d`.
+- **Updates Inside the App:** Tells you about a new version and, if you agree, downloads, verifies and installs it.
+- **Background Operation:** When the last window is closed, the app stays open in the menu bar and the project comes back as you left it.
+- **Interactive Gantt & Tracking Gantt:** Drag bars to move dates, drag the right end to change the duration, orthogonal dependency arrows, slack line, gray baseline bar and variance (`+1.0d`).
+- **Dashboard:** Actual and expected completion, finish, time remaining, cost, late and critical work, progress curve, phases, resource workload and items that need attention on one page; compares with the baseline if there is one, and a click on a task opens it in the Gantt chart.
+- **`⌘K` Command Palette & `⌘I` Inspector:** Commands, views and tasks at Spotlight speed; atomic undo / redo with `⌘Z` / `⌘⇧Z`.
 
-### 💰 Kaynak Sayfası, Maliyet ve Dosya Uyumluluğu
-- **Kaynak Sayfası (Resource Sheet):** Satır üzerinde düzenlenen İşgücü, Malzeme ve Maliyet kaynakları; yüzde veya miktarla çoklu görev ataması, kişisel izin günleri, aşırı yük uyarısı ve tek komutla kaynak dengeleme. Maliyetler özet görevlere otomatik toplanır (işgücü: `Sabit + Çalışma Saati × Ücret + Kullanım Başı`; malzeme ve maliyet kaynakları saatle değil, birimle çarpılır).
-- **Proje Ayarları:** Proje adı, başlangıç tarihi ve para birimi (TRY, USD, EUR, GBP); başlangıç değişince otomatik görevler yeniden hesaplanır.
-- **Taşınabilir `.mproj` Formatı:** Her proje dosyası kendi başına tam bir SQLite (WAL) veritabanıdır; değişiklikler tek işlemde (transaction) yazılır.
-- **MS Project XML (`.xml` / MSPDI):** Harici bağımlılık olmadan görev, hiyerarşi, bağımlılık, kısıt, kaynak, atama, proje takvimi ve kişisel izinleri içe ve dışa aktarma (baseline, göreve özel takvimler ve kaynağa özel çalışma saatleri aktarılmaz).
-- **MS Project `.mpp` Köprüsü (isteğe bağlı):** `mpxj-bridge` yan servisi uygulamayla birlikte gelmez; `Tools/mpxj-bridge/` kaynağından derleyip `ProjeMAC.app/Contents/Helpers/` içine koymanız gerekir. Alternatif: dosyayı MS Project'te `.xml` olarak kaydedin.
-- **Müşteri Çıktısı:** Maliyet, ücret, kaynak, izin, not ve kritik yol içermeyen PDF, PNG, CSV ve MS Project XML; Proje sekmesindeki ayrı menüden. Dashboard'un maliyetsiz hâli olan tek sayfalık **Durum Özeti** de PDF veya PNG olarak alınabilir. PDF ve PNG'ye logo, firma ve müşteri adı eklenebilir.
-- **CSV (UTF-8 BOM) & Baskıya Hazır PDF / PNG:** Türkçe Excel uyumlu CSV (sütunlar başlıklarından tanınır; kısıtlar ve manuel planlama dahil), çok sayfalı vektör **PDF** (`A4/A3/Letter`) ve tüm görevleri içeren **PNG** Gantt çıktısı (2x Retina; çok uzun projelerde 1x).
-
----
-
-## Klavye Kısayolları
-
-| Kısayol | İşlev |
-| :--- | :--- |
-| `⌘K` | Hızlı Komut & Görev Paleti |
-| `⌘I` | Sağ Detay Paneli (Inspector) |
-| `Tab` / `⇧Tab` | Görevi Girintile (Indent) / Çıkıntıla (Outdent) |
-| `⌘L` | Üstteki Görevle Bağla (FS) |
-| `⌘X` / `⌘C` / `⌘V` | Görevleri Kes / Kopyala / Yapıştır |
-| `⇧` / `⌘` + tıklama | Birden Çok Görev Seç |
-| `⌘D` | Görevi Alt Görevleriyle Çoğalt |
-| `⌃⌘↑` / `⌃⌘↓` | Görevi Yukarı / Aşağı Taşı |
-| `←` / `→` | Özet Görevi Daralt / Genişlet |
-| `⌘Z` / `⌘⇧Z` | Geri Al / Yinele |
-| `⌘S` | `.mproj` Projesini Kaydet |
-| `Delete` | Seçili Görevi Sil |
+### 💰 Resource Sheet, Costs and File Compatibility
+- **Resource Sheet:** Work, material and cost resources edited in the row; several assignments per task by percentage or quantity, personal leave, overload warnings and leveling with one command. Costs roll up to summary tasks (work: `Fixed + Working Hours × Rate + Per Use`; material and cost resources are multiplied by units, not hours).
+- **Project Settings:** Project name, start date and currency (TRY, USD, EUR, GBP); automatic tasks are recalculated when the start changes.
+- **Portable `.mproj` Format:** Each project file is a complete SQLite (WAL) database; changes are written in a single transaction.
+- **MS Project XML (`.xml` / MSPDI):** Imports and exports tasks, hierarchy, dependencies, constraints, resources, assignments, the project calendar and personal leave without external dependencies (baselines, task calendars and resource-specific working hours are not transferred).
+- **MS Project `.mpp` Bridge (optional):** The `mpxj-bridge` helper does not come with the app; build it from `Tools/mpxj-bridge/` and place it in `ProjeMAC.app/Contents/Helpers/`. Alternative: save the file as `.xml` in MS Project.
+- **Customer Output:** PDF, PNG, CSV and MS Project XML without costs, rates, resources, leave, notes or critical path, from its own menu on the Project tab. The one-page **Status Summary**, the Dashboard without costs, is available as PDF or PNG. A logo, company name and customer name can be added to PDF and PNG.
+- **CSV (UTF-8 BOM) & Print-Ready PDF / PNG:** CSV for Excel (columns are recognized by their headers; constraints and manual scheduling included), multi-page vector **PDF** (`A4/A3/Letter`) and a **PNG** Gantt chart with all tasks (2x Retina; 1x for very long projects).
 
 ---
 
-## Kurulum
+## System Requirements
 
-1. [Releases sayfasından](https://github.com/harunturanli/projemac/releases/latest) **`ProjeMAC_aarch64.dmg`** dosyasını indirin.
-2. DMG dosyasını açıp **ProjeMAC** uygulamasını **Applications (Uygulamalar)** klasörüne sürükleyin.
-3. İlk açılışta macOS *imzasız geliştirici* uyarısı verirse Terminal'de şu komutu çalıştırabilirsiniz:
+- macOS 14.0 or later
+- A Mac with Apple silicon (the ready-made download is for Apple silicon only)
+
+---
+
+## Installation
+
+1. Download **`ProjeMAC_aarch64.dmg`** from the [Releases page](https://github.com/harunturanli/projemac/releases/latest).
+2. Open the DMG and drag **ProjeMAC** to the **Applications** folder.
+3. If macOS warns about an *unidentified developer* on first launch, you can run these commands in Terminal:
    ```bash
    xattr -cr /Applications/ProjeMAC.app
    open /Applications/ProjeMAC.app
    ```
 
-## Kaynak Koddan Derleme
+## Usage
 
-Gereksinimler: **macOS 14.0+**, **Xcode 16+** veya **Swift 6.0+**.
+1. Choose the app language on first launch.
+2. Start with **Add Task**, try a ready-made project with **Load Sample Project**, or import an XML or CSV file from the Project tab.
+3. Type durations and predecessors into the table; dates and the critical path are calculated for you.
+4. Save the project as an `.mproj` file with `⌘S`.
+
+To quit the app completely, use `⌘Q` or **Quit** from its menu bar icon.
+
+### Keyboard Shortcuts
+
+| Shortcut | Action |
+| :--- | :--- |
+| `⌘K` | Command & Task Palette |
+| `⌘I` | Details Panel (Inspector) |
+| `Tab` / `⇧Tab` | Indent / Outdent Task |
+| `⌘L` | Link to Task Above (FS) |
+| `⌘X` / `⌘C` / `⌘V` | Cut / Copy / Paste Tasks |
+| `⇧` / `⌘` + click | Select Several Tasks |
+| `⌘D` | Duplicate Task with Subtasks |
+| `⌃⌘↑` / `⌃⌘↓` | Move Task Up / Down |
+| `←` / `→` | Collapse / Expand Summary Task |
+| `⌘Z` / `⌘⇧Z` | Undo / Redo |
+| `⌘S` | Save the `.mproj` Project |
+| `Delete` | Delete Selected Task |
+
+---
+
+## Supported Languages
+
+Turkish, English, German and French. You choose the language on first launch and can change it later with the globe button in the top strip. Screens, messages, PDF, PNG, CSV and Dashboard output use the chosen language, as do dates, numbers, currency and duration units. Names and notes you type into a project are not translated.
+
+---
+
+## Data Storage and Privacy
+
+- Projects are kept only in `.mproj` files, where you choose to save them. The working copy of an open project is kept in the macOS temporary folder.
+- Settings such as language, appearance and company details are stored in your user account on this Mac.
+- There is no account, cloud sync or usage tracking.
+- The app checks GitHub for a new version at most once a day and sends no project data. You can turn this off in the ProjeMAC menu.
+- **Help > Report a Bug** and **Make a Suggestion** open a draft in your mail app that contains only the app and macOS versions. Sending it is up to you.
+
+---
+
+## Development
+
+Requirements: **macOS 14.0+**, **Xcode 16+** or **Swift 6.0+**.
 
 ```bash
 git clone https://github.com/harunturanli/projemac.git
@@ -139,10 +179,34 @@ chmod +x build_app.sh
 open dist/ProjeMAC.app
 ```
 
-Kurulum paketi (PKG içeren DMG) `Tools/installer/build_installer.sh` ile hazırlanır. Betik yayın yapmaz; imzalama, noter onayı ve Intel dâhil evrensel derleme seçenekleri dosyanın başında açıklanır. Uygulama dili kurulumda değil, her kullanıcının ilk açılışında seçilir.
+| Folder | Content |
+| :--- | :--- |
+| `Core/` | Scheduling, data, file exchange and translations |
+| `Sources/ProjeMAC/` | The macOS app and its screens |
+| `Tests/` | Tests |
+| `Tools/` | Installer package and the optional `.mpp` bridge |
+
+`Tools/installer/build_installer.sh` prepares the installer (a DMG with a PKG). It publishes nothing; the options for signing, notarization and a universal build that includes Intel are explained at the top of the file. The app language is not chosen during installation but by each user on first launch.
 
 ---
 
-## Lisans
+## Contributing
 
-Bu proje [MIT Lisansı](LICENSE) altında açık kaynak olarak lisanslanmıştır.
+1. Open an [issue](https://github.com/harunturanli/projemac/issues) for bugs and suggestions.
+2. To contribute code, fork the repository and make your change on a separate branch.
+3. Write new user-facing texts in Turkish with `L("…")` and add their translations in all languages to `Core/Localization/Translations.swift`.
+4. Run the tests with `swift test` and open a pull request.
+
+---
+
+## License
+
+This project is open source under the [MIT License](LICENSE).
+
+---
+
+## Contact and Other Projects
+
+- E-mail: [hrn@trnl.net](mailto:hrn@trnl.net)
+- Bugs and suggestions: [GitHub Issues](https://github.com/harunturanli/projemac/issues)
+- Other projects: [github.com/harunturanli](https://github.com/harunturanli?tab=repositories)

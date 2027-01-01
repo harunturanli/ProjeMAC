@@ -54,10 +54,16 @@ extension ProjectViewModel {
         guard new > 0, new != old else { return }
         // Whole and half days are what the table shows as days; hours and minutes stay as they are
         func scaled(_ minutes: Int) -> Int { minutes * 2 % old == 0 ? minutes * new / old : minutes }
-        for i in tasks.indices where tasks[i].taskType == .task {
-            tasks[i].durationMinutes = scaled(tasks[i].durationMinutes)
+        changeTasks { tasks in
+            for i in tasks.indices where tasks[i].taskType == .task {
+                tasks[i].durationMinutes = scaled(tasks[i].durationMinutes)
+            }
         }
-        for i in dependencies.indices { dependencies[i].lagMinutes = scaled(dependencies[i].lagMinutes) }
+        dependencies = dependencies.map { link in
+            var link = link
+            link.lagMinutes = scaled(link.lagMinutes)
+            return link
+        }
         project.hoursPerDay = Double(new) / 60
     }
 
@@ -76,9 +82,11 @@ extension ProjectViewModel {
             return epoch
         }
         project.startDate = moved(project.startDate)
-        for i in tasks.indices {
-            tasks[i].constraintDate = tasks[i].constraintDate.map(moved)
-            if tasks[i].schedulingMode == .manual && tasks[i].taskType != .summary { tasks[i].startDate = moved(tasks[i].startDate) }
+        changeTasks { tasks in
+            for i in tasks.indices {
+                tasks[i].constraintDate = tasks[i].constraintDate.map(moved)
+                if tasks[i].schedulingMode == .manual && tasks[i].taskType != .summary { tasks[i].startDate = moved(tasks[i].startDate) }
+            }
         }
     }
 

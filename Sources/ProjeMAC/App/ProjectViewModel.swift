@@ -253,8 +253,11 @@ public final class ProjectViewModel: ObservableObject {
     private func restore(_ snapshot: ProjectSnapshot) {
         // Collapsing is not an undo step, so undoing something else must not change it
         let collapsed = Dictionary(uniqueKeysWithValues: tasks.map { ($0.id, $0.isCollapsed) })
-        tasks = snapshot.tasks
-        for i in tasks.indices { if let c = collapsed[tasks[i].id] { tasks[i].isCollapsed = c } }
+        tasks = snapshot.tasks.map { task in
+            var task = task
+            task.isCollapsed = collapsed[task.id] ?? task.isCollapsed
+            return task
+        }
         dependencies = snapshot.dependencies
         resources = snapshot.resources
         assignments = snapshot.assignments
@@ -379,7 +382,16 @@ public final class ProjectViewModel: ObservableObject {
 
     // MARK: Resources & Cost Rollup
 
+    /// Changes many tasks at once. Each change of the published array copies all of it, which makes a loop over a large
+    /// project take seconds.
+    func changeTasks(_ change: (inout [TaskItem]) -> Void) {
+        var changed = tasks
+        change(&changed)
+        if changed != tasks { tasks = changed }
+    }
+
     public func recomputeTaskCosts() {
+        var assignments = assignments
         let resMap = Dictionary(uniqueKeysWithValues: resources.map { ($0.id, $0) })
         let durations = Dictionary(uniqueKeysWithValues: tasks.map { ($0.id, $0.durationMinutes) })
         var costByTask: [String: Double] = [:]
@@ -392,12 +404,11 @@ public final class ProjectViewModel: ObservableObject {
             assignments[i].plannedCost = cost
             costByTask[assignments[i].taskId, default: 0] += cost
         }
-        for i in tasks.indices {
-            if tasks[i].taskType == .summary {
-                tasks[i].calculatedCost = 0
-                continue
+        if assignments != self.assignments { self.assignments = assignments }
+        changeTasks { tasks in
+            for i in tasks.indices {
+                tasks[i].calculatedCost = tasks[i].taskType == .summary ? 0 : costByTask[tasks[i].id] ?? 0
             }
-            tasks[i].calculatedCost = costByTask[tasks[i].id] ?? 0
         }
     }
 
@@ -845,7 +856,7 @@ public final class ProjectViewModel: ObservableObject {
     private func applyLevels(_ levels: [Int], undoLabel: String) {
         guard levels != tasks.map(\.outlineLevel) else { return }
         recordUndo(undoLabel)
-        for i in tasks.indices { tasks[i].outlineLevel = levels[i] }
+        changeTasks { tasks in for i in tasks.indices { tasks[i].outlineLevel = levels[i] } }
         rebuildHierarchy()
         for id in selectedTaskIds { reveal(id) }
         Task { await rescheduleAndPersist() }
@@ -854,6 +865,7 @@ public final class ProjectViewModel: ObservableObject {
     /// Derives parents and summary types from the order and levels of the rows.
     /// `formerParents` are needed when subtasks have already been removed.
     func rebuildHierarchy(formerParents: Set<String>? = nil) {
+        var tasks = tasks
         let oldParents = formerParents ?? Set(tasks.compactMap(\.parentId))
         var path: [(level: Int, id: String)] = []
         for i in tasks.indices {
@@ -876,6 +888,7 @@ public final class ProjectViewModel: ObservableObject {
                 tasks[i].isCollapsed = false
             }
         }
+        if tasks != self.tasks { self.tasks = tasks }
     }
 
     public func updateTaskName(id: String, name: String) {
@@ -985,7 +998,7 @@ public final class ProjectViewModel: ObservableObject {
         }
         guard !affected.isEmpty else { return }
         recordUndo(L("İlerleme Güncelle"))
-        for i in affected { tasks[i].percentComplete = percent }
+        changeTasks { tasks in for i in affected { tasks[i].percentComplete = percent } }
         Task { await rescheduleAndPersist() }
     }
 
@@ -993,8 +1006,11 @@ public final class ProjectViewModel: ObservableObject {
     public func toggleSchedulingModeOfSelection() {
         guard let current = selectedTask?.schedulingMode else { return }
         recordUndo(L("Planlama Modu"))
-        for i in tasks.indices where selectedTaskIds.contains(tasks[i].id) {
-            tasks[i].schedulingMode = current == .auto ? .manual : .auto
+        let selected = selectedTaskIds
+        changeTasks { tasks in
+            for i in tasks.indices where selected.contains(tasks[i].id) {
+                tasks[i].schedulingMode = current == .auto ? .manual : .auto
+            }
         }
         Task { await rescheduleAndPersist() }
     }

@@ -73,7 +73,9 @@ public struct ProjectStateRepository: Sendable {
             }
 
             for resource in resources { try resource.save(db) }
-            for task in tasks { try task.save(db) }
+            // Most rows are as they were; writing all of them takes long in large projects
+            let old = Dictionary(uniqueKeysWithValues: try TaskItem.filter(Column("project_id") == pid).fetchAll(db).map { ($0.id, $0) })
+            for task in tasks where old[task.id] != task { try task.save(db) }
 
             // After the upserts, so that kept tasks have already left a deleted parent (ON DELETE CASCADE).
             let storedTasks = try String.fetchAll(db, sql: "SELECT id FROM tasks WHERE project_id = ?", arguments: [pid])
@@ -108,10 +110,15 @@ public struct ProjectStateRepository: Sendable {
                 }
                 for baseline in baselines { try baseline.save(db) }
             }
-            for link in links { try link.save(db) }
-            for assignment in validAssignments { try assignment.save(db) }
+            let oldLinks = Dictionary(
+                uniqueKeysWithValues: try TaskDependency.filter(Column("project_id") == pid).fetchAll(db).map { ($0.id, $0) }
+            )
+            for link in links where oldLinks[link.id] != link { try link.save(db) }
+            let oldAssignments = Dictionary(uniqueKeysWithValues: try ResourceAssignment.fetchAll(db).map { ($0.id, $0) })
+            for assignment in validAssignments where oldAssignments[assignment.id] != assignment { try assignment.save(db) }
             // Deleting a task cascades to its baseline rows; undoing the deletion has to restore them.
-            for row in baselineTasks where taskIds.contains(row.taskId) { try row.save(db) }
+            let oldRows = Dictionary(uniqueKeysWithValues: try BaselineTask.fetchAll(db).map { ([$0.baselineId, $0.taskId], $0) })
+            for row in baselineTasks where taskIds.contains(row.taskId) && oldRows[[row.baselineId, row.taskId]] != row { try row.save(db) }
         }
     }
 

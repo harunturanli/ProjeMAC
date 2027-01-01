@@ -55,7 +55,7 @@ extension ProjectViewModel {
     public func setAllCollapsed(_ collapsed: Bool) {
         let affected = tasks.indices.filter { tasks[$0].taskType == .summary && tasks[$0].isCollapsed != collapsed }
         guard !affected.isEmpty else { return }
-        for i in affected { tasks[i].isCollapsed = collapsed }
+        changeTasks { tasks in for i in affected { tasks[i].isCollapsed = collapsed } }
         outlineViewChanged()
     }
 

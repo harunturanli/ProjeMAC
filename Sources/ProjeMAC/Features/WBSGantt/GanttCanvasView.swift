@@ -14,30 +14,32 @@ struct GanttCanvasView: View {
 
     private let rowHeight: CGFloat = WBSTableView.rowHeight
 
-    private var timelineStart: Int64 {
+    /// Where days lie on the canvas. Worked out once for each drawing: it looks at all tasks.
+    private struct TimeScale {
+        let start: Int64
+        let days: Int
+        let pixelsPerDay: CGFloat
+
+        var width: CGFloat { max(680, CGFloat(days) * pixelsPerDay) }
+        func x(_ epoch: Int64) -> CGFloat { CGFloat(epoch - start) / 86_400.0 * pixelsPerDay }
+    }
+
+    private var timeScale: TimeScale {
         let minStart = vm.tasks.map(\.startDate).min() ?? vm.project.startDate
         let base = min(minStart, vm.project.startDate)
         let rem = base % 86_400
         let dayStart = base - (rem >= 0 ? rem : rem + 86_400)
-        return dayStart - 3 * 86_400
-    }
-
-    private var totalDays: Int {
-        let maxEnd = vm.tasks.map(\.endDate).max() ?? (timelineStart + 45 * 86_400)
-        let spanDays = Int((maxEnd - timelineStart) / 86_400) + 21
-        return max(45, min(spanDays, Self.maxDays))
-    }
-
-    private var pixelsPerDay: CGFloat { vm.zoomLevel.pixelsPerDay }
-    private var canvasWidth: CGFloat { max(680, CGFloat(totalDays) * pixelsPerDay) }
-    private var canvasHeight: CGFloat { max(320, CGFloat(vm.visibleTasks.count) * rowHeight + 40) }
-
-    private func xPos(for epoch: Int64) -> CGFloat {
-        CGFloat(epoch - timelineStart) / 86_400.0 * pixelsPerDay
+        let start = dayStart - 3 * 86_400
+        let maxEnd = vm.tasks.map(\.endDate).max() ?? (start + 45 * 86_400)
+        let spanDays = Int((maxEnd - start) / 86_400) + 21
+        return TimeScale(start: start, days: max(45, min(spanDays, Self.maxDays)), pixelsPerDay: vm.zoomLevel.pixelsPerDay)
     }
 
     var body: some View {
         let tasks = vm.visibleTasks
+        let scale = timeScale
+        let (timelineStart, totalDays, pixelsPerDay) = (scale.start, scale.days, scale.pixelsPerDay)
+        let canvasHeight = max(320, CGFloat(tasks.count) * rowHeight + 40)
         let baseMap = Dictionary(uniqueKeysWithValues: vm.baselineTasks.map { ($0.taskId, $0) })
         let rowIndexById = Dictionary(uniqueKeysWithValues: tasks.enumerated().map { ($1.id, $0) })
         let isTracking = vm.activeView == .trackingGantt
@@ -61,6 +63,9 @@ struct GanttCanvasView: View {
                     Canvas { ctx, size in
                         // 1. Days off and holidays
                         let workCalendar = vm.activeCalendarCalculator
+                        // Only these rows are on screen
+                        let firstRow = min(tasks.count, max(0, Int(vm.syncedScrollY / rowHeight) - 1))
+                        let onScreen = firstRow..<min(tasks.count, firstRow + Int(viewport.size.height / rowHeight) + 3)
                         for d in 0..<totalDays {
                             let dayEpoch = timelineStart + Int64(d) * 86_400
                             let shade: Color? = switch workCalendar.dayKind(onDayStart: dayEpoch) {
@@ -84,7 +89,8 @@ struct GanttCanvasView: View {
                         }
 
                         // 2. Horizontal row dividers & selection highlight
-                        for (i, t) in tasks.enumerated() {
+                        for i in onScreen {
+                            let t = tasks[i]
                             let y = CGFloat(i) * rowHeight
                             if vm.selectedTaskIds.contains(t.id) {
                                 ctx.fill(Path(CGRect(x: 0, y: y, width: size.width, height: rowHeight)), with: .color(Color.accentColor.opacity(0.18)))
@@ -100,7 +106,7 @@ struct GanttCanvasView: View {
 
                         // 3. Today Vertical Line
                         if vm.showTodayLine {
-                            let todayX = xPos(for: DashboardSummary.currentTime())
+                            let todayX = scale.x(DashboardSummary.currentTime())
                             if todayX >= 0 && todayX <= size.width {
                                 ctx.stroke(
                                     Path { p in p.move(to: CGPoint(x: todayX, y: 0)); p.addLine(to: CGPoint(x: todayX, y: size.height)) },
@@ -120,12 +126,13 @@ struct GanttCanvasView: View {
                         // 4. Orthogonal Dependency Arrows
                         for dep in vm.dependencies {
                             guard let pRow = rowIndexById[dep.predecessorId],
-                                  let sRow = rowIndexById[dep.successorId] else { continue }
+                                  let sRow = rowIndexById[dep.successorId],
+                                  max(pRow, sRow) >= onScreen.lowerBound, min(pRow, sRow) < onScreen.upperBound else { continue }
                             let pTask = tasks[pRow]
                             let sTask = tasks[sRow]
-                            let startX = dep.type == .SS || dep.type == .SF ? xPos(for: pTask.startDate) : xPos(for: pTask.endDate)
+                            let startX = dep.type == .SS || dep.type == .SF ? scale.x(pTask.startDate) : scale.x(pTask.endDate)
                             let startY = CGFloat(pRow) * rowHeight + rowHeight * 0.5
-                            let endX = dep.type == .FF || dep.type == .SF ? xPos(for: sTask.endDate) : xPos(for: sTask.startDate)
+                            let endX = dep.type == .FF || dep.type == .SF ? scale.x(sTask.endDate) : scale.x(sTask.startDate)
                             let endY = CGFloat(sRow) * rowHeight + rowHeight * 0.5
                             let strokeColor = Color.secondary.opacity(0.8)
 
@@ -155,11 +162,12 @@ struct GanttCanvasView: View {
                         }
 
                         // 5. Task Bars, Summary Brackets, Milestones, Slack & Baseline Bars
-                        for (i, task) in tasks.enumerated() {
+                        for i in onScreen {
+                            let task = tasks[i]
                             let y = CGFloat(i) * rowHeight
                             let isDragging = draggedTaskId == task.id
-                            var sx = xPos(for: task.startDate)
-                            var ex = xPos(for: task.endDate)
+                            var sx = scale.x(task.startDate)
+                            var ex = scale.x(task.endDate)
                             if isDragging {
                                 if dragMode == .move { sx += dragDeltaX; ex += dragDeltaX }
                                 else { ex = max(sx + 6, ex + dragDeltaX) }
@@ -168,15 +176,15 @@ struct GanttCanvasView: View {
 
                             // Baseline Bar (Tracking Gantt or Format toggle)
                             if (isTracking || vm.showBaselineBars), let bt = baseMap[task.id] {
-                                let bsx = xPos(for: bt.startDate)
-                                let bex = xPos(for: bt.endDate)
+                                let bsx = scale.x(bt.startDate)
+                                let bex = scale.x(bt.endDate)
                                 let baseRect = CGRect(x: bsx, y: y + rowHeight - 9, width: max(4, bex - bsx), height: 5)
                                 ctx.fill(Path(roundedRect: baseRect, cornerRadius: 1.5), with: .color(Color.gray.opacity(0.65)))
                             }
 
                             // Slack Line
                             if vm.showSlackBars && task.taskType == .task && task.totalSlackMinutes > 0, let lf = task.lateFinish {
-                                let lfX = xPos(for: lf)
+                                let lfX = scale.x(lf)
                                 if lfX > ex + 2 {
                                     ctx.stroke(
                                         Path { p in p.move(to: CGPoint(x: ex, y: y + rowHeight * 0.5)); p.addLine(to: CGPoint(x: lfX, y: y + rowHeight * 0.5)) },
@@ -253,7 +261,7 @@ struct GanttCanvasView: View {
                             }
                         }
                     }
-                    .frame(width: canvasWidth, height: max(canvasHeight, viewport.size.height - GanttTimelineHeader.height))
+                    .frame(width: scale.width, height: max(canvasHeight, viewport.size.height - GanttTimelineHeader.height))
                     .contentShape(Rectangle())
                     .gesture(
                         DragGesture(minimumDistance: 2)
@@ -264,7 +272,7 @@ struct GanttCanvasView: View {
                                         let t = tasks[row]
                                         draggedTaskId = t.id
                                         vm.selectedTaskId = t.id
-                                        let ex = xPos(for: t.endDate)
+                                        let ex = scale.x(t.endDate)
                                         dragMode = t.taskType == .task && abs(value.startLocation.x - ex) <= 10 ? .resizeEnd : .move
                                     }
                                 }

@@ -167,10 +167,12 @@ extension ProjectViewModel {
         let oldFinish = project.finishDate
         let oldConflicts = violations.count
         recordUndo(L("Kaynakları Dengele"))
-        for i in tasks.indices {
-            guard let start = result.delays[tasks[i].id] else { continue }
-            tasks[i].constraintType = .SNET
-            tasks[i].constraintDate = start
+        changeTasks { tasks in
+            for i in tasks.indices {
+                guard let start = result.delays[tasks[i].id] else { continue }
+                tasks[i].constraintType = .SNET
+                tasks[i].constraintDate = start
+            }
         }
         select(Set(result.delays.keys), primary: tasks.first { result.delays[$0.id] != nil }?.id)
         for id in result.delays.keys { reveal(id) }

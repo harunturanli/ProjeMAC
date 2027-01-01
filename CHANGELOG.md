@@ -16,6 +16,7 @@
 - Yeni Hakkında penceresi: sürüm ve derleme numarası, geliştirici ve iletişim bilgileri, lisans metinleri, geri bildirim ve diğer projeler.
 - Her projede firma ve müşteri logosu: ikisi de proje dosyasının içinde saklanıyor, PDF, PNG, Excel, Durum Özeti ve baskıların üstünde görünüyor. Eski projeler bu Mac'teki firma logosunu devralıyor.
 - Excel (XLSX) çıktısı ve yazdırma (`⌘P`) eklendi.
+- Dosya menüsüne "Tam Yedek Al" ve "Yedekten Geri Yükle" eklendi: bütün projeler, logolar ve ayarlar tek dosyada yeni Mac'e taşınıyor. Yedek isteğe bağlı olarak parola ile şifreleniyor; geri yükleme öncesinde güvenlik yedeği alınıyor ve var olan projeler değiştirilmiyor.
 - Yardım menüsüne "Hata Bildir" ve "Öneride Bulun" eklendi; e-posta uygulamanızda hazır bir taslak açılıyor.
 - Dar pencerede üst şeritteki düğmeler sekmelerin üstüne binmiyor.
 

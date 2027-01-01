@@ -3989,5 +3989,237 @@ tr: Excel dosyası yazılamadı: {}
 en: The Excel file could not be written: {0}
 de: Die Excel-Datei konnte nicht geschrieben werden: {0}
 fr: Le fichier Excel n'a pas pu être écrit : {0}
+
+# Backup and restore
+
+tr: Bu dosya bir ProjeMAC yedeği değil.
+en: This file is not a ProjeMAC backup.
+de: Diese Datei ist kein ProjeMAC-Backup.
+fr: Ce fichier n'est pas une sauvegarde ProjeMAC.
+
+tr: Yedek dosyası eksik ya da bozuk. Hiçbir şey değiştirilmedi.
+en: The backup file is incomplete or damaged. Nothing was changed.
+de: Die Backup-Datei ist unvollständig oder beschädigt. Es wurde nichts geändert.
+fr: Le fichier de sauvegarde est incomplet ou endommagé. Rien n'a été modifié.
+
+tr: Bu yedek ProjeMAC'in daha yeni bir sürümüyle alınmış. Önce uygulamayı güncelleyin.
+en: This backup was made with a newer version of ProjeMAC. Update the app first.
+de: Dieses Backup wurde mit einer neueren Version von ProjeMAC erstellt. Aktualisieren Sie zuerst die App.
+fr: Cette sauvegarde a été créée avec une version plus récente de ProjeMAC. Mettez d'abord l'app à jour.
+
+tr: Bu yedek parola ile korunuyor.
+en: This backup is protected by a password.
+de: Dieses Backup ist mit einem Passwort geschützt.
+fr: Cette sauvegarde est protégée par un mot de passe.
+
+tr: Parola yanlış.
+en: The password is wrong.
+de: Das Passwort ist falsch.
+fr: Le mot de passe est incorrect.
+
+tr: “{}” geçerli bir proje dosyası değil.
+en: “{0}” is not a valid project file.
+de: „{0}“ ist keine gültige Projektdatei.
+fr: « {0} » n'est pas un fichier de projet valide.
+
+tr: “{}” okunamadı: {}
+en: “{0}” could not be read: {1}
+de: „{0}“ konnte nicht gelesen werden: {1}
+fr: « {0} » n'a pas pu être lu : {1}
+
+tr: Pencere kapatılmış.
+en: The window was closed.
+de: Das Fenster wurde geschlossen.
+fr: La fenêtre a été fermée.
+
+tr: Tam Yedek Al
+en: Full Backup
+de: Vollständiges Backup
+fr: Sauvegarde complète
+
+tr: Yedekten Geri Yükle
+en: Restore from Backup
+de: Aus Backup wiederherstellen
+fr: Restaurer une sauvegarde
+
+tr: Geri yüklenecek yedek dosyasını seçin.
+en: Choose the backup file to restore.
+de: Wählen Sie die Backup-Datei zum Wiederherstellen.
+fr: Choisissez le fichier de sauvegarde à restaurer.
+
+tr: ProjeMAC parola, erişim anahtarı ya da Keychain kaydı saklamaz; yeni Mac'te yeniden giriş gerektiren bir alan yoktur. Pencere konumları, son kullanılanlar listesi ve güncelleme geçmişi bu Mac'e özeldir ve aktarılmaz.
+en: ProjeMAC stores no passwords, access tokens or Keychain items, so there is nothing to enter again on the new Mac. Window positions, recent items and the update history belong to this Mac and are not transferred.
+de: ProjeMAC speichert keine Passwörter, Zugriffstoken oder Schlüsselbundeinträge; auf dem neuen Mac muss nichts erneut eingegeben werden. Fensterpositionen, benutzte Dokumente und der Update-Verlauf gehören zu diesem Mac und werden nicht übertragen.
+fr: ProjeMAC n'enregistre ni mot de passe, ni jeton d'accès, ni élément du trousseau ; rien n'est à saisir de nouveau sur le nouveau Mac. La position des fenêtres, les éléments récents et l'historique des mises à jour sont propres à ce Mac et ne sont pas transférés.
+
+tr: Yedek hazır ve denetlendi: {} proje.
+en: The backup is ready and verified: {0} {0:project|projects}.
+de: Das Backup ist fertig und geprüft: {0} {0:Projekt|Projekte}.
+fr: La sauvegarde est prête et vérifiée : {0} {0:projet|projets}.
+
+tr: Bu dosyayı yeni Mac'e kopyalayın ve orada Dosya > Yedekten Geri Yükle'yi seçin.
+en: Copy this file to the new Mac and choose File > Restore from Backup there.
+de: Kopieren Sie diese Datei auf den neuen Mac und wählen Sie dort Ablage > Aus Backup wiederherstellen.
+fr: Copiez ce fichier sur le nouveau Mac, puis choisissez Fichier > Restaurer une sauvegarde.
+
+tr: Finder'da Göster
+en: Show in Finder
+de: Im Finder zeigen
+fr: Afficher dans le Finder
+
+tr: Yedekle…
+en: Back Up…
+de: Sichern …
+fr: Sauvegarder…
+
+tr: Projeler
+en: Projects
+de: Projekte
+fr: Projets
+
+tr: Bu Mac'teki projeler aranıyor…
+en: Looking for projects on this Mac…
+de: Projekte auf diesem Mac werden gesucht …
+fr: Recherche des projets sur ce Mac…
+
+tr: Proje Ekle…
+en: Add Project…
+de: Projekt hinzufügen …
+fr: Ajouter un projet…
+
+tr: Henüz dosyaya kaydedilmedi
+en: Not saved to a file yet
+de: Noch nicht als Datei gesichert
+fr: Pas encore enregistré dans un fichier
+
+tr: Proje bulunamadı.
+en: No projects found.
+de: Keine Projekte gefunden.
+fr: Aucun projet trouvé.
+
+tr: Listede olmayan projeleri, örneğin harici bir diskteyse, “Proje Ekle…” ile ekleyin. Her proje görevleri, kaynakları, takvimi, baseline'ı, ekleri ve logolarıyla birlikte alınır. Firma adı ve logosu, dil ve biçimler, görünüm ve güncelleme tercihi de yedeğe girer.
+en: Use “Add Project…” for projects that are not listed, for example on an external disk. Each project is saved with its tasks, resources, calendar, baseline, attachments and logos. The company name and logo, language and formats, appearance and update preference are included too.
+de: Fügen Sie Projekte, die nicht aufgeführt sind, etwa auf einem externen Volume, mit „Projekt hinzufügen …“ hinzu. Jedes Projekt wird mit Vorgängen, Ressourcen, Kalender, Basisplan, Anhängen und Logos gesichert. Firmenname und -logo, Sprache und Formate, Erscheinungsbild und Update-Einstellung sind ebenfalls enthalten.
+fr: Ajoutez avec « Ajouter un projet… » les projets absents de la liste, par exemple sur un disque externe. Chaque projet est sauvegardé avec ses tâches, ressources, calendrier, planification de référence, pièces jointes et logos. Le nom et le logo de la société, la langue et les formats, l'apparence et la préférence de mise à jour sont aussi inclus.
+
+tr: Yedeği parola ile şifrele
+en: Encrypt the backup with a password
+de: Backup mit einem Passwort verschlüsseln
+fr: Chiffrer la sauvegarde avec un mot de passe
+
+tr: Parola (en az {} karakter)
+en: Password (at least {0} characters)
+de: Passwort (mindestens {0} Zeichen)
+fr: Mot de passe (au moins {0} caractères)
+
+tr: Parolayı yineleyin
+en: Repeat the password
+de: Passwort wiederholen
+fr: Répétez le mot de passe
+
+tr: Parolalar aynı değil.
+en: The passwords do not match.
+de: Die Passwörter stimmen nicht überein.
+fr: Les mots de passe ne correspondent pas.
+
+tr: Parola hiçbir yerde saklanmaz. Unutursanız yedek açılamaz.
+en: The password is not stored anywhere. If you forget it, the backup cannot be opened.
+de: Das Passwort wird nirgends gespeichert. Ohne das Passwort lässt sich das Backup nicht öffnen.
+fr: Le mot de passe n'est enregistré nulle part. Si vous l'oubliez, la sauvegarde ne pourra pas être ouverte.
+
+tr: Projeler hazırlanıyor…
+en: Preparing projects…
+de: Projekte werden vorbereitet …
+fr: Préparation des projets…
+
+tr: Yedek yazılıyor ve denetleniyor…
+en: Writing and verifying the backup…
+de: Backup wird geschrieben und geprüft …
+fr: Écriture et vérification de la sauvegarde…
+
+tr: Parola
+en: Password
+de: Passwort
+fr: Mot de passe
+
+tr: Geri Yükle
+en: Restore
+de: Wiederherstellen
+fr: Restaurer
+
+tr: Yedeğin İçeriği
+en: Contents of the Backup
+de: Inhalt des Backups
+fr: Contenu de la sauvegarde
+
+tr: {} tarihinde ProjeMAC {} (derleme {}) ile alındı. Dosya sağlam.
+en: Made on {0} with ProjeMAC {1} (build {2}). The file is intact.
+de: Erstellt am {0} mit ProjeMAC {1} (Build {2}). Die Datei ist unversehrt.
+fr: Créée le {0} avec ProjeMAC {1} (build {2}). Le fichier est intact.
+
+tr: {} görev
+en: {0} {0:task|tasks}
+de: {0} {0:Vorgang|Vorgänge}
+fr: {0} {0:tâche|tâches}
+
+tr: Yedekte proje yok.
+en: The backup contains no projects.
+de: Das Backup enthält keine Projekte.
+fr: La sauvegarde ne contient aucun projet.
+
+tr: Projelerin Klasörü
+en: Folder for the Projects
+de: Ordner für die Projekte
+fr: Dossier des projets
+
+tr: Ayarları da geri yükle: firma adı ve logosu, dil ve biçimler, görünüm, güncelleme tercihi
+en: Also restore the settings: company name and logo, language and formats, appearance, update preference
+de: Auch die Einstellungen wiederherstellen: Firmenname und -logo, Sprache und Formate, Erscheinungsbild, Update-Einstellung
+fr: Restaurer aussi les réglages : nom et logo de la société, langue et formats, apparence, préférence de mise à jour
+
+tr: Önce bu Mac'teki verilerin güvenlik yedeği alınır. Var olan hiçbir proje dosyası değiştirilmez; aynı adlı farklı bir dosya varsa yeni dosyanın adına numara eklenir. Bir sorun çıkarsa yapılanlar geri alınır.
+en: A safety backup of the data on this Mac is made first. No existing project file is changed; if a different file has the same name, a number is added to the new one. If a problem occurs, everything is undone.
+de: Zuerst wird ein Sicherheits-Backup der Daten auf diesem Mac erstellt. Vorhandene Projektdateien werden nicht geändert; hat eine andere Datei denselben Namen, erhält die neue eine Nummer. Bei einem Problem wird alles rückgängig gemacht.
+fr: Une sauvegarde de sécurité des données de ce Mac est d'abord créée. Aucun fichier de projet existant n'est modifié ; si un autre fichier porte le même nom, un numéro est ajouté au nouveau. En cas de problème, tout est annulé.
+
+tr: Geri yükleme tamamlandı.
+en: The restore is complete.
+de: Die Wiederherstellung ist abgeschlossen.
+fr: La restauration est terminée.
+
+tr: {} proje geri yüklendi.
+en: {0} {0:project|projects} restored.
+de: {0} {0:Projekt|Projekte} wiederhergestellt.
+fr: {0} {0:projet restauré|projets restaurés}.
+
+tr: {} projenin adına numara eklendi, çünkü aynı adlı farklı bir dosya vardı.
+en: A number was added to the name of {0} {0:project|projects} because a different file had the same name.
+de: Bei {0} {0:Projekt|Projekten} wurde dem Namen eine Nummer hinzugefügt, weil eine andere Datei denselben Namen hatte.
+fr: Un numéro a été ajouté au nom de {0} {0:projet|projets}, car un autre fichier portait le même nom.
+
+tr: {} proje klasörde zaten aynı içerikle vardı.
+en: {0} {0:project was|projects were} already in the folder with the same content.
+de: {0} {0:Projekt war|Projekte waren} bereits mit gleichem Inhalt im Ordner.
+fr: {0} {0:projet était|projets étaient} déjà dans le dossier avec le même contenu.
+
+tr: Önceki verilerin güvenlik yedeği:
+en: Safety backup of the previous data:
+de: Sicherheits-Backup der bisherigen Daten:
+fr: Sauvegarde de sécurité des données précédentes :
+
+tr: Yedek denetleniyor…
+en: Verifying the backup…
+de: Backup wird geprüft …
+fr: Vérification de la sauvegarde…
+
+tr: Mevcut veriler yedekleniyor…
+en: Backing up the present data…
+de: Vorhandene Daten werden gesichert …
+fr: Sauvegarde des données actuelles…
+
+tr: Projeler geri yükleniyor…
+en: Restoring projects…
+de: Projekte werden wiederhergestellt …
+fr: Restauration des projets…
 """#
 }

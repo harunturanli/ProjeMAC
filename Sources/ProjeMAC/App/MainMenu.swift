@@ -17,6 +17,7 @@ struct MainMenuCommands: Commands {
     var body: some Commands {
         appCommands
         fileCommands
+        backupCommands
         editCommands
         viewCommands
         projectCommands
@@ -64,6 +65,14 @@ struct MainMenuCommands: Commands {
                 Button(L("Firma ve Müşteri Bilgileri…")) { vm?.customerInfoOpen = true }
             }
             .disabled(!state.hasProject)
+        }
+    }
+
+    private var backupCommands: some Commands {
+        CommandGroup(after: .importExport) {
+            Divider()
+            Button(dialog(L("Tam Yedek Al"))) { BackupWindow.showBackup() }
+            Button(dialog(L("Yedekten Geri Yükle"))) { BackupWindow.showRestore() }
         }
     }
 

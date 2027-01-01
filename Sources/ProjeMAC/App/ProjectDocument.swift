@@ -72,14 +72,14 @@ public final class ProjectDocument: FileDocument, @unchecked Sendable {
     }
 
     public func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
-        let snapshotURL = FileManager.default.temporaryDirectory
-            .appendingPathComponent("ProjeMAC-export-\(UUID().uuidString).mproj")
-        defer { try? FileManager.default.removeItem(at: snapshotURL) }
-        do {
-            try database.exportSnapshot(to: snapshotURL)
-            return FileWrapper(regularFileWithContents: try Data(contentsOf: snapshotURL))
-        } catch {
-            throw UserError(error)
-        }
+        do { return FileWrapper(regularFileWithContents: try snapshot()) } catch { throw UserError(error) }
+    }
+
+    /// The project as it is now, as a complete file.
+    func snapshot() throws -> Data {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("ProjeMAC-export-\(UUID().uuidString).mproj")
+        defer { try? FileManager.default.removeItem(at: url) }
+        try database.exportSnapshot(to: url)
+        return try Data(contentsOf: url)
     }
 }

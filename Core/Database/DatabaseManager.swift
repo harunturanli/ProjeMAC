@@ -33,6 +33,9 @@ public final class DatabaseManager: Sendable {
         try Self.migrator.migrate(queue)
     }
 
+    /// Number of steps that have led to the present tables
+    public static var schemaVersion: Int { migrator.migrations.count }
+
     public static var migrator: DatabaseMigrator {
         var migrator = DatabaseMigrator()
         V1_InitialSchema.register(in: &migrator)

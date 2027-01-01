@@ -29,7 +29,7 @@ public struct WorkingInterval: Codable, Equatable, Sendable {
     public var minutes: (start: Int, end: Int)? {
         func parse(_ text: String) -> Int? {
             let parts = text.split(separator: ":").map { Int($0) }
-            guard parts.count == 2, let h = parts[0], let m = parts[1], h >= 0, (0..<60).contains(m), h * 60 + m <= 1440 else { return nil }
+            guard parts.count == 2, let h = parts[0], let m = parts[1], (0...24).contains(h), (0..<60).contains(m), h * 60 + m <= 1440 else { return nil }
             return h * 60 + m
         }
         guard let s = parse(start), let e = parse(end), e > s else { return nil }

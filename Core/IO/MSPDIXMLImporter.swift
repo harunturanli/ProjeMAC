@@ -82,6 +82,13 @@ public enum MSPDIXMLImporter {
         /// "nan" and "inf" are numbers to Swift, but not to a project.
         private func number(_ text: String) -> Double? { Double(text).flatMap { $0.isFinite ? $0 : nil } }
 
+        private func units(_ text: String) -> Double? { number(text).map { min(max($0, 0), 1_000_000_000) } }
+
+        /// Hours in `minutes`, for a day or a week of at most `limit` minutes.
+        private func hours(_ text: String, limit: Int) -> Double? {
+            Int(text).flatMap { (60...limit).contains($0) ? Double($0) / 60 : nil }
+        }
+
         private func parseISODuration(_ str: String) -> Int {
             // e.g. PT8H30M0S
             let pattern = #"PT(?:(\d+)H)?(?:(\d+)M)?"#
@@ -174,7 +181,7 @@ public enum MSPDIXMLImporter {
                 case "Name": curRes?.name = val
                 case "Type": curRes?.type = Int(val) ?? 1
                 case "Initials": curRes?.initials = val.isEmpty ? nil : val
-                case "MaxUnits": curRes?.maxUnits = number(val) ?? 1.0
+                case "MaxUnits": curRes?.maxUnits = units(val) ?? 1.0
                 case "StandardRate": curRes?.stdRate = number(val) ?? 0
                 case "OvertimeRate": curRes?.otRate = number(val) ?? 0
                 case "CostPerUse": curRes?.costPerUse = number(val) ?? 0
@@ -188,7 +195,7 @@ public enum MSPDIXMLImporter {
                 switch elementName {
                 case "TaskUID": curAsg?.taskUID = Int(val) ?? 0
                 case "ResourceUID": curAsg?.resourceUID = Int(val) ?? 0
-                case "Units": curAsg?.units = number(val) ?? 1.0
+                case "Units": curAsg?.units = units(val) ?? 1.0
                 case "Work": curAsg?.workMin = parseISODuration(val)
                 case "Cost": curAsg?.cost = number(val) ?? 0
                 case "Assignment":
@@ -202,8 +209,8 @@ public enum MSPDIXMLImporter {
                 case "StartDate": projectStart = parseDate(val) ?? projectStart
                 case "CurrencyCode": if !val.isEmpty { currencyCode = val }
                 case "CalendarUID": calendarUID = Int(val)
-                case "MinutesPerWeek": if let m = Int(val), m >= 60 { hoursPerWeek = Double(m) / 60 }
-                case "MinutesPerDay": if let m = Int(val), m >= 60 { hoursPerDay = Double(m) / 60 }
+                case "MinutesPerWeek": hoursPerWeek = hours(val, limit: 7 * 1440) ?? hoursPerWeek
+                case "MinutesPerDay": hoursPerDay = hours(val, limit: 1440) ?? hoursPerDay
                 default: break
                 }
             }
@@ -232,7 +239,7 @@ public enum MSPDIXMLImporter {
             for (i, rt) in tasks.enumerated() {
                 let tid = UUID().uuidString
                 uidToTaskId[rt.uid] = tid
-                let level = max(0, rt.outlineLevel - 1)
+                let level = min(max(1, rt.outlineLevel), ImportLimits.maxOutlineLevel + 1) - 1
                 while let last = parentStack.last, last.level >= level {
                     parentStack.removeLast()
                 }

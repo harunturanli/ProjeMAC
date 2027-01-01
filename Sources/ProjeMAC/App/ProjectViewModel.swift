@@ -450,8 +450,7 @@ public final class ProjectViewModel: ObservableObject {
         panel.allowedContentTypes = [.xml]
         if panel.runModal() == .OK, let url = panel.url {
             do {
-                let data = try Data(contentsOf: url)
-                let bundle = try MSPDIXMLImporter.importXML(data: data)
+                let bundle = try MSPDIXMLImporter.importXML(data: ImportFile.read(url, limit: ImportLimits.maxTextFile))
                 guard applyImportedBundle(bundle) else { return }
                 showToast(L("XML içe aktarıldı (\(bundle.tasks.count) görev).\(calendarNote(bundle))"))
             } catch {
@@ -643,7 +642,7 @@ public final class ProjectViewModel: ObservableObject {
         let panel = NSOpenPanel()
         if panel.runModal() == .OK, let url = panel.url {
             do {
-                guard let raw = SpreadsheetIO.decode(try Data(contentsOf: url)) else {
+                guard let raw = SpreadsheetIO.decode(try ImportFile.read(url, limit: ImportLimits.maxTextFile)) else {
                     showToast(L("CSV okunamadı: dosyanın karakter kodlaması tanınmıyor."))
                     return
                 }

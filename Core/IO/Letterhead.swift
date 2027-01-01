@@ -57,7 +57,9 @@ public enum LogoImage {
         guard max(width, height) >= minSide else {
             throw UserError(L("Görsel çok küçük. Uzun kenarı en az 32 piksel olmalı."))
         }
-        guard CGImageSourceGetStatusAtIndex(source, 0) == .statusComplete, let png = png(from: data) else {
+        // Only unpacking all of it shows that nothing is missing at the end
+        guard let image = CGImageSourceCreateImageAtIndex(source, 0, [kCGImageSourceShouldCache: false] as CFDictionary),
+              image.dataProvider?.data != nil, CGImageSourceGetStatusAtIndex(source, 0) == .statusComplete, let png = png(from: data) else {
             throw UserError(L("Görsel dosyası eksik ya da bozuk."))
         }
         return png

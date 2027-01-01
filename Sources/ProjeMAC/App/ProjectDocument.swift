@@ -61,6 +61,7 @@ public final class ProjectDocument: FileDocument, @unchecked Sendable {
 
     private static func open(_ contents: Data?) throws -> (URL, DatabaseManager, String) {
         guard let data = contents else { throw CocoaError(.fileReadCorruptFile) }
+        try ImportFile.check(data, limit: ImportLimits.maxProjectFile)
         let tmpDir = FileManager.default.temporaryDirectory
             .appendingPathComponent("ProjeMAC-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: tmpDir, withIntermediateDirectories: true)

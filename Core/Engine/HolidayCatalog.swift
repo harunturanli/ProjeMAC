@@ -52,7 +52,7 @@ public struct HolidayCatalog: Sendable {
         func isDate(_ n: Int) -> Bool {
             (1900...2200).contains(n / 10_000) && (1...12).contains(n / 100 % 100) && (1...31).contains(n % 100)
         }
-        let isValid = file.version == 1 && file.firstYear <= file.lastYear && !file.countries.isEmpty
+        let isValid = file.version == 1 && file.firstYear <= file.lastYear && file.firstYear >= 1900 && file.lastYear <= 2200 && !file.countries.isEmpty
             && file.generated.range(of: #"^\d{4}-\d{2}-\d{2}$"#, options: .regularExpression) != nil
             && file.names.allSatisfy { $0.count == 5 && !$0[0].isEmpty }
             && file.countries.allSatisfy { code, country in

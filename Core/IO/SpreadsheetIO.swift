@@ -168,10 +168,10 @@ public enum SpreadsheetIO {
             let durText = cell(mapping.durationColumn)
             let parsedDuration = DurationAndPredecessorParser.parseDurationMinutes(durText, hoursPerDay: hoursPerDay).flatMap { $0 < 0 ? nil : $0 }
             if parsedDuration == nil && !durText.isEmpty { problem(L("süre anlaşılamadı, 1 gün yazıldı: \(durText)")) }
-            let durMin = parsedDuration ?? Int((hoursPerDay * 60).rounded())
+            let durMin = parsedDuration ?? Project.minutesPerDay(hours: hoursPerDay)
 
             let wbs = mapping.wbsColumn.flatMap { $0 < row.count ? row[$0] : nil } ?? "\(idx + 1)"
-            let level = max(0, wbs.split(separator: ".").count - 1)
+            let level = min(max(0, wbs.split(separator: ".").count - 1), ImportLimits.maxOutlineLevel)
 
             let pctText = cell(mapping.percentColumn)
             let pct = NumberText.parse(pctText)

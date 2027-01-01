@@ -235,7 +235,7 @@ struct MSPDICalendarReader {
         case "BaseCalendarUID": entry?.baseUID = Int(value) ?? -1
         case "Type": special?.type = Int(value) ?? 1
         case "Period": special?.period = Int(value) ?? 1
-        case "Month": special?.month = Int(value)
+        case "Month": special?.month = Int(value).flatMap { (0...11).contains($0) ? $0 : nil }
         case "MonthDay": special?.monthDay = Int(value)
         default: break
         }

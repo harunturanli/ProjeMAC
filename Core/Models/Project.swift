@@ -23,7 +23,12 @@ public struct Project: Codable, Equatable, Identifiable, Sendable, FetchableReco
     public var createdAt: Int64
     public var updatedAt: Int64
 
-    public var minutesPerDay: Int { max(1, Int((hoursPerDay * 60).rounded())) }
+    public var minutesPerDay: Int { Self.minutesPerDay(hours: hoursPerDay) }
+
+    /// Never zero, and never too large to count with.
+    static func minutesPerDay(hours: Double) -> Int {
+        hours.isFinite ? max(1, Int((min(max(hours, 0), ImportLimits.maxHours) * 60).rounded())) : 480
+    }
 
     public enum CodingKeys: String, CodingKey {
         case id

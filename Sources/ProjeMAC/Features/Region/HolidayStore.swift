@@ -42,9 +42,11 @@ enum HolidayStore {
         let current = try await load()
         let session = AppUpdater.session(limit: 60)
         defer { session.finishTasksAndInvalidate() }
-        let (data, response) = try await session.data(from: feed, delegate: TrustedRedirects())
+        // To the disk first, so that an answer without end does not fill the memory
+        let (file, response) = try await session.download(from: feed, delegate: TrustedRedirects())
+        defer { try? FileManager.default.removeItem(at: file) }
         try AppUpdater.requireSuccess(response)
-        guard data.count <= maxSize else { throw UserError(L("Tatil verileri okunamadı."), detail: "holidays: \(data.count) bytes") }
+        let data = try ImportFile.read(file, limit: maxSize)
         let new = try await Task.detached { try HolidayCatalog(data: data) }.value
         guard new.generated > current.generated else { return false }
         try FileManager.default.createDirectory(at: cacheFile.deletingLastPathComponent(), withIntermediateDirectories: true)

@@ -9,6 +9,8 @@ public final class DatabaseManager: Sendable {
         var config = Configuration()
         config.foreignKeysEnabled = true
         config.prepareDatabase { db in
+            // Functions named in the tables of a file are not run unless they are harmless
+            try db.execute(sql: "PRAGMA trusted_schema = OFF;")
             try db.execute(sql: "PRAGMA journal_mode = WAL;")
             try db.execute(sql: "PRAGMA synchronous = NORMAL;")
         }
@@ -21,7 +23,9 @@ public final class DatabaseManager: Sendable {
         let pool = try DatabasePool(path: fileURL.path, configuration: config)
         self.dbWriter = pool
         self.fileURL = fileURL
+        try pool.read(ProjectFileCheck.checkSchema)
         try Self.migrator.migrate(pool)
+        try pool.read(ProjectFileCheck.checkValues)
     }
 
     public init(inMemory: Bool = true) throws {

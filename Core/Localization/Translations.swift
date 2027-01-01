@@ -4375,5 +4375,12 @@ tr: Güncellemenin ProjeMAC'in yayıncısından geldiği doğrulanamadı, bu yü
 en: The update could not be verified as coming from the publisher of ProjeMAC, so it was not installed.
 de: Es konnte nicht bestätigt werden, dass das Update vom Herausgeber von ProjeMAC stammt. Es wurde deshalb nicht installiert.
 fr: Impossible de vérifier que la mise à jour provient de l'éditeur de ProjeMAC ; elle n'a donc pas été installée.
+
+# Checked project files
+
+tr: Bu proje dosyası açılamıyor: içinde beklenmeyen içerik ya da geçersiz değerler var.
+en: This project file cannot be opened: it has unexpected content or invalid values.
+de: Diese Projektdatei kann nicht geöffnet werden: Sie enthält unerwartete Inhalte oder ungültige Werte.
+fr: Ce fichier de projet ne peut pas être ouvert : il contient des éléments inattendus ou des valeurs non valides.
 """#
 }

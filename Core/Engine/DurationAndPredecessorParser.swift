@@ -80,7 +80,7 @@ public enum DurationAndPredecessorParser {
     }
 
     public static func formatDuration(_ minutes: Int, hoursPerDay: Double = 8) -> String {
-        let minPerDay = max(1, Int((hoursPerDay * 60).rounded()))
+        let minPerDay = Project.minutesPerDay(hours: hoursPerDay)
         let units = units
         if minutes == 0 { return "0\(units.day)" }
         if minutes % minPerDay == 0 {

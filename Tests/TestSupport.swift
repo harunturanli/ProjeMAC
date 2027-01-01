@@ -52,8 +52,19 @@ func reopen(_ vm: ProjectViewModel) throws -> ReopenedProject {
 /// Dosya seçme penceresini açmadan, `url` seçilmiş gibi `body`'yi çalıştırır.
 @MainActor
 func withOpenPanelReturning(_ url: URL, _ body: () -> Void) throws {
-    let runModal = try #require(class_getInstanceMethod(NSOpenPanel.self, #selector(NSSavePanel.runModal)))
-    let getURL = try #require(class_getInstanceMethod(NSOpenPanel.self, #selector(getter: NSSavePanel.url)))
+    try withPanel(NSOpenPanel.self, returning: url, body)
+}
+
+/// Kaydetme penceresini açmadan, `url` seçilmiş gibi `body`'yi çalıştırır.
+@MainActor
+func withSavePanelReturning(_ url: URL, _ body: () -> Void) throws {
+    try withPanel(NSSavePanel.self, returning: url, body)
+}
+
+@MainActor
+private func withPanel(_ panel: NSSavePanel.Type, returning url: URL, _ body: () -> Void) throws {
+    let runModal = try #require(class_getInstanceMethod(panel, #selector(NSSavePanel.runModal)))
+    let getURL = try #require(class_getInstanceMethod(panel, #selector(getter: NSSavePanel.url)))
     let runBlock: @convention(block) (AnyObject) -> Int = { _ in NSApplication.ModalResponse.OK.rawValue }
     let urlBlock: @convention(block) (AnyObject) -> NSURL = { _ in url as NSURL }
     let oldRun = method_setImplementation(runModal, imp_implementationWithBlock(runBlock))

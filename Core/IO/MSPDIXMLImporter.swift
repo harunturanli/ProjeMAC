@@ -8,6 +8,10 @@ public struct ImportedProjectBundle: Sendable {
     public let assignments: [ResourceAssignment]
     /// Nil when the file contains no calendar
     public var calendar: ImportedCalendar?
+    /// Days off by resource; `calendarId` is empty
+    public var resourceLeaves: [String: [CalendarException]] = [:]
+    /// Entries in calendars of resources that have no counterpart here
+    public var skippedLeaveCount = 0
 }
 
 public enum MSPDIXMLImporter {
@@ -44,6 +48,7 @@ public enum MSPDIXMLImporter {
         private struct RawResource {
             var uid = 0; var name = ""; var type = 1; var initials: String?
             var maxUnits: Double = 1.0; var stdRate: Double = 0; var otRate: Double = 0; var costPerUse: Double = 0
+            var calendarUID: Int?
         }
         private struct RawAssignment {
             var taskUID = 0; var resourceUID = 0; var units: Double = 1.0; var workMin = 0; var cost: Double = 0
@@ -165,6 +170,7 @@ public enum MSPDIXMLImporter {
                 case "StandardRate": curRes?.stdRate = Double(val) ?? 0
                 case "OvertimeRate": curRes?.otRate = Double(val) ?? 0
                 case "CostPerUse": curRes?.costPerUse = Double(val) ?? 0
+                case "CalendarUID": curRes?.calendarUID = Int(val)
                 case "Resource":
                     if let r = curRes, r.uid > 0, !r.name.isEmpty { resources.append(r) }
                     curRes = nil
@@ -275,10 +281,17 @@ public enum MSPDIXMLImporter {
 
             var uidToResId: [Int: String] = [:]
             var domainResources: [ResourceItem] = []
+            var leaves: [String: [CalendarException]] = [:]
+            var skippedLeaves = 0
             for rr in resources {
                 let rid = UUID().uuidString
                 uidToResId[rr.uid] = rid
                 let rType: ResourceType = rr.type == 0 ? .material : (rr.type == 2 ? .cost : .work)
+                if rType == .work, let uid = rr.calendarUID {
+                    let found = calendars.leaves(uid: uid, projectUID: calendarUID)
+                    if !found.leaves.isEmpty { leaves[rid] = found.leaves }
+                    skippedLeaves += found.skippedCount
+                }
                 domainResources.append(
                     ResourceItem(
                         id: rid,
@@ -314,7 +327,9 @@ public enum MSPDIXMLImporter {
                 dependencies: domainDeps,
                 resources: domainResources,
                 assignments: domainAsgs,
-                calendar: calendars.calendar(uid: calendarUID)
+                calendar: calendars.calendar(uid: calendarUID),
+                resourceLeaves: leaves,
+                skippedLeaveCount: skippedLeaves
             )
         }
     }

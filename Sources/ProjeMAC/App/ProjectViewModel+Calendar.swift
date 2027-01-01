@@ -4,7 +4,7 @@ import ProjeMACCore
 /// The project calendar: weekly working hours, holidays and other special days.
 extension ProjectViewModel {
     public var activeCalendar: WorkCalendar? {
-        calendars.first { $0.id == project.defaultCalendarId } ?? calendars.first
+        calendars.first { $0.id == project.defaultCalendarId } ?? calendars.first(where: \.isBaseCalendar) ?? calendars.first
     }
 
     /// Replaces the working week and all special days in one undo step.

@@ -28,6 +28,9 @@ struct CommandPaletteView: View {
             PaletteEntry(id: "cmd-calendar", title: "Çalışma Takvimi (Çalışma Saatleri, Tatiller)", subtitle: "Komut • Takvim", icon: "calendar") {
                 vm.calendarSettingsOpen = true
             },
+            PaletteEntry(id: "cmd-level", title: "Kaynakları Dengele (Aşırı Yükü Gider)", subtitle: "Komut • Kaynak", icon: "chart.bar.doc.horizontal") {
+                Task { await vm.levelResources() }
+            },
             PaletteEntry(id: "cmd-b0", title: "Baseline Kaydet (Slot 0)", subtitle: "Komut • Proje", icon: "flag.checkered") {
                 vm.captureBaseline0()
             },
@@ -53,6 +56,14 @@ struct CommandPaletteView: View {
                 vm.activeView = .resourceSheet
             }
         ]
+        list.append(PaletteEntry(id: "cmd-customer-info", title: "Firma ve Müşteri Bilgileri (Logo)", subtitle: "Müşteri Çıktısı", icon: "building.2") {
+            vm.customerInfoOpen = true
+        })
+        list += CustomerExport.Format.allCases.map { format in
+            PaletteEntry(id: "cmd-customer-\(format.rawValue)", title: "Müşteri Çıktısı: \(format.title)", subtitle: "Maliyetsiz • Müşteri", icon: format.icon) {
+                vm.exportForCustomerDialog(format)
+            }
+        }
 
         // Include searchable project tasks
         for task in vm.tasks {

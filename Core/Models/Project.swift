@@ -8,6 +8,8 @@ public struct Project: Codable, Equatable, Identifiable, Sendable, FetchableReco
     public var parentProjectId: String?
     public var name: String
     public var description: String?
+    /// Shown on documents for the customer
+    public var customerName: String?
     public var startDate: Int64
     public var finishDate: Int64?
     public var statusDate: Int64?
@@ -28,6 +30,7 @@ public struct Project: Codable, Equatable, Identifiable, Sendable, FetchableReco
         case parentProjectId = "parent_project_id"
         case name
         case description
+        case customerName = "customer_name"
         case startDate = "start_date"
         case finishDate = "finish_date"
         case statusDate = "status_date"
@@ -46,6 +49,7 @@ public struct Project: Codable, Equatable, Identifiable, Sendable, FetchableReco
         parentProjectId: String? = nil,
         name: String,
         description: String? = nil,
+        customerName: String? = nil,
         startDate: Int64,
         finishDate: Int64? = nil,
         statusDate: Int64? = nil,
@@ -62,6 +66,7 @@ public struct Project: Codable, Equatable, Identifiable, Sendable, FetchableReco
         self.parentProjectId = parentProjectId
         self.name = name
         self.description = description
+        self.customerName = customerName
         self.startDate = startDate
         self.finishDate = finishDate
         self.statusDate = statusDate

@@ -1,6 +1,15 @@
 import Foundation
 import GRDB
 
+private extension JSONEncoder {
+    /// Equal values give equal texts; without it the order of the keys varies.
+    static var stable: JSONEncoder {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        return encoder
+    }
+}
+
 public struct WorkingInterval: Codable, Equatable, Sendable {
     public var start: String // "HH:mm"
     public var end: String   // "HH:mm"
@@ -89,7 +98,7 @@ public struct WorkingWeek: Codable, Equatable, Sendable {
     public var typicalDayMinutes: Int { Self.minutes(in: typicalDay) }
 
     public func toJSONString() -> String {
-        guard let data = try? JSONEncoder().encode(self),
+        guard let data = try? JSONEncoder.stable.encode(self),
               let str = String(data: data, encoding: .utf8) else {
             return "{}"
         }
@@ -192,6 +201,6 @@ public struct CalendarException: Codable, Equatable, Identifiable, Sendable, Fet
 
     public var intervals: [WorkingInterval]? {
         get { workingIntervalsJson.flatMap { try? JSONDecoder().decode([WorkingInterval].self, from: Data($0.utf8)) } }
-        set { workingIntervalsJson = newValue.flatMap { try? JSONEncoder().encode($0) }.map { String(decoding: $0, as: UTF8.self) } }
+        set { workingIntervalsJson = newValue.flatMap { try? JSONEncoder.stable.encode($0) }.map { String(decoding: $0, as: UTF8.self) } }
     }
 }

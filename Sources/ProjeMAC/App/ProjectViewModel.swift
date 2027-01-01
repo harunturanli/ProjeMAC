@@ -69,9 +69,13 @@ public final class ProjectViewModel: ObservableObject {
     @Published public var calendarExceptions: [CalendarException] = [] {
         didSet { cachedCalculator = nil }
     }
+    /// Days off of single resources; `calendarId` is the one of the resource.
+    @Published public var resourceLeaves: [CalendarException] = []
     @Published public var baselineTasks: [BaselineTask] = []
     @Published public var variances: [String: TaskVariance] = [:]
     @Published public var violations: [ScheduleViolation] = []
+    @Published public var overloads: [ResourceOverload] = []
+    @Published public internal(set) var isLeveling = false
     @Published public var lastScheduleMs: Double = 0
 
     // UI State
@@ -90,6 +94,8 @@ public final class ProjectViewModel: ObservableObject {
     @Published public var inspectorOpen: Bool = true
     @Published public var commandPaletteOpen: Bool = false
     @Published public var projectSettingsOpen: Bool = false
+    @Published public var customerInfoOpen = false
+    var companyStore = CompanyProfileStore()
     @Published public var calendarSettingsOpen: Bool = false
     @Published public var toastMessage: String?
 
@@ -168,7 +174,8 @@ public final class ProjectViewModel: ObservableObject {
     public func showToast(_ message: String) {
         toastMessage = message
         Task {
-            try? await Task.sleep(nanoseconds: 2_200_000_000)
+            // Long messages need more time to read
+            try? await Task.sleep(for: .seconds(max(2.2, Double(message.count) * 0.06)))
             if toastMessage == message { toastMessage = nil }
         }
     }
@@ -184,6 +191,8 @@ public final class ProjectViewModel: ObservableObject {
             assignments = try resourceRepo.fetchAllAssignments(projectId: pid)
             calendars = try calendarRepo.fetchCalendars(projectId: pid)
             calendarExceptions = try activeCalendar.map { try calendarRepo.fetchExceptions(calendarId: $0.id) } ?? []
+            resourceLeaves = try calendars.filter { $0.id != activeCalendar?.id }
+                .flatMap { try calendarRepo.fetchExceptions(calendarId: $0.id) }
             isFullyLoaded = true
         } catch {
             isFullyLoaded = false
@@ -215,6 +224,7 @@ public final class ProjectViewModel: ObservableObject {
             project: project,
             calendars: calendars,
             calendarExceptions: calendarExceptions,
+            resourceLeaves: resourceLeaves,
             label: label
         )
     }
@@ -230,6 +240,7 @@ public final class ProjectViewModel: ObservableObject {
         if let p = snapshot.project { project = p }
         if let c = snapshot.calendars, c != calendars { calendars = c }
         if let e = snapshot.calendarExceptions, e != calendarExceptions { calendarExceptions = e }
+        if let l = snapshot.resourceLeaves, l != resourceLeaves { resourceLeaves = l }
         let kept = selectedTaskIds.intersection(tasks.map(\.id))
         if kept.isEmpty { selectedTaskId = tasks.first?.id } else { select(kept, primary: selectedTaskId) }
         selectVisibleAncestor()
@@ -274,6 +285,8 @@ public final class ProjectViewModel: ObservableObject {
         } while tasks != input
         tasks = res.tasks
         violations = res.violations
+        let newOverloads = ResourceLoadEngine.overloads(tasks: tasks, resources: resources, assignments: assignments, calendar: calc, leaves: leavesByResource)
+        if newOverloads != overloads { overloads = newOverloads }
         lastScheduleMs = res.durationMs
         project.finishDate = res.projectFinishDate
         project.updatedAt = Int64(Date().timeIntervalSince1970)
@@ -296,8 +309,8 @@ public final class ProjectViewModel: ObservableObject {
             resources: resources,
             assignments: assignments,
             baselineTasks: baselineTasks,
-            calendar: activeCalendar,
-            calendarExceptions: calendarExceptions
+            calendars: calendars,
+            calendarExceptions: calendarExceptions + resourceLeaves
         )
     }
 
@@ -340,30 +353,6 @@ public final class ProjectViewModel: ObservableObject {
         }
     }
 
-    public func addResource(name: String, type: ResourceType, standardRate: Double, costPerUse: Double, maxUnits: Double) {
-        let initials = name.split(separator: " ").compactMap(\.first).map(String.init).joined().uppercased()
-        let res = ResourceItem(
-            projectId: project.id,
-            name: name,
-            initials: initials.isEmpty ? nil : String(initials.prefix(3)),
-            resourceType: type,
-            maxUnits: maxUnits,
-            standardRate: standardRate,
-            costPerUse: costPerUse
-        )
-        recordUndo("Kaynak Ekle")
-        resources.append(res)
-        Task { await rescheduleAndPersist() }
-        showToast("Kaynak eklendi: \(name)")
-    }
-
-    public func deleteResource(id: String) {
-        recordUndo("Kaynak Sil")
-        resources.removeAll { $0.id == id }
-        assignments.removeAll { $0.resourceId == id }
-        Task { await rescheduleAndPersist() }
-    }
-
     public func assignResource(resourceId: String, to taskId: String, units: Double = 1.0) {
         guard tasks.contains(where: { $0.id == taskId }),
               let res = resources.first(where: { $0.id == resourceId }),
@@ -395,7 +384,8 @@ public final class ProjectViewModel: ObservableObject {
                 resources: resources,
                 assignments: assignments,
                 calendar: activeCalendar,
-                calendarExceptions: calendarExceptions
+                calendarExceptions: calendarExceptions,
+                resourceLeaves: leavesByResource
             )
             do {
                 try Data(xml.utf8).write(to: url, options: .atomic)
@@ -487,6 +477,45 @@ public final class ProjectViewModel: ObservableObject {
         }
     }
 
+    /// Returns false when the company could not be stored; then nothing changes.
+    func updateCustomerInfo(company: CompanyProfile, customerName: String) -> Bool {
+        var company = company
+        company.name = company.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        if company != companyStore.load() {
+            do { try companyStore.save(company) } catch { return false }
+        }
+        let trimmed = customerName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let customer = trimmed.isEmpty ? nil : trimmed
+        guard customer != project.customerName else { return true }
+        recordUndo("Müşteri Adı")
+        project.customerName = customer
+        Task { await rescheduleAndPersist() }
+        return true
+    }
+
+    /// Saves the whole plan without costs and other internal details.
+    public func exportForCustomerDialog(_ format: CustomerExport.Format) {
+        guard !tasks.isEmpty else {
+            showToast("Müşteri çıktısı için önce görev ekleyin.")
+            return
+        }
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = "\(project.name) - Müşteri.\(format.rawValue)"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        let company = companyStore.load()
+        do {
+            let data = try CustomerExport.data(
+                format, project: project, tasks: tasks, dependencies: dependencies,
+                calendar: activeCalendar, calendarExceptions: calendarExceptions,
+                letterhead: Letterhead(companyName: company.name, customerName: project.customerName ?? "", logo: company.logo)
+            )
+            try data.write(to: url, options: .atomic)
+            showToast("Müşteri çıktısı hazır: maliyet, kaynak ve not içermez.")
+        } catch {
+            showToast("Müşteri çıktısı yazılamadı: \(error.localizedDescription)")
+        }
+    }
+
     public func importCSVDialog() {
         let panel = NSOpenPanel()
         if panel.runModal() == .OK, let url = panel.url {
@@ -513,8 +542,14 @@ public final class ProjectViewModel: ObservableObject {
     }
 
     private func calendarNote(_ bundle: ImportedProjectBundle) -> String {
-        guard let skipped = bundle.calendar?.skippedCount, skipped > 0 else { return "" }
-        return " Takvimdeki \(skipped) yinelenen ya da dönemsel kayıt desteklenmediği için alınmadı."
+        var note = ""
+        if let skipped = bundle.calendar?.skippedCount, skipped > 0 {
+            note += " Takvimdeki \(skipped) yinelenen ya da dönemsel kayıt desteklenmediği için alınmadı."
+        }
+        if bundle.skippedLeaveCount > 0 {
+            note += " Kaynak takvimlerindeki \(bundle.skippedLeaveCount) özel çalışma saati ya da yinelenen kayıt desteklenmediği için alınmadı."
+        }
+        return note
     }
 
     private func applyImportedBundle(_ bundle: ImportedProjectBundle) {
@@ -531,6 +566,7 @@ public final class ProjectViewModel: ObservableObject {
         dependencies = remappedDeps
         resources = remappedRes
         assignments = bundle.assignments
+        removeUnusedResourceCalendars()
         project.name = bundle.project.name
         project.startDate = bundle.project.startDate
         project.currencyCode = bundle.project.currencyCode
@@ -544,6 +580,10 @@ public final class ProjectViewModel: ObservableObject {
             calendarExceptions = imported.exceptions
                 .map { var ex = $0; ex.calendarId = calendarId; return ex }
                 .sorted { ($0.startDate, $0.name) < ($1.startDate, $1.name) }
+        }
+        for index in resources.indices {
+            guard let leaves = bundle.resourceLeaves[resources[index].id] else { continue }
+            setLeaves(leaves.sorted { ($0.startDate, $0.name) < ($1.startDate, $1.name) }, at: index)
         }
         selectedTaskId = tasks.first?.id
 

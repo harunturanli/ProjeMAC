@@ -146,6 +146,7 @@ struct MainWorkspaceShellView: View {
         )
         .background(DocumentEditedMarker(vm: vm))
         .sheet(isPresented: $vm.projectSettingsOpen) { ProjectSettingsView(vm: vm) }
+        .sheet(isPresented: $vm.customerInfoOpen) { CustomerInfoView(vm: vm) }
         .sheet(isPresented: $vm.calendarSettingsOpen) { CalendarSettingsView(vm: vm) }
     }
 }

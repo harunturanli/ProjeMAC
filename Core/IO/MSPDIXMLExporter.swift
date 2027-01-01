@@ -52,10 +52,19 @@ public enum MSPDIXMLExporter {
         resources: [ResourceItem],
         assignments: [ResourceAssignment],
         calendar: WorkCalendar? = nil,
-        calendarExceptions: [CalendarException] = []
+        calendarExceptions: [CalendarException] = [],
+        resourceLeaves: [String: [CalendarException]] = [:],
+        includesCosts: Bool = true
     ) -> String {
         let taskUIDMap = Dictionary(uniqueKeysWithValues: tasks.enumerated().map { ($1.id, $0 + 1) })
         let resUIDMap = Dictionary(uniqueKeysWithValues: resources.enumerated().map { ($1.id, $0 + 1) })
+
+        // Only together with the project calendar, which theirs are based on
+        let resourceCalendars = calendar == nil ? [] : resources.enumerated().compactMap { index, res in
+            resourceLeaves[res.id].flatMap { leaves in
+                res.resourceType == .work && !leaves.isEmpty ? (uid: index + 2, name: res.name, leaves: leaves) : nil
+            }
+        }
 
         var xml = """
         <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -66,7 +75,7 @@ public enum MSPDIXMLExporter {
           <CurrencyCode>\(escapeXML(project.currencyCode))</CurrencyCode>\(calendar.map { "\n  <CalendarUID>1</CalendarUID>" + MSPDICalendarWriter.defaultTimes($0) } ?? "")
           <MinutesPerDay>\(project.minutesPerDay)</MinutesPerDay>
           <MinutesPerWeek>\(Int((project.hoursPerWeek * 60).rounded()))</MinutesPerWeek>
-          <DaysPerMonth>\(project.daysPerMonth)</DaysPerMonth>\(calendar.map { MSPDICalendarWriter.xml($0, exceptions: calendarExceptions, escape: escapeXML) } ?? "")
+          <DaysPerMonth>\(project.daysPerMonth)</DaysPerMonth>\(calendar.map { MSPDICalendarWriter.xml($0, exceptions: calendarExceptions, resources: resourceCalendars, escape: escapeXML) } ?? "")
           <Tasks>
         """
 
@@ -90,9 +99,11 @@ public enum MSPDIXMLExporter {
                   <Critical>\(task.isCritical ? 1 : 0)</Critical>
                   <PercentComplete>\(Int(task.percentComplete.rounded()))</PercentComplete>
                   <ConstraintType>\(mspdiConstraintType(task.constraintType))</ConstraintType>
-                  <FixedCost>\(String(format: "%.2f", task.fixedCost))</FixedCost>
-                  <Cost>\(String(format: "%.2f", task.fixedCost + task.calculatedCost))</Cost>
             """
+            if includesCosts {
+                xml += "\n      <FixedCost>\(String(format: "%.2f", task.fixedCost))</FixedCost>"
+                xml += "\n      <Cost>\(String(format: "%.2f", task.fixedCost + task.calculatedCost))</Cost>"
+            }
             if let constraintDate = task.constraintDate {
                 xml += "\n      <ConstraintDate>\(isoDate(constraintDate))</ConstraintDate>"
             }
@@ -128,10 +139,10 @@ public enum MSPDIXMLExporter {
                   <Name>\(escapeXML(res.name))</Name>
                   <Type>\(typeCode)</Type>
                   <Initials>\(escapeXML(res.initials ?? ""))</Initials>
-                  <MaxUnits>\(String(format: "%.2f", res.maxUnits))</MaxUnits>
+                  <MaxUnits>\(String(format: "%.4f", res.maxUnits))</MaxUnits>
                   <StandardRate>\(String(format: "%.2f", res.standardRate))</StandardRate>
                   <OvertimeRate>\(String(format: "%.2f", res.overtimeRate))</OvertimeRate>
-                  <CostPerUse>\(String(format: "%.2f", res.costPerUse))</CostPerUse>
+                  <CostPerUse>\(String(format: "%.2f", res.costPerUse))</CostPerUse>\(resourceCalendars.contains { $0.uid == uid + 1 } ? "\n      <CalendarUID>\(uid + 1)</CalendarUID>" : "")
                 </Resource>
             """
         }
@@ -148,7 +159,7 @@ public enum MSPDIXMLExporter {
                   <UID>\(index + 1)</UID>
                   <TaskUID>\(tUID)</TaskUID>
                   <ResourceUID>\(rUID)</ResourceUID>
-                  <Units>\(String(format: "%.2f", asg.units))</Units>\(work)
+                  <Units>\(String(format: "%.4f", asg.units))</Units>\(work)
                   <Cost>\(String(format: "%.2f", asg.plannedCost))</Cost>
                 </Assignment>
             """

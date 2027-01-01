@@ -7,7 +7,7 @@ import Testing
 struct AppAppearanceTests {
     @Test("Kayıtlı seçim okunur; kayıt yoksa veya geçersizse sistem ayarı izlenir")
     func savedChoice() throws {
-        let name = "ProjeMAC-Test-\(UUID().uuidString)"
+        let name = "ProjeMAC-Test-Appearance" // sabit ad: her çalıştırma yeni bir tercih dosyası bırakmasın
         let defaults = try #require(UserDefaults(suiteName: name))
         defer { defaults.removePersistentDomain(forName: name) }
         #expect(AppAppearance.saved(in: defaults) == .system)

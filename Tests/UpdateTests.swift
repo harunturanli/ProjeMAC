@@ -63,7 +63,7 @@ struct UpdateTests {
 
     @Test("Otomatik denetim günde bir kezdir ve kapatılabilir") @MainActor
     func schedule() throws {
-        let name = "ProjeMAC-Test-\(UUID().uuidString)"
+        let name = "ProjeMAC-Test-Update" // sabit ad: her çalıştırma yeni bir tercih dosyası bırakmasın
         let defaults = try #require(UserDefaults(suiteName: name))
         defer { defaults.removePersistentDomain(forName: name) }
         let now = Date()

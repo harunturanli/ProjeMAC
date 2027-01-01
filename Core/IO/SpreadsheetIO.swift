@@ -131,7 +131,7 @@ public enum SpreadsheetIO {
             let pct = Double(pctText.replacingOccurrences(of: "%", with: "").replacingOccurrences(of: ",", with: ".")) ?? 0
 
             let costText = mapping.fixedCostColumn.flatMap { $0 < row.count ? row[$0] : nil } ?? "0"
-            let cost = Double(costText.replacingOccurrences(of: ",", with: ".")) ?? 0
+            let cost = NumberText.parse(costText) ?? 0
 
             let predText = mapping.predecessorsColumn.flatMap { $0 < row.count ? row[$0] : nil } ?? ""
             predStrings.append(predText)
@@ -189,7 +189,8 @@ public enum SpreadsheetIO {
     public static func exportCSV(
         project: Project,
         tasks: [TaskItem],
-        dependencies: [TaskDependency]
+        dependencies: [TaskDependency],
+        includesCosts: Bool = true
     ) -> Data {
         let df = DateFormatter()
         df.dateFormat = "yyyy-MM-dd"
@@ -203,7 +204,8 @@ public enum SpreadsheetIO {
             return raw
         }
 
-        var lines: [String] = ["ID;WBS;Görev Adı;Tür;Süre;Başlangıç;Bitiş;Öncüller;% Tamamlanma;Maliyet (\(project.currencyCode));Sabit Maliyet"]
+        var lines: [String] = ["ID;WBS;Görev Adı;Tür;Süre;Başlangıç;Bitiş;Öncüller;% Tamamlanma"
+            + (includesCosts ? ";Maliyet (\(project.currencyCode));Sabit Maliyet" : "")]
         for (idx, t) in tasks.enumerated() {
             let dur = DurationAndPredecessorParser.formatDuration(t.durationMinutes, hoursPerDay: project.hoursPerDay)
             let start = df.string(from: Date(timeIntervalSince1970: TimeInterval(t.startDate)))
@@ -214,8 +216,8 @@ public enum SpreadsheetIO {
                 rowNumberByTaskId: rowMap,
                 hoursPerDay: project.hoursPerDay
             )
-            let totalCost = String(format: "%.2f", t.fixedCost + t.calculatedCost)
-            lines.append([
+            let costs = includesCosts ? [String(format: "%.2f", t.fixedCost + t.calculatedCost), String(format: "%.2f", t.fixedCost)] : []
+            lines.append(([
                 "\(idx + 1)",
                 csvCell(t.wbsCode),
                 csvCell(t.name),
@@ -224,10 +226,8 @@ public enum SpreadsheetIO {
                 start,
                 end,
                 csvCell(preds),
-                "\(Int(t.percentComplete))%",
-                totalCost,
-                String(format: "%.2f", t.fixedCost)
-            ].joined(separator: ";"))
+                "\(Int(t.percentComplete))%"
+            ] + costs).joined(separator: ";"))
         }
 
         var data = Data([0xEF, 0xBB, 0xBF])

@@ -71,8 +71,9 @@ struct SpecialDayDraft: Identifiable, Equatable {
     var workUntil = 13 * 60
     private var original: CalendarException?
 
-    init(day: Int64) {
+    init(day: Int64, name: String = "") {
         id = UUID().uuidString
+        self.name = name
         firstDay = day
         lastDay = day
     }
@@ -88,6 +89,20 @@ struct SpecialDayDraft: Identifiable, Equatable {
         } else if let hours = exception.intervals {
             kind = .halfDay
             workUntil = hours.compactMap(\.minutes).map(\.end).max() ?? workUntil
+        }
+    }
+
+    static func dates(_ ex: CalendarException) -> String {
+        let first = DateText.format(ex.startDate)
+        return DateText.isSameDay(ex.startDate, ex.endDate) ? first : "\(first) – \(DateText.format(ex.endDate))"
+    }
+
+    /// The kind as shown in a list, with the hour for half days.
+    func label(isLeave: Bool = false) -> String {
+        switch kind {
+        case .halfDay: return String(format: "Yarım gün (%02d:%02d'e kadar)", workUntil / 60, workUntil % 60)
+        case .holiday: return isLeave ? "Tam gün" : kind.rawValue
+        case .working: return kind.rawValue
         }
     }
 

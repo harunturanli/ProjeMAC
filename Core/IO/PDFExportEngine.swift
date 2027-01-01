@@ -41,7 +41,8 @@ public enum PDFExportEngine {
     public static func exportPDF(
         project: Project,
         tasks: [TaskItem],
-        options: PDFExportOptions = PDFExportOptions()
+        options: PDFExportOptions = PDFExportOptions(),
+        letterhead: Letterhead = Letterhead()
     ) throws -> Data {
         let pageSize = options.pageSize
         var mediaBox = CGRect(origin: .zero, size: pageSize)
@@ -56,7 +57,9 @@ public enum PDFExportEngine {
         let headerHeight: CGFloat = 46
         let footerHeight: CGFloat = 22
         let rowHeight: CGFloat = 20
-        let usableHeight = pageSize.height - (margin * 2) - headerHeight - footerHeight
+        let top = margin + (letterhead.isEmpty ? 0 : letterheadHeight)
+        let logo = letterhead.logoImage
+        let usableHeight = pageSize.height - top - margin - headerHeight - footerHeight
         let rowsPerPage = max(1, Int(usableHeight / rowHeight))
         let totalPages = max(1, Int(ceil(Double(max(1, tasks.count)) / Double(rowsPerPage))))
 
@@ -71,10 +74,12 @@ public enum PDFExportEngine {
             ctx.translateBy(x: 0, y: pageSize.height)
             ctx.scaleBy(x: 1, y: -1)
 
+            drawLetterhead(letterhead, logo: logo, in: ctx, margin: margin, width: pageSize.width - margin * 2)
             drawPage(
                 in: ctx,
                 pageSize: pageSize,
                 margin: margin,
+                top: top,
                 headerHeight: headerHeight,
                 rowHeight: rowHeight,
                 project: project,
@@ -99,13 +104,15 @@ public enum PDFExportEngine {
     public static func exportPNG(
         project: Project,
         tasks: [TaskItem],
-        highlightCritical: Bool = true
+        highlightCritical: Bool = true,
+        letterhead: Letterhead = Letterhead()
     ) throws -> Data {
         let rowHeight: CGFloat = 22
         let margin: CGFloat = 28
         let headerHeight: CGFloat = 46
         let width: CGFloat = 1280
-        let height: CGFloat = max(480, headerHeight + margin * 2 + CGFloat(max(1, tasks.count)) * rowHeight + 24)
+        let top = margin + (letterhead.isEmpty ? 0 : letterheadHeight)
+        let height: CGFloat = max(480, headerHeight + top + margin + CGFloat(max(1, tasks.count)) * rowHeight + 24)
         // Every task is drawn; very long images drop to 1x to keep the file and memory size reasonable.
         let scale: CGFloat = height > 8000 ? 1.0 : 2.0
 
@@ -136,10 +143,12 @@ public enum PDFExportEngine {
         let minStart = tasks.map(\.startDate).min() ?? project.startDate
         let maxEnd = max(minStart + 86_400, tasks.map(\.endDate).max() ?? (minStart + 7 * 86_400))
 
+        drawLetterhead(letterhead, logo: letterhead.logoImage, in: ctx, margin: margin, width: width - margin * 2)
         drawPage(
             in: ctx,
             pageSize: CGSize(width: width, height: height),
             margin: margin,
+            top: top,
             headerHeight: headerHeight,
             rowHeight: rowHeight,
             project: project,
@@ -166,10 +175,40 @@ public enum PDFExportEngine {
         return outData as Data
     }
 
+    private static let letterheadHeight: CGFloat = 48
+
+    /// Logo and company on the left, the customer on the right.
+    private static func drawLetterhead(_ letterhead: Letterhead, logo: CGImage?, in ctx: CGContext, margin: CGFloat, width: CGFloat) {
+        let height: CGFloat = 36
+        let customerW = letterhead.customerName.isEmpty ? 0 : width * 0.4
+        var x = margin
+        if let logo {
+            let scale = min(170 / CGFloat(logo.width), height / CGFloat(logo.height))
+            let size = CGSize(width: CGFloat(logo.width) * scale, height: CGFloat(logo.height) * scale)
+            ctx.saveGState()
+            // The page is flipped to a top-left origin; flip back so the logo stays upright
+            ctx.translateBy(x: x, y: margin + (height + size.height) / 2)
+            ctx.scaleBy(x: 1, y: -1)
+            ctx.interpolationQuality = .high
+            ctx.draw(logo, in: CGRect(origin: .zero, size: size))
+            ctx.restoreGState()
+            x += size.width + 10
+        }
+        drawText(
+            letterhead.companyName, in: ctx, x: x, baseline: margin + height / 2 + 5,
+            maxWidth: margin + width - customerW - 10 - x, size: 14, bold: true
+        )
+        guard customerW > 0 else { return }
+        let customerX = margin + width - customerW
+        drawText("Müşteri", in: ctx, x: customerX, baseline: margin + 12, maxWidth: customerW, size: 8, alignRight: true)
+        drawText(letterhead.customerName, in: ctx, x: customerX, baseline: margin + 27, maxWidth: customerW, size: 12, bold: true, alignRight: true)
+    }
+
     private static func drawPage(
         in ctx: CGContext,
         pageSize: CGSize,
         margin: CGFloat,
+        top: CGFloat,
         headerHeight: CGFloat,
         rowHeight: CGFloat,
         project: Project,
@@ -188,10 +227,10 @@ public enum PDFExportEngine {
 
         // Header bar
         ctx.setFillColor(CGColor(red: 0.94, green: 0.95, blue: 0.97, alpha: 1))
-        ctx.fill(CGRect(x: margin, y: margin, width: contentW, height: headerHeight - 8))
+        ctx.fill(CGRect(x: margin, y: top, width: contentW, height: headerHeight - 8))
         ctx.setStrokeColor(CGColor(red: 0.78, green: 0.80, blue: 0.84, alpha: 1))
         ctx.setLineWidth(0.75)
-        ctx.stroke(CGRect(x: margin, y: margin, width: contentW, height: headerHeight - 8))
+        ctx.stroke(CGRect(x: margin, y: top, width: contentW, height: headerHeight - 8))
 
         let dateFormatter = DateFormatter()
         dateFormatter.dateFormat = "dd.MM.yy"
@@ -201,8 +240,8 @@ public enum PDFExportEngine {
         }
 
         // Header: project name and date range, then column titles and timeline dates
-        let titleBaseline = margin + 14
-        let columnBaseline = margin + 31
+        let titleBaseline = top + 14
+        let columnBaseline = top + 31
         let columns = TableColumns(x: margin, width: tableW)
         let rangeText = "\(dateText(minStart)) – \(dateText(minStart + Int64(totalSpan)))"
         drawText(project.name, in: ctx, x: margin + 6, baseline: titleBaseline, maxWidth: contentW - 130, size: 11, bold: true)
@@ -220,7 +259,7 @@ public enum PDFExportEngine {
 
         let startIdx = pageIndex * rowsPerPage
         let endIdx = min(tasks.count, startIdx + rowsPerPage)
-        let tableTop = margin + headerHeight
+        let tableTop = top + headerHeight
 
         // Timeline: the smallest step whose labels do not overlap
         let daySeconds: Int64 = 86_400

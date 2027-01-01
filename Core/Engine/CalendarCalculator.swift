@@ -71,6 +71,11 @@ public struct CalendarCalculator: Sendable {
         return special[day]?.intervals ?? week[Self.weekday(day)]
     }
 
+    /// What remains of a day's hours when work stops at the given minute.
+    static func hours(_ hours: [Interval], until end: Int) -> [Interval] {
+        hours.filter { $0.start < end }.map { (start: $0.start, end: min($0.end, end)) }
+    }
+
     public func dayKind(onDayStart dayStartEpoch: Int64) -> DayKind {
         let day = Self.dayNumber(dayStartEpoch)
         return special[day]?.kind ?? (week[Self.weekday(day)].isEmpty ? .dayOff : .working)

@@ -1,6 +1,6 @@
 # Sürüm Notları
 
-## Yayınlanmadı
+## 1.1.0
 
 - Özet görevler ▾ işaretine tıklayarak veya sol/sağ ok tuşuyla daraltılıp genişletilebiliyor. Durum projeyle saklanır; PDF, PNG ve CSV çıktıları tüm görevleri içermeye devam eder.
 - Görevler sürükleyerek veya `⌃⌘↑` / `⌃⌘↓` ile taşınabiliyor; alt görevler birlikte gider.
@@ -13,6 +13,16 @@
 - Türkiye tatillerine arifeler ve 28 Ekim yarım gün olarak eklendi. Tatilleri daha önce yüklenmiş projelerde komutu yeniden çalıştırmak yalnızca eksikleri ekler.
 - Takvim ve tatil değişiklikleri geri alınabiliyor. Gantt, hafta sonu yerine takvimdeki çalışılmayan günleri gölgelendiriyor.
 - MS Project XML aktarımı çalışma saatlerini, tatilleri ve özel günleri de yazıp okuyor. Her yıl aynı tarihte yinelenen tatiller yıllara açılır; diğer yinelenen kayıtlar alınmaz ve sayısı bildirilir.
+- Kaynak Sayfası düzenlenebilir: ad, tür, kapasite ve ücretler satırın üzerinde değiştirilir; her kaynağın toplam çalışması ve maliyeti görünür.
+- Atamaya yüzde (malzeme ve maliyet kaynaklarında miktar) girilebiliyor.
+- Kapasitesinden fazla çalışan kaynaklar Kaynak Sayfası'nda, görev tablosunda ve ayrıntı panelinde tarihleriyle uyarılıyor.
+- Ücret, sabit maliyet ve CSV maliyetleri Türkçe yazımla doğru okunuyor: `1.500` artık 1,5 değil bin beş yüz, `1.500,50` da geçerli.
+- "Kaynakları Dengele" komutu aşırı yüklü görevleri kaynakları boşalana kadar erteler. Başlamış, elle planlanmış ve sabit tarihli görevler yerinde kalır; sonuç tek adımda geri alınır.
+- Kaynaklara tam veya yarım gün izin eklenebiliyor. İzne denk gelen görevler uyarılır, "Kaynakları Dengele" onları izin sonrasına erteler.
+- MS Project XML aktarımı kişisel izinleri de yazıp okuyor. Kaynağa özel çalışma saatleri alınmaz ve sayısı bildirilir.
+- "Müşteri Çıktısı" menüsü müşteriye verilebilecek PDF, PNG, Excel (CSV) ve MS Project XML dosyaları hazırlar: tüm görevler yer alır; maliyet, ücret, kaynak, izin, not ve kritik yol yer almaz.
+- Şerit düğmeleri artık simge ile yazı arasındaki boşluğa tıklanınca da çalışıyor.
+- Müşteri PDF ve PNG çıktılarının üstünde firma adı, logo ve müşteri adı gösterilebiliyor. Firma bilgileri bir kez girilir, müşteri adı projeyle saklanır.
 
 ## 1.0.5
 

@@ -229,6 +229,7 @@ struct WBSTableView: NSViewRepresentable {
             var rowNumbers: [String: Int]
             var dependencies: [TaskDependency]
             var violations: [ScheduleViolation]
+            var overloads: [ResourceOverload]
             var currency: String
             var hoursPerDay: Double
             var highlightCritical: Bool
@@ -238,6 +239,7 @@ struct WBSTableView: NSViewRepresentable {
         private func currentContent() -> Content {
             Content(
                 rows: vm.visibleTasks, rowNumbers: vm.rowNumberMap(), dependencies: vm.dependencies, violations: vm.violations,
+                overloads: vm.overloads,
                 currency: vm.project.currencyCode, hoursPerDay: vm.project.hoursPerDay, highlightCritical: vm.highlightCriticalPath
             )
         }
@@ -398,7 +400,11 @@ struct WBSTableView: NSViewRepresentable {
             case "info":
                 let hasViolation = vm.violations.contains { $0.taskIds.contains(task.id) }
                 let hasConstraint = task.constraintType != .ASAP
-                tf.stringValue = hasViolation ? "⚠️" : (hasConstraint ? "📌" : (task.notes?.isEmpty == false ? "📝" : ""))
+                let overload = vm.overloads.first { $0.taskIds.contains(task.id) }
+                tf.toolTip = hasViolation ? "Çizelge çakışması" : overload.map { o in
+                    "\(o.isLeave ? "İzin çakışması" : "Aşırı yük"), \(vm.resources.first { $0.id == o.resourceId }?.name ?? ""): \(vm.describe(o))"
+                }
+                tf.stringValue = hasViolation ? "⚠️" : overload != nil ? (overload?.isLeave == true ? "🌴" : "👥") : (hasConstraint ? "📌" : (task.notes?.isEmpty == false ? "📝" : ""))
                 tf.alignment = .center
             case "wbs":
                 tf.stringValue = task.wbsCode

@@ -226,6 +226,9 @@ struct RibbonView: View {
             ribbonBtn("person.badge.plus", "Detaydan Ata") {
                 vm.inspectorOpen = true
             }
+            ribbonBtn("chart.bar.doc.horizontal", "Kaynakları Dengele") { Task { await vm.levelResources() } }
+                .disabled(vm.isLeveling)
+                .help("Aşırı yüklü görevleri, kaynakları boşalana kadar erteler")
         }
     }
 
@@ -242,6 +245,20 @@ struct RibbonView: View {
             ribbonBtn("arrow.triangle.2.circlepath", "Yeniden Hesapla") {
                 Task { await vm.rescheduleAndPersist() }
             }
+        }
+        ribbonGroup("Müşteri") {
+            Menu {
+                Section("Maliyet, kaynak ve not içermez") { CustomerExportButtons { vm } }
+                Button("Firma ve Müşteri Bilgileri…") { vm.customerInfoOpen = true }
+            } label: {
+                ribbonLabel("person.crop.rectangle", "Müşteri Çıktısı ▾")
+            }
+            .menuStyle(.button)
+            .menuIndicator(.hidden)
+            .buttonStyle(.plain)
+            .fixedSize()
+            .help("Müşteriye verilebilecek, maliyet içermeyen çıktılar")
+            .accessibilityLabel("Müşteri Çıktısı")
         }
         ribbonGroup("İçe / Dışa Aktar") {
             ribbonBtn("square.and.arrow.down", "XML İçe") { vm.importMSPDIXMLDialog() }
@@ -326,20 +343,34 @@ struct RibbonView: View {
     }
 
     private func ribbonBtn(_ icon: String, _ title: String, active: Bool = false, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            VStack(spacing: 2) {
-                Image(systemName: icon)
-                    .font(.system(size: 13))
-                Text(title)
-                    .font(.system(size: 10))
-                    .lineLimit(1)
-            }
-            .padding(.horizontal, 7)
-            .padding(.vertical, 4)
-            .background(active ? Color.accentColor.opacity(0.18) : Color.clear)
-            .foregroundStyle(active ? Color.accentColor : .primary)
-            .clipShape(RoundedRectangle(cornerRadius: 6))
+        Button(action: action) { ribbonLabel(icon, title, active: active) }
+            .buttonStyle(.plain)
+    }
+
+    private func ribbonLabel(_ icon: String, _ title: String, active: Bool = false) -> some View {
+        VStack(spacing: 2) {
+            Image(systemName: icon)
+                .font(.system(size: 13))
+            Text(title)
+                .font(.system(size: 10))
+                .lineLimit(1)
         }
-        .buttonStyle(.plain)
+        .padding(.horizontal, 7)
+        .padding(.vertical, 4)
+        .background(active ? Color.accentColor.opacity(0.18) : Color.clear)
+        .foregroundStyle(active ? Color.accentColor : .primary)
+        .clipShape(RoundedRectangle(cornerRadius: 6))
+        .contentShape(Rectangle()) // also the gap between icon and text
+    }
+}
+
+/// One button per format, for the ribbon and the menu bar.
+struct CustomerExportButtons: View {
+    let viewModel: () -> ProjectViewModel?
+
+    var body: some View {
+        ForEach(CustomerExport.Format.allCases) { format in
+            Button { viewModel()?.exportForCustomerDialog(format) } label: { Label("\(format.title)…", systemImage: format.icon) }
+        }
     }
 }

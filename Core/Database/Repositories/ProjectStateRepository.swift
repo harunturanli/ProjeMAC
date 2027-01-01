@@ -17,7 +17,7 @@ public struct ProjectStateRepository: Sendable {
         resources: [ResourceItem],
         assignments: [ResourceAssignment],
         baselineTasks: [BaselineTask],
-        calendar: WorkCalendar? = nil,
+        calendars: [WorkCalendar] = [],
         calendarExceptions: [CalendarException] = []
     ) throws {
         let pid = project.id
@@ -40,13 +40,18 @@ public struct ProjectStateRepository: Sendable {
             // A task may reference a parent that is written later in the same transaction.
             try db.execute(sql: "PRAGMA defer_foreign_keys = ON")
             try project.save(db)
-            if let calendar {
-                try calendar.save(db)
-                let stored = try String.fetchAll(db, sql: "SELECT id FROM calendar_exceptions WHERE calendar_id = ?", arguments: [calendar.id])
-                for id in Set(stored).subtracting(calendarExceptions.map(\.id)) {
+            // Empty only when the caller has no calendars to manage
+            if !calendars.isEmpty {
+                for calendar in calendars { try calendar.save(db) }
+                let calendarIds = Set(calendars.map(\.id))
+                let stored = try String.fetchAll(db, sql: """
+                    SELECT e.id FROM calendar_exceptions e INNER JOIN calendars c ON c.id = e.calendar_id WHERE c.project_id = ?
+                    """, arguments: [pid])
+                let kept = calendarExceptions.filter { calendarIds.contains($0.calendarId) }
+                for id in Set(stored).subtracting(kept.map(\.id)) {
                     _ = try CalendarException.deleteOne(db, key: id)
                 }
-                for exception in calendarExceptions { try exception.save(db) }
+                for exception in kept { try exception.save(db) }
             }
 
             let storedLinks = try String.fetchAll(db, sql: "SELECT id FROM dependencies WHERE project_id = ?", arguments: [pid])
@@ -73,6 +78,13 @@ public struct ProjectStateRepository: Sendable {
                 _ = try ResourceItem.deleteOne(db, key: id)
             }
 
+            // After the resources, which may have used one of them
+            if !calendars.isEmpty {
+                let storedCalendars = try String.fetchAll(db, sql: "SELECT id FROM calendars WHERE project_id = ?", arguments: [pid])
+                for id in Set(storedCalendars).subtracting(calendars.map(\.id)) {
+                    _ = try WorkCalendar.deleteOne(db, key: id)
+                }
+            }
             for link in links { try link.save(db) }
             for assignment in validAssignments { try assignment.save(db) }
             // Deleting a task cascades to its baseline rows; undoing the deletion has to restore them.

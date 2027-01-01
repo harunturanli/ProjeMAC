@@ -189,7 +189,7 @@ struct WorkCalendarTests {
         var explicit = special("09.01", working: true, hours: [iv("10:00", "14:00")])
         explicit.name = "Telafi"
         for ex in [special("05.01", "07.01"), special("28.10", hours: [iv("00:00", "13:00")]), special("09.01", working: true), explicit] {
-            #expect(SpecialDayDraft(ex).exception(calendarId: "c") == ex)
+            for _ in 0..<50 { #expect(SpecialDayDraft(ex).exception(calendarId: "c") == ex) } // alan sırası rastgele olmamalı
         }
         var d = SpecialDayDraft(day: day("05.01"))
         #expect(d.problem != nil)

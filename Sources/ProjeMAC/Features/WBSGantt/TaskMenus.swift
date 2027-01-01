@@ -89,5 +89,9 @@ struct TaskCommands: Commands {
             Button("Tümünü Daralt") { ProjectWindows.keyViewModel?.setAllCollapsed(true) }
             Button("Tümünü Genişlet") { ProjectWindows.keyViewModel?.setAllCollapsed(false) }
         }
+        CommandMenu("Müşteri") {
+            Section("Maliyetsiz Müşteri Çıktısı") { CustomerExportButtons { ProjectWindows.keyViewModel } }
+            Button("Firma ve Müşteri Bilgileri…") { ProjectWindows.keyViewModel?.customerInfoOpen = true }
+        }
     }
 }

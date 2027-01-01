@@ -8,6 +8,7 @@ public struct ProjectSnapshot: Sendable, Equatable {
     public let project: Project?
     public let calendars: [WorkCalendar]?
     public let calendarExceptions: [CalendarException]?
+    public let resourceLeaves: [CalendarException]?
     public let label: String
 
     public init(
@@ -18,6 +19,7 @@ public struct ProjectSnapshot: Sendable, Equatable {
         project: Project? = nil,
         calendars: [WorkCalendar]? = nil,
         calendarExceptions: [CalendarException]? = nil,
+        resourceLeaves: [CalendarException]? = nil,
         label: String
     ) {
         self.tasks = tasks
@@ -27,6 +29,7 @@ public struct ProjectSnapshot: Sendable, Equatable {
         self.project = project
         self.calendars = calendars
         self.calendarExceptions = calendarExceptions
+        self.resourceLeaves = resourceLeaves
         self.label = label
     }
 }

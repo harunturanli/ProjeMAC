@@ -116,15 +116,37 @@ struct InspectorView: View {
                             card("Kaynak Atamaları") {
                                 ForEach(vm.assignments.filter { $0.taskId == task.id }) { asg in
                                     if let res = vm.resources.first(where: { $0.id == asg.resourceId }) {
+                                        let isWork = res.resourceType == .work
                                         HStack(spacing: 5) {
-                                            Text("\(res.name) \(Int(asg.units * 100))%").font(.caption).lineLimit(1)
+                                            Text(res.name).font(.caption).lineLimit(1)
+                                            Spacer(minLength: 4)
+                                            CommitField("Miktar", value: NumberText.format(isWork ? asg.units * 100 : asg.units)) { text in
+                                                guard let v = NumberText.parse(text), v > 0 else {
+                                                    vm.showToast("Miktar anlaşılamadı: \(text)")
+                                                    return
+                                                }
+                                                vm.setAssignmentUnits(id: asg.id, units: isWork ? v / 100 : v)
+                                            }
+                                            .textFieldStyle(.roundedBorder)
+                                            .controlSize(.small)
+                                            .multilineTextAlignment(.trailing)
+                                            .frame(width: 52)
+                                            .help(isWork ? "Çalışma süresinin yüzdesi" : "Kullanılan miktar")
+                                            Text(isWork ? "%" : "birim").font(.caption).foregroundStyle(.secondary)
                                             Button(role: .destructive) {
                                                 vm.removeAssignment(id: asg.id)
                                             } label: { Image(systemName: "xmark").font(.system(size: 8, weight: .bold)) }
                                             .buttonStyle(.plain)
                                             .help("Atamayı Kaldır")
                                         }
+                                        .id(asg.id)
                                         .chipBackground(.secondary)
+                                        ForEach(vm.overloads.filter { $0.resourceId == res.id && $0.taskIds.contains(task.id) }) { overload in
+                                            Text("\(overload.isLeave ? "İzin çakışması" : "Aşırı yük"), \(vm.describe(overload))")
+                                                .font(.caption)
+                                                .foregroundStyle(.red)
+                                                .fixedSize(horizontal: false, vertical: true)
+                                        }
                                     }
                                 }
                                 Menu("Kaynak Ata") {
@@ -148,7 +170,7 @@ struct InspectorView: View {
                                     .textFieldStyle(.roundedBorder)
                                     .multilineTextAlignment(.trailing)
                                     .onSubmit {
-                                        if let val = Double(fixedCostDraft.replacingOccurrences(of: ",", with: ".")) {
+                                        if let val = NumberText.parse(fixedCostDraft) {
                                             vm.updateTaskField(id: task.id) { $0.fixedCost = max(0, val) }
                                         }
                                     }

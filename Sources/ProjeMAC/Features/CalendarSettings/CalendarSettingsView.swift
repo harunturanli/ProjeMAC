@@ -174,8 +174,8 @@ struct CalendarSettingsView: View {
         VStack(alignment: .leading, spacing: 10) {
             Table(shown, selection: $selection) {
                 TableColumn("Ad", value: \.name)
-                TableColumn("Tarih") { Text(dates($0)).monospacedDigit() }.width(165)
-                TableColumn("Tür") { Text(kind($0)) }.width(170)
+                TableColumn("Tarih") { Text(SpecialDayDraft.dates($0)).monospacedDigit() }.width(165)
+                TableColumn("Tür") { Text(SpecialDayDraft($0).label()) }.width(170)
             }
             .contextMenu(forSelectionType: String.self) { ids in
                 Button("Düzenle…") { edit(ids) }.disabled(ids.count != 1)
@@ -214,17 +214,6 @@ struct CalendarSettingsView: View {
         .padding(.horizontal, 20)
         .padding(.bottom, 14)
         .onChange(of: year) { selection = [] }
-    }
-
-    private func dates(_ ex: CalendarException) -> String {
-        let first = DateText.format(ex.startDate)
-        return DateText.isSameDay(ex.startDate, ex.endDate) ? first : "\(first) – \(DateText.format(ex.endDate))"
-    }
-
-    private func kind(_ ex: CalendarException) -> String {
-        let draft = SpecialDayDraft(ex)
-        guard draft.kind == .halfDay else { return draft.kind.rawValue }
-        return String(format: "Yarım gün (%02d:%02d'e kadar)", draft.workUntil / 60, draft.workUntil % 60)
     }
 
     private func edit(_ ids: Set<String>) {
@@ -281,9 +270,11 @@ private struct TimeField: View {
     }
 }
 
-private struct SpecialDayEditor: View {
+struct SpecialDayEditor: View {
     @State var draft: SpecialDayDraft
     let isNew: Bool
+    /// Days off of a single resource instead of the whole project
+    var isLeave = false
     let onSave: (SpecialDayDraft) -> Void
     @Environment(\.dismiss) private var dismiss
 
@@ -302,9 +293,14 @@ private struct SpecialDayEditor: View {
     var body: some View {
         VStack(spacing: 0) {
             Form {
-                TextField("Ad", text: $draft.name, prompt: Text("Örn. Şirket tatili"))
+                TextField("Ad", text: $draft.name, prompt: Text(isLeave ? "Örn. Yıllık izin" : "Örn. Şirket tatili"))
                 Picker("Tür", selection: $draft.kind) {
-                    ForEach(SpecialDayDraft.Kind.allCases) { Text($0.rawValue).tag($0) }
+                    if isLeave {
+                        Text("Tam Gün").tag(SpecialDayDraft.Kind.holiday)
+                        Text("Yarım Gün").tag(SpecialDayDraft.Kind.halfDay)
+                    } else {
+                        ForEach(SpecialDayDraft.Kind.allCases) { Text($0.rawValue).tag($0) }
+                    }
                 }
                 DatePicker("İlk Gün", selection: day(\.firstDay), displayedComponents: [.date])
                 DatePicker("Son Gün", selection: day(\.lastDay), displayedComponents: [.date])

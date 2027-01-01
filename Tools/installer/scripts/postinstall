@@ -1,0 +1,13 @@
+#!/bin/sh
+# The package installs as root. The app's own updater replaces the app as the user, so an administrator who is logged in
+# gets ownership, as after dragging the app to Applications. Settings and projects are not touched.
+app="${2%/}/ProjeMAC.app"
+user=$(/usr/bin/stat -f %Su /dev/console)
+
+case "$user" in
+    ""|root|loginwindow|_mbsetupuser) exit 0 ;;
+esac
+if [ -d "$app" ] && /usr/sbin/dseditgroup -o checkmember -m "$user" admin >/dev/null 2>&1; then
+    /usr/sbin/chown -R "$user:admin" "$app"
+fi
+exit 0

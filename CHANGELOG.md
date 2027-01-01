@@ -5,7 +5,8 @@
 - ProjeMAC artık Türkçenin yanında İngilizce, Almanca ve Fransızca. Dil, üst şeritte görünüm modunun yanındaki küre düğmesinden seçiliyor ve açık bütün pencerelerde hemen değişiyor. Dosya ve Düzen gibi macOS menüleri uygulama yeniden açılınca değişiyor.
 - Ekranlar, mesajlar, Dashboard, PDF, PNG, CSV, müşteri çıktıları, tatil adları ve örnek proje seçilen dilde. Tarih, sayı, para ve süre birimleri de dile uyuyor (`5g`, `5d`, `5T`, `5j`). Projenize yazdığınız adlar ve notlar çevrilmiyor.
 - Süre birimleri ve CSV başlıkları hangi dilde yazılmış olursa olsun tanınıyor. İngilizce CSV'de sütunlar virgülle ayrılıyor.
-- İlk açılışta Mac'in dili kullanılıyor, desteklenmiyorsa İngilizce. Güncelleyenlerde Türkçe kalıyor.
+- İlk açılışta uygulama dilini soruyor; Türkçe seçili geliyor. Güncelleyenlerde dil ve ayarlar korunuyor.
+- Yeni kurulum paketi: karşılama, lisans, kurulum ve tamamlanma adımları dört dilde.
 - Düğmelerin üzerine gelince adını, kısayolunu ve ne yaptığını anlatan küçük bir etiket açılıyor; seçilen dilde ve etkin olmayan düğmelerde de.
 - Son pencere kapatılınca ProjeMAC menü çubuğunda çalışmaya devam ediyor. Dock, Finder ya da menü çubuğundan açınca proje, seçim ve geri alma adımlarıyla kaldığı yerden dönüyor. Uygulama Çık ya da `⌘Q` ile kapanıyor.
 - ProjeMAC'in ikinci bir kopyası açılmıyor; açılmak istenen dosya çalışan kopyaya gidiyor.

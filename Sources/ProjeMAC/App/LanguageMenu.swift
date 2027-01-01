@@ -3,13 +3,19 @@ import ProjeMACCore
 import SwiftUI
 
 extension AppLanguage {
-    /// Before the first window: takes over the stored language, or chooses and stores one on the first start.
+    /// Before the first window: takes over the stored language.
     @MainActor
     static func start() {
+        current = saved(in: .standard)
+    }
+
+    /// Asks new users once. Those who already used the app while it was only Turkish keep Turkish without a question.
+    @MainActor
+    static func chooseAtFirstLaunch(icon: NSImage?) {
         let defaults = UserDefaults.standard
-        let isFirstStart = defaults.string(forKey: storageKey) == nil
-        current = saved(in: defaults, isExistingUser: defaults.object(forKey: AppUpdater.lastCheckKey) != nil)
-        if isFirstStart { current.store() }
+        guard defaults.string(forKey: storageKey) == nil else { return }
+        if defaults.object(forKey: AppUpdater.lastCheckKey) == nil { current = FirstLaunchView.ask(icon: icon) }
+        current.store()
     }
 
     private func store() {

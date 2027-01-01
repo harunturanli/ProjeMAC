@@ -51,11 +51,8 @@ public enum AppLanguage: String, CaseIterable, Identifiable, Sendable {
         set { selection.value = newValue }
     }
 
-    /// The stored choice. Without one, people who used the app while it was only Turkish keep Turkish; others get
-    /// the first language of their Mac that the app speaks, or English.
-    public static func saved(in defaults: UserDefaults, isExistingUser: Bool, preferred: [String] = Locale.preferredLanguages) -> AppLanguage {
-        if let stored = defaults.string(forKey: storageKey).flatMap(AppLanguage.init) { return stored }
-        if isExistingUser { return .turkish }
-        return preferred.lazy.compactMap { AppLanguage(rawValue: String($0.prefix { $0 != "-" && $0 != "_" })) }.first ?? .english
+    /// The stored choice. Without one Turkish, which new users can change before the first window opens.
+    public static func saved(in defaults: UserDefaults) -> AppLanguage {
+        defaults.string(forKey: storageKey).flatMap(AppLanguage.init) ?? .turkish
     }
 }

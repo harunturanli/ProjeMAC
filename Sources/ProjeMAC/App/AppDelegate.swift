@@ -27,8 +27,14 @@ struct ProjeMACApp: App {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var isSecondCopy = false
 
+    private var logo: NSImage? {
+        (Bundle.main.url(forResource: "logo", withExtension: "png") ?? Bundle.module.url(forResource: "logo", withExtension: "png"))
+            .flatMap(NSImage.init(contentsOf:))
+    }
+
     func applicationWillFinishLaunching(_ notification: Notification) {
         isSecondCopy = SingleInstance.yieldToRunningCopy()
+        if !isSecondCopy { AppLanguage.chooseAtFirstLaunch(icon: logo) }
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -36,11 +42,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.setActivationPolicy(.regular)
         AppAppearance.saved().apply()
         TypingMonitor.shared.start()
-        if let url = Bundle.main.url(forResource: "logo", withExtension: "png")
-            ?? Bundle.module.url(forResource: "logo", withExtension: "png"),
-           let img = NSImage(contentsOf: url) {
-            NSApp.applicationIconImage = img
-        }
+        if let logo { NSApp.applicationIconImage = logo }
         AppLifecycle.shared.start(icon: NSApp.applicationIconImage)
         NSApp.activate(ignoringOtherApps: true)
         AppUpdater.shared.checkAtLaunch()

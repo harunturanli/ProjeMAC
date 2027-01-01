@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- build_installer.sh fills in @VERSION@ and @ARCHS@. -->
+<installer-gui-script minSpecVersion="2">
+    <title>ProjeMAC</title>
+    <options customize="never" require-scripts="false" rootVolumeOnly="true" hostArchitectures="@ARCHS@"/>
+    <domains enable_anywhere="false" enable_currentUserHome="false" enable_localSystem="true"/>
+    <volume-check>
+        <allowed-os-versions>
+            <os-version min="14.0"/>
+        </allowed-os-versions>
+    </volume-check>
+    <background file="background.png" mime-type="image/png" alignment="bottomleft" scaling="none"/>
+    <background-darkAqua file="background.png" mime-type="image/png" alignment="bottomleft" scaling="none"/>
+    <welcome file="welcome.html" mime-type="text/html"/>
+    <license file="license.txt" mime-type="text/plain"/>
+    <conclusion file="conclusion.html" mime-type="text/html"/>
+    <choices-outline>
+        <line choice="app"/>
+    </choices-outline>
+    <choice id="app" visible="false" title="ProjeMAC">
+        <pkg-ref id="com.projemac.app.pkg"/>
+    </choice>
+    <pkg-ref id="com.projemac.app.pkg" version="@VERSION@" onConclusion="none">component.pkg</pkg-ref>
+    <!-- It may still be running in the menu bar. The installer asks before closing it. -->
+    <pkg-ref id="com.projemac.app.pkg">
+        <must-close>
+            <app id="com.projemac.app"/>
+        </must-close>
+    </pkg-ref>
+</installer-gui-script>

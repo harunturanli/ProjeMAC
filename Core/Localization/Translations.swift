@@ -3622,5 +3622,22 @@ tr: Çık
 en: Quit
 de: Beenden
 fr: Quitter
+
+# First launch
+
+tr: ProjeMAC'e hoş geldiniz
+en: Welcome to ProjeMAC
+de: Willkommen bei ProjeMAC
+fr: Bienvenue dans ProjeMAC
+
+tr: Uygulamanın dilini seçin. Sonra üst şeritteki küre düğmesinden değiştirebilirsiniz.
+en: Choose the language of the app. You can change it later with the globe button in the top strip.
+de: Wählen Sie die Sprache der App. Später können Sie sie über die Globus-Taste in der oberen Leiste ändern.
+fr: Choisissez la langue de l'app. Vous pourrez la changer avec le bouton globe de la barre supérieure.
+
+tr: Devam
+en: Continue
+de: Weiter
+fr: Continuer
 """#
 }

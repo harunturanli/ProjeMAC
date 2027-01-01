@@ -139,6 +139,8 @@ chmod +x build_app.sh
 open dist/ProjeMAC.app
 ```
 
+Kurulum paketi (PKG içeren DMG) `Tools/installer/build_installer.sh` ile hazırlanır. Betik yayın yapmaz; imzalama, noter onayı ve Intel dâhil evrensel derleme seçenekleri dosyanın başında açıklanır. Uygulama dili kurulumda değil, her kullanıcının ilk açılışında seçilir.
+
 ---
 
 ## Lisans

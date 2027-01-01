@@ -3,10 +3,16 @@ set -euo pipefail
 
 APP_NAME="ProjeMAC"
 APP_BUNDLE="${APP_NAME}.app"
-BUILD_DIR=".build/release"
-DIST_DIR="dist"
+# Tools/installer/build_installer.sh sets these
+DIST_DIR="${DIST_DIR:-dist}"
+ARCHS="${ARCHS:-$(uname -m)}"
+SIGN_IDENTITY="${SIGN_IDENTITY:-}"
+MAKE_DMG="${MAKE_DMG:-1}"
 
-swift build -c release
+build=(swift build -c release)
+for arch in $ARCHS; do build+=(--arch "$arch"); done
+"${build[@]}"
+BUILD_DIR="$("${build[@]}" --show-bin-path)"
 
 rm -rf "${DIST_DIR}"
 mkdir -p "${DIST_DIR}/${APP_BUNDLE}/Contents/MacOS"
@@ -95,8 +101,15 @@ cat > "${DIST_DIR}/${APP_BUNDLE}/Contents/Info.plist" << 'PLIST'
 PLIST
 
 xattr -cr "${DIST_DIR}/${APP_BUNDLE}" || true
-codesign --force --deep --sign - --timestamp=none "${DIST_DIR}/${APP_BUNDLE}"
+if [ -n "${SIGN_IDENTITY}" ]; then
+  # Notarization requires the hardened runtime and a secure timestamp
+  codesign --force --options runtime --timestamp --sign "${SIGN_IDENTITY}" "${DIST_DIR}/${APP_BUNDLE}"
+else
+  codesign --force --deep --sign - --timestamp=none "${DIST_DIR}/${APP_BUNDLE}"
+fi
 codesign --verify --deep --strict "${DIST_DIR}/${APP_BUNDLE}"
 
-hdiutil create -volname "ProjeMAC" -srcfolder "${DIST_DIR}/${APP_BUNDLE}" -ov -format UDZO "${DIST_DIR}/ProjeMAC_aarch64.dmg" >/dev/null
-ls -lh "${DIST_DIR}/${APP_BUNDLE}" "${DIST_DIR}/ProjeMAC_aarch64.dmg"
+if [ "${MAKE_DMG}" = 1 ]; then
+  hdiutil create -volname "ProjeMAC" -srcfolder "${DIST_DIR}/${APP_BUNDLE}" -ov -format UDZO "${DIST_DIR}/ProjeMAC_aarch64.dmg" >/dev/null
+fi
+ls -lh "${DIST_DIR}"

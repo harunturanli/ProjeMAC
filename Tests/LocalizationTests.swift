@@ -271,20 +271,13 @@ struct LocalizationTests {
 
     // MARK: Seçim
 
-    @Test("İlk açılışta Mac'in dili, eski kullanıcıda Türkçe, seçim yapıldıysa o dil kullanılır")
+    @Test("Seçim yapılana kadar Türkçe, sonra seçilen dil kullanılır")
     func startLanguage() throws {
         let name = "LocalizationTests-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: name))
         defer { defaults.removePersistentDomain(forName: name) }
-        func start(_ preferred: [String], existing: Bool = false) -> AppLanguage {
-            AppLanguage.saved(in: defaults, isExistingUser: existing, preferred: preferred)
-        }
-        #expect(start(["de-AT", "en-US"]) == .german)
-        #expect(start(["es-ES", "fr_CA"]) == .french)
-        #expect(start(["tr-TR"]) == .turkish)
-        #expect(start(["ja-JP"]) == .english)
-        #expect(start(["en-US"], existing: true) == .turkish)
+        #expect(AppLanguage.saved(in: defaults) == .turkish)
         defaults.set("fr", forKey: AppLanguage.storageKey)
-        #expect(start(["en-US"], existing: true) == .french)
+        #expect(AppLanguage.saved(in: defaults) == .french)
     }
 }

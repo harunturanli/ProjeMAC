@@ -1,18 +1,16 @@
 import Foundation
 
-public enum MPXJBridgeError: LocalizedError, Sendable {
+public enum MPXJBridgeError: UserFacingError {
     case sidecarNotInstalled(expectedPath: String)
     case processFailed(exitCode: Int32, stderr: String)
     case invalidJSONOutput
 
     public var errorDescription: String? {
         switch self {
-        case .sidecarNotInstalled(let path):
-            return L("Gömülü mpxj-bridge aracı bulunamadı (\(path)). .mpp içe aktarmak için Tools/mpxj-bridge ile derleyip .app/Contents/Helpers/mpxj-bridge yoluna yerleştirin veya MS Project dosyanızı .xml (MSPDI) olarak kaydedip doğrudan içe aktarın.")
-        case .processFailed(let code, let stderr):
-            return L("mpxj-bridge hatası (kod \(code)): \(stderr)")
-        case .invalidJSONOutput:
-            return L("mpxj-bridge geçersiz JSON çıktısı üretti.")
+        case .sidecarNotInstalled:
+            return L("Bu kurulum .mpp dosyalarını doğrudan açamıyor. Dosyayı MS Project'te XML olarak kaydedip o dosyayı içe aktarın.")
+        case .processFailed, .invalidJSONOutput:
+            return L(".mpp dosyası okunamadı. Dosyayı MS Project'te XML olarak kaydedip o dosyayı içe aktarın.")
         }
     }
 }
@@ -68,7 +66,7 @@ public struct MPXJSidecarBridge: Sendable {
         let errData = errBuffer.data
 
         guard process.terminationStatus == 0 else {
-            let errText = String(data: errData, encoding: .utf8) ?? L("Bilinmeyen hata")
+            let errText = String(data: errData, encoding: .utf8) ?? ""
             throw MPXJBridgeError.processFailed(exitCode: process.terminationStatus, stderr: errText)
         }
 

@@ -80,7 +80,8 @@ struct MSPDIXMLRoundtripTests {
             _ = try bridge.importMPP(fileURL: URL(fileURLWithPath: "/tmp/test.mpp"))
             Issue.record("Beklenen hata fırlatılmadı")
         } catch let err as MPXJBridgeError {
-            #expect(err.errorDescription?.contains("mpxj-bridge") == true)
+            #expect(err.errorDescription?.contains(".mpp") == true)
+            #expect(err.errorDescription?.contains("/nonexistent") == false)
         } catch {
             Issue.record("Beklenmeyen hata türü: \(error)")
         }

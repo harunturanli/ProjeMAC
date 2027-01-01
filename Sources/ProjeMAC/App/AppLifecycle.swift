@@ -123,11 +123,17 @@ final class AppLifecycle: NSObject, NSMenuDelegate, NSMenuItemValidation {
         if window.firstResponder is NSTextView { window.makeFirstResponder(nil) }
         vm.saveNow()
         if let document = window.windowController?.document as? NSDocument, document.hasUnautosavedChanges {
+            let name = document.displayName ?? vm.project.name
             document.autosave(withImplicitCancellability: false) { error in
                 guard let error else { return }
+                let reason = UserMessage.text(for: error)
                 MainActor.assumeIsolated {
                     AppLifecycle.shared.restore()
-                    NSApp.presentError(error)
+                    let alert = NSAlert()
+                    alert.messageText = L("“\(name)” kaydedilemedi")
+                    alert.informativeText = reason
+                    alert.addButton(withTitle: L("Tamam"))
+                    alert.runModal()
                 }
             }
         }

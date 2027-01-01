@@ -519,26 +519,6 @@ en: PNG Image
 de: PNG-Bild
 fr: Image PNG
 
-tr: Gömülü mpxj-bridge aracı bulunamadı ({}). .mpp içe aktarmak için Tools/mpxj-bridge ile derleyip .app/Contents/Helpers/mpxj-bridge yoluna yerleştirin veya MS Project dosyanızı .xml (MSPDI) olarak kaydedip doğrudan içe aktarın.
-en: The bundled mpxj-bridge tool was not found ({0}). To import .mpp files, build it from Tools/mpxj-bridge and place it at .app/Contents/Helpers/mpxj-bridge, or save your MS Project file as .xml (MSPDI) and import that directly.
-de: Das mitgelieferte Werkzeug mpxj-bridge wurde nicht gefunden ({0}). Um .mpp-Dateien zu importieren, erstellen Sie es aus Tools/mpxj-bridge und legen Sie es unter .app/Contents/Helpers/mpxj-bridge ab, oder speichern Sie Ihre MS-Project-Datei als .xml (MSPDI) und importieren Sie diese direkt.
-fr: L'outil intégré mpxj-bridge est introuvable ({0}). Pour importer un fichier .mpp, compilez-le depuis Tools/mpxj-bridge et placez-le dans .app/Contents/Helpers/mpxj-bridge, ou enregistrez votre fichier MS Project au format .xml (MSPDI) et importez-le directement.
-
-tr: mpxj-bridge hatası (kod {}): {}
-en: mpxj-bridge error (code {0}): {1}
-de: mpxj-bridge-Fehler (Code {0}): {1}
-fr: Erreur mpxj-bridge (code {0}) : {1}
-
-tr: mpxj-bridge geçersiz JSON çıktısı üretti.
-en: mpxj-bridge produced invalid JSON output.
-de: mpxj-bridge hat eine ungültige JSON-Ausgabe erzeugt.
-fr: mpxj-bridge a produit une sortie JSON non valide.
-
-tr: Bilinmeyen hata
-en: Unknown error
-de: Unbekannter Fehler
-fr: Erreur inconnue
-
 tr: İzin
 en: Leave
 de: Abwesenheit
@@ -573,31 +553,6 @@ tr: Adsız görev
 en: Untitled task
 de: Unbenannter Vorgang
 fr: Tâche sans nom
-
-tr: PDF bağlamı oluşturulamadı.
-en: The PDF context could not be created.
-de: Der PDF-Kontext konnte nicht erstellt werden.
-fr: Le contexte PDF n'a pas pu être créé.
-
-tr: PNG bağlamı oluşturulamadı.
-en: The PNG context could not be created.
-de: Der PNG-Kontext konnte nicht erstellt werden.
-fr: Le contexte PNG n'a pas pu être créé.
-
-tr: CGImage üretilemedi.
-en: The image could not be created.
-de: Das Bild konnte nicht erzeugt werden.
-fr: L'image n'a pas pu être créée.
-
-tr: PNG hedefi oluşturulamadı.
-en: The PNG file could not be created.
-de: Die PNG-Datei konnte nicht erstellt werden.
-fr: Le fichier PNG n'a pas pu être créé.
-
-tr: PNG sonlandırılamadı.
-en: The PNG file could not be completed.
-de: Die PNG-Datei konnte nicht abgeschlossen werden.
-fr: Le fichier PNG n'a pas pu être finalisé.
 
 tr: Müşteri
 en: Customer
@@ -1001,11 +956,6 @@ tr: Güncellemeleri Otomatik Denetle
 en: Check for Updates Automatically
 de: Automatisch nach Updates suchen
 fr: Rechercher automatiquement les mises à jour
-
-tr: ProjeMAC başlangıç veritabanı oluşturulamadı: {}
-en: ProjeMAC could not create its initial database: {0}
-de: ProjeMAC konnte die Anfangsdatenbank nicht erstellen: {0}
-fr: ProjeMAC n'a pas pu créer sa base de données initiale : {0}
 
 
 # Calendar
@@ -3860,5 +3810,102 @@ tr: Üçüncü taraf bildirimleri
 en: Third-party notices
 de: Hinweise zu Drittanbietern
 fr: Mentions des tiers
+
+# Errors in plain words
+
+tr: Beklenmeyen bir sorun oluştu. Yeniden deneyin.
+en: An unexpected problem occurred. Try again.
+de: Ein unerwartetes Problem ist aufgetreten. Versuchen Sie es erneut.
+fr: Un problème inattendu est survenu. Réessayez.
+
+tr: Proje verileri okunamadı ya da yazılamadı.
+en: The project data could not be read or written.
+de: Die Projektdaten konnten nicht gelesen oder geschrieben werden.
+fr: Les données du projet n'ont pas pu être lues ou écrites.
+
+tr: İnternet bağlantısı yok ya da kesildi.
+en: There is no internet connection, or it was interrupted.
+de: Es besteht keine Internetverbindung oder sie wurde unterbrochen.
+fr: La connexion Internet est absente ou a été interrompue.
+
+tr: Sunucu zamanında yanıt vermedi. Biraz sonra yeniden deneyin.
+en: The server did not respond in time. Try again later.
+de: Der Server hat nicht rechtzeitig geantwortet. Versuchen Sie es später erneut.
+fr: Le serveur n'a pas répondu à temps. Réessayez plus tard.
+
+tr: Sunucuya ulaşılamadı. İnternet bağlantınızı denetleyin.
+en: The server could not be reached. Check your internet connection.
+de: Der Server ist nicht erreichbar. Prüfen Sie Ihre Internetverbindung.
+fr: Le serveur est injoignable. Vérifiez votre connexion Internet.
+
+tr: Sunucuyla güvenli bağlantı kurulamadı.
+en: A secure connection to the server could not be established.
+de: Es konnte keine sichere Verbindung zum Server hergestellt werden.
+fr: La connexion sécurisée au serveur n'a pas pu être établie.
+
+tr: Bağlantı kurulamadı. Biraz sonra yeniden deneyin.
+en: The connection failed. Try again later.
+de: Die Verbindung ist fehlgeschlagen. Versuchen Sie es später erneut.
+fr: La connexion a échoué. Réessayez plus tard.
+
+tr: Dosya adı kullanılamıyor. Başka bir ad seçin.
+en: This file name cannot be used. Choose another name.
+de: Dieser Dateiname kann nicht verwendet werden. Wählen Sie einen anderen Namen.
+fr: Ce nom de fichier ne peut pas être utilisé. Choisissez-en un autre.
+
+tr: Dosya açılamayacak kadar büyük.
+en: The file is too large to open.
+de: Die Datei ist zu groß, um geöffnet zu werden.
+fr: Le fichier est trop volumineux pour être ouvert.
+
+tr: Diskte yeterli boş alan yok.
+en: There is not enough free space on the disk.
+de: Auf dem Volume ist nicht genügend Speicherplatz frei.
+fr: L'espace libre sur le disque est insuffisant.
+
+tr: Dosyaya ya da klasöre erişim izni yok. Başka bir yer seçin.
+en: You do not have permission to access the file or folder. Choose another location.
+de: Sie haben keine Zugriffsrechte für die Datei oder den Ordner. Wählen Sie einen anderen Ort.
+fr: Vous n'avez pas l'autorisation d'accéder au fichier ou au dossier. Choisissez un autre emplacement.
+
+tr: Dosya ya da klasör bulunamadı.
+en: The file or folder was not found.
+de: Die Datei oder der Ordner wurde nicht gefunden.
+fr: Le fichier ou le dossier est introuvable.
+
+tr: Dosya bozuk ya da bir ProjeMAC projesi değil.
+en: The file is damaged or is not a ProjeMAC project.
+de: Die Datei ist beschädigt oder kein ProjeMAC-Projekt.
+fr: Le fichier est endommagé ou n'est pas un projet ProjeMAC.
+
+tr: İçerik beklenen biçimde değil.
+en: The content is not in the expected format.
+de: Der Inhalt hat nicht das erwartete Format.
+fr: Le contenu n'est pas au format attendu.
+
+tr: Yeni proje oluşturulamadı
+en: The new project could not be created
+de: Das neue Projekt konnte nicht erstellt werden
+fr: Le nouveau projet n'a pas pu être créé
+
+tr: “{}” kaydedilemedi
+en: “{0}” could not be saved
+de: „{0}“ konnte nicht gesichert werden
+fr: « {0} » n'a pas pu être enregistré
+
+tr: Resim oluşturulamadı; proje tek bir resim için çok büyük olabilir. PDF olarak dışa aktarmayı deneyin.
+en: The image could not be created; the project may be too large for a single image. Try exporting it as PDF.
+de: Das Bild konnte nicht erstellt werden; das Projekt ist möglicherweise zu groß für ein einzelnes Bild. Versuchen Sie den Export als PDF.
+fr: L'image n'a pas pu être créée ; le projet est peut-être trop grand pour une seule image. Essayez l'exportation en PDF.
+
+tr: Bu kurulum .mpp dosyalarını doğrudan açamıyor. Dosyayı MS Project'te XML olarak kaydedip o dosyayı içe aktarın.
+en: This installation cannot open .mpp files directly. Save the file as XML in MS Project and import that file.
+de: Diese Installation kann .mpp-Dateien nicht direkt öffnen. Speichern Sie die Datei in MS Project als XML und importieren Sie diese.
+fr: Cette installation ne peut pas ouvrir directement les fichiers .mpp. Enregistrez le fichier au format XML dans MS Project, puis importez-le.
+
+tr: .mpp dosyası okunamadı. Dosyayı MS Project'te XML olarak kaydedip o dosyayı içe aktarın.
+en: The .mpp file could not be read. Save the file as XML in MS Project and import that file.
+de: Die .mpp-Datei konnte nicht gelesen werden. Speichern Sie die Datei in MS Project als XML und importieren Sie diese.
+fr: Le fichier .mpp n'a pas pu être lu. Enregistrez le fichier au format XML dans MS Project, puis importez-le.
 """#
 }

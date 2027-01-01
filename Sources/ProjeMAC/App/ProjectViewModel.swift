@@ -210,7 +210,7 @@ public final class ProjectViewModel: ObservableObject {
             isFullyLoaded = true
         } catch {
             isFullyLoaded = false
-            showToast(L("Proje tam okunamadı, değişiklikler kaydedilmeyecek: \(error.localizedDescription)"))
+            showToast(L("Proje tam okunamadı, değişiklikler kaydedilmeyecek: \(UserMessage.text(for: error))"))
         }
         if selectedTaskId == nil {
             selectedTaskId = tasks.first?.id
@@ -321,7 +321,7 @@ public final class ProjectViewModel: ObservableObject {
         do {
             try persist()
         } catch {
-            showToast(L("Değişiklikler kaydedilemedi: \(error.localizedDescription)"))
+            showToast(L("Değişiklikler kaydedilemedi: \(UserMessage.text(for: error))"))
         }
         notifyUserChangeIfNeeded()
     }
@@ -419,7 +419,7 @@ public final class ProjectViewModel: ObservableObject {
                 try Data(xml.utf8).write(to: url, options: .atomic)
                 showToast(L("MS Project XML dışa aktarıldı."))
             } catch {
-                showToast(L("XML yazma hatası: \(error.localizedDescription)"))
+                showToast(L("XML yazma hatası: \(UserMessage.text(for: error))"))
             }
         }
     }
@@ -434,7 +434,7 @@ public final class ProjectViewModel: ObservableObject {
                 guard applyImportedBundle(bundle) else { return }
                 showToast(L("XML içe aktarıldı (\(bundle.tasks.count) görev).\(calendarNote(bundle))"))
             } catch {
-                showToast(L("XML içe aktarma hatası: \(error.localizedDescription)"))
+                showToast(L("XML içe aktarma hatası: \(UserMessage.text(for: error))"))
             }
         }
     }
@@ -449,7 +449,7 @@ public final class ProjectViewModel: ObservableObject {
                     guard applyImportedBundle(bundle) else { return }
                     showToast(L(".mpp içe aktarıldı (\(bundle.tasks.count) görev).\(calendarNote(bundle))"))
                 } catch {
-                    showToast(error.localizedDescription)
+                    showToast(UserMessage.text(for: error))
                 }
             }
         }
@@ -464,7 +464,7 @@ public final class ProjectViewModel: ObservableObject {
                 try data.write(to: url, options: .atomic)
                 showToast(L("CSV dışa aktarıldı."))
             } catch {
-                showToast(L("CSV hatası: \(error.localizedDescription)"))
+                showToast(L("CSV hatası: \(UserMessage.text(for: error))"))
             }
         }
     }
@@ -482,7 +482,7 @@ public final class ProjectViewModel: ObservableObject {
                 try data.write(to: url, options: .atomic)
                 showToast(L("Çok sayfalı vektör PDF dışa aktarıldı."))
             } catch {
-                showToast(L("PDF hatası: \(error.localizedDescription)"))
+                showToast(L("PDF hatası: \(UserMessage.text(for: error))"))
             }
         }
     }
@@ -500,7 +500,7 @@ public final class ProjectViewModel: ObservableObject {
                 try data.write(to: url, options: .atomic)
                 showToast(L("Yüksek çözünürlüklü PNG dışa aktarıldı."))
             } catch {
-                showToast(L("PNG hatası: \(error.localizedDescription)"))
+                showToast(L("PNG hatası: \(UserMessage.text(for: error))"))
             }
         }
     }
@@ -553,7 +553,7 @@ public final class ProjectViewModel: ObservableObject {
             try data.write(to: url, options: .atomic)
             showToast(L("Müşteri çıktısı hazır: maliyet, kaynak ve not içermez."))
         } catch {
-            showToast(L("Müşteri çıktısı yazılamadı: \(error.localizedDescription)"))
+            showToast(L("Müşteri çıktısı yazılamadı: \(UserMessage.text(for: error))"))
         }
     }
 
@@ -596,7 +596,7 @@ public final class ProjectViewModel: ObservableObject {
                 }
                 showToast(text)
             } catch {
-                showToast(L("CSV okuma hatası: \(error.localizedDescription)"))
+                showToast(L("CSV okuma hatası: \(UserMessage.text(for: error))"))
             }
         }
     }
@@ -1055,7 +1055,7 @@ public final class ProjectViewModel: ObservableObject {
         do {
             try persist()
         } catch {
-            showToast(L("Değişiklikler kaydedilemedi: \(error.localizedDescription)"))
+            showToast(L("Değişiklikler kaydedilemedi: \(UserMessage.text(for: error))"))
         }
         notifyUserChangeIfNeeded()
     }

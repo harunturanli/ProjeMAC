@@ -248,7 +248,7 @@ struct CalendarSettingsView: View {
             exceptions += missing
             message = missing.isEmpty ? L("Türkiye tatilleri zaten ekli.") : L("2025-2035 için \(missing.count) kayıt eklendi.")
         } catch {
-            message = L("Türkiye tatilleri yüklenemedi: \(error.localizedDescription)")
+            message = L("Türkiye tatilleri yüklenemedi: \(UserMessage.text(for: error))")
         }
     }
 }

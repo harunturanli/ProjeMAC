@@ -74,7 +74,7 @@ final class AppUpdater {
             if !userInitiated && NSApp.modalWindow != nil { return }
             offer(release, current: currentVersion)
         } catch {
-            if userInitiated { showMessage(L("Güncelleme denetlenemedi"), error.localizedDescription) }
+            if userInitiated { showMessage(L("Güncelleme denetlenemedi"), UserMessage.text(for: error)) }
         }
     }
 
@@ -132,7 +132,7 @@ final class AppUpdater {
     func download(_ release: AppRelease) async {
         let target = Bundle.main.bundleURL
         guard UpdateInstaller.canReplace(target) else {
-            return showMessage(L("Güncelleme kurulamıyor"), UpdateError.notWritable.localizedDescription, page: release.pageURL)
+            return showMessage(L("Güncelleme kurulamıyor"), UserMessage.text(for: UpdateError.notWritable), page: release.pageURL)
         }
         isBusy = true
         showProgress(for: release.version)
@@ -159,7 +159,7 @@ final class AppUpdater {
         } catch {
             if Task.isCancelled { return }
             progressPanel?.close()
-            return showMessage(L("Güncelleme yapılamadı"), error.localizedDescription, page: release.pageURL)
+            return showMessage(L("Güncelleme yapılamadı"), UserMessage.text(for: error), page: release.pageURL)
         }
         // Quitting lets every document save itself or ask; cancelling there leaves the update for the next quit.
         quit()

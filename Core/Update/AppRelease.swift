@@ -80,7 +80,7 @@ public struct AppRelease: Sendable {
     }
 }
 
-public enum UpdateError: LocalizedError {
+public enum UpdateError: UserFacingError {
     case server(Int)
     case incompleteRelease
     case checksumMismatch

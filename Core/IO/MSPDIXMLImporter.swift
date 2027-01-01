@@ -19,12 +19,9 @@ public enum MSPDIXMLImporter {
         let delegate = ParserDelegate()
         let parser = XMLParser(data: data)
         parser.delegate = delegate
-        func failure(_ text: String) -> NSError {
-            NSError(domain: "MSPDIXMLImporter", code: 1, userInfo: [NSLocalizedDescriptionKey: text])
-        }
         let isReadable = parser.parse()
-        guard delegate.isProjectFile != false else { throw failure(L("Bu dosya bir MS Project XML dosyası değil.")) }
-        guard isReadable else { throw failure(L("Dosya bozuk ya da XML değil.")) }
+        guard delegate.isProjectFile != false else { throw UserError(L("Bu dosya bir MS Project XML dosyası değil.")) }
+        guard isReadable else { throw UserError(L("Dosya bozuk ya da XML değil."), detail: "line \(parser.lineNumber)") }
         return delegate.buildBundle()
     }
 

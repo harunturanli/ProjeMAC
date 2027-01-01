@@ -50,7 +50,7 @@ public enum PDFExportEngine {
 
         guard let consumer = CGDataConsumer(data: pdfData as CFMutableData),
               let ctx = CGContext(consumer: consumer, mediaBox: &mediaBox, nil) else {
-            throw NSError(domain: "PDFExportEngine", code: 1, userInfo: [NSLocalizedDescriptionKey: L("PDF bağlamı oluşturulamadı.")])
+            throw UserError(L("Sayfa çizilemedi."), detail: "PDF context")
         }
 
         let margin: CGFloat = 32
@@ -129,7 +129,7 @@ public enum PDFExportEngine {
             space: colorSpace,
             bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
         ) else {
-            throw NSError(domain: "PDFExportEngine", code: 2, userInfo: [NSLocalizedDescriptionKey: L("PNG bağlamı oluşturulamadı.")])
+            throw imageFailure("PNG context")
         }
 
         ctx.scaleBy(x: scale, y: scale)
@@ -162,17 +162,21 @@ public enum PDFExportEngine {
         )
 
         guard let image = ctx.makeImage() else {
-            throw NSError(domain: "PDFExportEngine", code: 3, userInfo: [NSLocalizedDescriptionKey: L("CGImage üretilemedi.")])
+            throw imageFailure("CGImage")
         }
         let outData = NSMutableData()
         guard let dest = CGImageDestinationCreateWithData(outData as CFMutableData, UTType.png.identifier as CFString, 1, nil) else {
-            throw NSError(domain: "PDFExportEngine", code: 4, userInfo: [NSLocalizedDescriptionKey: L("PNG hedefi oluşturulamadı.")])
+            throw imageFailure("PNG destination")
         }
         CGImageDestinationAddImage(dest, image, nil)
         guard CGImageDestinationFinalize(dest) else {
-            throw NSError(domain: "PDFExportEngine", code: 5, userInfo: [NSLocalizedDescriptionKey: L("PNG sonlandırılamadı.")])
+            throw imageFailure("PNG finalize")
         }
         return outData as Data
+    }
+
+    private static func imageFailure(_ detail: String) -> UserError {
+        UserError(L("Resim oluşturulamadı; proje tek bir resim için çok büyük olabilir. PDF olarak dışa aktarmayı deneyin."), detail: detail)
     }
 
     private static let letterheadHeight: CGFloat = 48

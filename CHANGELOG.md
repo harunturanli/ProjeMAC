@@ -12,6 +12,7 @@
 - Son pencere kapatılınca ProjeMAC menü çubuğunda çalışmaya devam ediyor. Dock, Finder ya da menü çubuğundan açınca proje, seçim ve geri alma adımlarıyla kaldığı yerden dönüyor. Uygulama Çık ya da `⌘Q` ile kapanıyor.
 - ProjeMAC'in ikinci bir kopyası açılmıyor; açılmak istenen dosya çalışan kopyaya gidiyor.
 - Menü çubuğu yeniden düzenlendi: Dosya, Düzen, Görünüm, Proje, Araçlar, Pencere ve Yardım. Yapılamayacak komutlar soluk görünüyor. Dil, görünüm ve güncelleme seçenekleri yeni Ayarlar penceresinde (`⌘,`).
+- Hata iletileri artık seçilen dilde ve anlaşılır cümlelerle gösteriliyor; veritabanı ve sistem ayrıntıları yalnızca macOS günlüğüne yazılıyor.
 - Yardım menüsüne "Hata Bildir" ve "Öneride Bulun" eklendi; e-posta uygulamanızda hazır bir taslak açılıyor.
 - Dar pencerede üst şeritteki düğmeler sekmelerin üstüne binmiyor.
 

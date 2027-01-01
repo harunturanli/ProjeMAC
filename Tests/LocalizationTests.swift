@@ -1,4 +1,5 @@
 import Foundation
+import GRDB
 import PDFKit
 import Testing
 @testable import ProjeMAC
@@ -130,6 +131,34 @@ struct LocalizationTests {
         #expect(translated(.english) { DashboardText.days(720, perDay: 480) } == "+1.5 days")
         #expect(translated(.english) { L("Bağı kaldır: \("{1}") → \("B")") } == "Remove link: {1} → B")
         #expect(L("Bağı kaldır: \("{1}") → \("B")") == "Bağı kaldır: {1} → B")
+    }
+
+    @Test("Hatalar seçilen dilde ve teknik ayrıntı olmadan anlatılır", arguments: AppLanguage.allCases)
+    func errors(_ language: AppLanguage) {
+        let database = DatabaseError(resultCode: .SQLITE_ERROR, message: "no such table: task", sql: "SELECT * FROM task")
+        let wrapped = NSError(domain: "Test", code: 7, userInfo: [NSUnderlyingErrorKey: NSError(domain: NSPOSIXErrorDomain, code: Int(ENOSPC))])
+        translated(language) {
+            #expect(UserMessage.text(for: database) == L("Proje verileri okunamadı ya da yazılamadı."))
+            #expect(UserMessage.text(for: wrapped) == L("Diskte yeterli boş alan yok."))
+            #expect(UserMessage.text(for: URLError(.notConnectedToInternet)) == L("İnternet bağlantısı yok ya da kesildi."))
+            #expect(UserMessage.text(for: CocoaError(.fileWriteNoPermission)) == L("Dosyaya ya da klasöre erişim izni yok. Başka bir yer seçin."))
+            #expect(UserMessage.text(for: NSError(domain: "Test", code: 7)) == L("Beklenmeyen bir sorun oluştu. Yeniden deneyin."))
+            let bridge = MPXJBridgeError.processFailed(exitCode: 1, stderr: "java.lang.NullPointerException")
+            #expect(!UserMessage.text(for: bridge).contains("java"))
+            #expect(UserMessage.text(for: UserError(database)) == L("Proje verileri okunamadı ya da yazılamadı."))
+        }
+    }
+
+    @Test("Sistem hata metinleri ekranda gösterilmez")
+    func noSystemErrorTexts() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        for folder in ["Core", "Sources"] {
+            let files = FileManager.default.enumerator(at: root.appending(path: folder), includingPropertiesForKeys: nil)
+            for case let url as URL in try #require(files) where url.pathExtension == "swift" {
+                let code = try String(contentsOf: url, encoding: .utf8)
+                #expect(!code.contains(".localizedDescription") && !code.contains("presentError("), "\(url.lastPathComponent)")
+            }
+        }
     }
 
     // MARK: Biçimler

@@ -97,7 +97,7 @@ extension ProjectViewModel {
             }
             updateCalendar(week: week, exceptions: calendarExceptions + missing)
         } catch {
-            showToast(L("Türkiye tatilleri yüklenemedi: \(error.localizedDescription)"))
+            showToast(L("Türkiye tatilleri yüklenemedi: \(UserMessage.text(for: error))"))
         }
     }
 }

@@ -52,7 +52,7 @@ struct CustomerDashboardPage: View {
         }
     }
 
-    enum ExportError: LocalizedError {
+    enum ExportError: UserFacingError {
         case failed
         var errorDescription: String? { L("Sayfa çizilemedi.") }
     }

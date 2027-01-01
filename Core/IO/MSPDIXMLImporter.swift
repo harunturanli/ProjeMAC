@@ -19,13 +19,18 @@ public enum MSPDIXMLImporter {
         let delegate = ParserDelegate()
         let parser = XMLParser(data: data)
         parser.delegate = delegate
-        guard parser.parse() else {
-            throw parser.parserError ?? NSError(domain: "MSPDIXMLImporter", code: 1, userInfo: [NSLocalizedDescriptionKey: "XML ayrıştırılamadı."])
+        func failure(_ text: String) -> NSError {
+            NSError(domain: "MSPDIXMLImporter", code: 1, userInfo: [NSLocalizedDescriptionKey: text])
         }
+        let isReadable = parser.parse()
+        guard delegate.isProjectFile != false else { throw failure("Bu dosya bir MS Project XML dosyası değil.") }
+        guard isReadable else { throw failure("Dosya bozuk ya da XML değil.") }
         return delegate.buildBundle()
     }
 
     private final class ParserDelegate: NSObject, XMLParserDelegate {
+        /// Nil until the first element has been read
+        private(set) var isProjectFile: Bool?
         private var stack: [String] = []
         private var textBuffer = ""
 
@@ -41,7 +46,7 @@ public enum MSPDIXMLImporter {
         private struct RawTask {
             var uid = 0; var name = ""; var wbs = "1"; var outlineLevel = 1
             var start: Int64 = 0; var finish: Int64 = 0; var durationMin = 480
-            var milestone = false; var summary = false; var percent: Double = 0
+            var milestone = false; var summary = false; var isBlankRow = false; var percent: Double = 0
             var constraintType = 0; var constraintDate: Int64?; var manual = false; var fixedCost: Double = 0; var notes: String?
             var links: [RawLink] = []
         }
@@ -77,6 +82,9 @@ public enum MSPDIXMLImporter {
             return nil
         }
 
+        /// "nan" and "inf" are numbers to Swift, but not to a project.
+        private func number(_ text: String) -> Double? { Double(text).flatMap { $0.isFinite ? $0 : nil } }
+
         private func parseISODuration(_ str: String) -> Int {
             // e.g. PT8H30M0S
             let pattern = #"PT(?:(\d+)H)?(?:(\d+)M)?"#
@@ -84,13 +92,12 @@ public enum MSPDIXMLImporter {
                   let m = re.firstMatch(in: str, range: NSRange(str.startIndex..., in: str)) else {
                 return 480
             }
-            var total = 0
-            if let hr = Range(m.range(at: 1), in: str), let h = Int(str[hr]) { total += h * 60 }
-            if let mr = Range(m.range(at: 2), in: str), let min = Int(str[mr]) { total += min }
-            return total
+            func number(_ group: Int) -> Double { Range(m.range(at: group), in: str).flatMap { Double(str[$0]) } ?? 0 }
+            return Int(min(number(1) * 60 + number(2), Double(DurationAndPredecessorParser.maxMinutes)))
         }
 
         func parser(_ parser: XMLParser, didStartElement elementName: String, namespaceURI: String?, qualifiedName qName: String?, attributes attributeDict: [String: String] = [:]) {
+            if isProjectFile == nil { isProjectFile = elementName == "Project" }
             calendars.start(elementName, parent: stack.last)
             stack.append(elementName)
             textBuffer = ""
@@ -148,15 +155,19 @@ public enum MSPDIXMLImporter {
                 case "Finish": curTask?.finish = parseDate(val) ?? projectStart
                 case "Duration": curTask?.durationMin = parseISODuration(val)
                 case "Milestone": curTask?.milestone = (val == "1")
+                case "IsNull": curTask?.isBlankRow = (val == "1")
                 case "Summary": curTask?.summary = (val == "1")
-                case "PercentComplete": curTask?.percent = Double(val) ?? 0
+                case "PercentComplete": curTask?.percent = min(100, max(0, number(val) ?? 0))
                 case "ConstraintType": curTask?.constraintType = Int(val) ?? 0
                 case "ConstraintDate": curTask?.constraintDate = parseDate(val)
                 case "Manual": curTask?.manual = (val == "1")
-                case "FixedCost": curTask?.fixedCost = Double(val) ?? 0
+                case "FixedCost": curTask?.fixedCost = number(val) ?? 0
                 case "Notes": curTask?.notes = val
                 case "Task":
-                    if let t = curTask, t.uid > 0, !t.name.isEmpty { tasks.append(t) }
+                    if var t = curTask, t.uid > 0, !t.isBlankRow {
+                        if t.name.isEmpty { t.name = "Adsız görev" }
+                        tasks.append(t)
+                    }
                     curTask = nil
                 default: break
                 }
@@ -166,10 +177,10 @@ public enum MSPDIXMLImporter {
                 case "Name": curRes?.name = val
                 case "Type": curRes?.type = Int(val) ?? 1
                 case "Initials": curRes?.initials = val.isEmpty ? nil : val
-                case "MaxUnits": curRes?.maxUnits = Double(val) ?? 1.0
-                case "StandardRate": curRes?.stdRate = Double(val) ?? 0
-                case "OvertimeRate": curRes?.otRate = Double(val) ?? 0
-                case "CostPerUse": curRes?.costPerUse = Double(val) ?? 0
+                case "MaxUnits": curRes?.maxUnits = number(val) ?? 1.0
+                case "StandardRate": curRes?.stdRate = number(val) ?? 0
+                case "OvertimeRate": curRes?.otRate = number(val) ?? 0
+                case "CostPerUse": curRes?.costPerUse = number(val) ?? 0
                 case "CalendarUID": curRes?.calendarUID = Int(val)
                 case "Resource":
                     if let r = curRes, r.uid > 0, !r.name.isEmpty { resources.append(r) }
@@ -180,9 +191,9 @@ public enum MSPDIXMLImporter {
                 switch elementName {
                 case "TaskUID": curAsg?.taskUID = Int(val) ?? 0
                 case "ResourceUID": curAsg?.resourceUID = Int(val) ?? 0
-                case "Units": curAsg?.units = Double(val) ?? 1.0
+                case "Units": curAsg?.units = number(val) ?? 1.0
                 case "Work": curAsg?.workMin = parseISODuration(val)
-                case "Cost": curAsg?.cost = Double(val) ?? 0
+                case "Cost": curAsg?.cost = number(val) ?? 0
                 case "Assignment":
                     if let a = curAsg, a.taskUID > 0, a.resourceUID > 0 { assignments.append(a) }
                     curAsg = nil
@@ -273,7 +284,7 @@ public enum MSPDIXMLImporter {
                             predecessorId: predId,
                             successorId: succId,
                             type: dType,
-                            lagMinutes: link.lagTenths / 10
+                            lagMinutes: max(-DurationAndPredecessorParser.maxMinutes, min(link.lagTenths / 10, DurationAndPredecessorParser.maxMinutes))
                         )
                     )
                 }

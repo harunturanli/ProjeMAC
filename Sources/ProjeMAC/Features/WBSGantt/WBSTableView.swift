@@ -279,6 +279,8 @@ struct WBSTableView: NSViewRepresentable {
             }
         }
 
+        private static func percentText(_ task: TaskItem) -> String { "\(NumberText.format(task.percentComplete))%" }
+
         private static func indent(for task: TaskItem) -> String { String(repeating: "   ", count: task.outlineLevel) }
 
         func toggleCollapse(row: Int, at point: NSPoint) -> Bool {
@@ -403,7 +405,7 @@ struct WBSTableView: NSViewRepresentable {
                 let overload = vm.overloads.first { $0.taskIds.contains(task.id) }
                 tf.toolTip = hasViolation ? "Çizelge çakışması" : overload.map { o in
                     "\(o.isLeave ? "İzin çakışması" : "Aşırı yük"), \(vm.resources.first { $0.id == o.resourceId }?.name ?? ""): \(vm.describe(o))"
-                }
+                } ?? (hasConstraint ? "Kısıt: \(task.constraintType.title)\(task.constraintDate.map { " " + DateText.format($0) } ?? "")" : nil)
                 tf.stringValue = hasViolation ? "⚠️" : overload != nil ? (overload?.isLeave == true ? "🌴" : "👥") : (hasConstraint ? "📌" : (task.notes?.isEmpty == false ? "📝" : ""))
                 tf.alignment = .center
             case "wbs":
@@ -447,7 +449,7 @@ struct WBSTableView: NSViewRepresentable {
                 )
                 tf.isEditable = !isSummary
             case "pct":
-                tf.stringValue = "\(Int(task.percentComplete))%"
+                tf.stringValue = Self.percentText(task)
                 tf.alignment = .right
                 tf.isEditable = !isSummary
             case "cost":
@@ -484,7 +486,7 @@ struct WBSTableView: NSViewRepresentable {
             switch colId {
             case "name":
                 let cleaned = raw.replacingOccurrences(of: "^[◆▾▸]\\s*", with: "", options: .regularExpression)
-                if !cleaned.isEmpty { vm.updateTaskName(id: task.id, name: cleaned) }
+                vm.updateTaskName(id: task.id, name: cleaned)
             case "duration":
                 vm.updateTaskDuration(id: task.id, text: raw)
             case "start":
@@ -494,8 +496,7 @@ struct WBSTableView: NSViewRepresentable {
             case "preds":
                 vm.updatePredecessors(for: task.id, text: raw)
             case "pct":
-                let digits = raw.replacingOccurrences(of: "%", with: "")
-                if let val = Double(digits) { vm.setPercentComplete(id: task.id, percent: val) }
+                if raw != Self.percentText(task) { vm.updatePercent(id: task.id, text: raw) }
             default:
                 break
             }

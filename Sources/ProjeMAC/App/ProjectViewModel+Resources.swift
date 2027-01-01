@@ -8,6 +8,7 @@ extension ProjectViewModel {
     }
 
     public func addResource(name: String, type: ResourceType, standardRate: Double, costPerUse: Double, maxUnits: Double) {
+        let isDuplicate = resources.contains { SearchText.normalize($0.name) == SearchText.normalize(name) }
         recordUndo("Kaynak Ekle")
         resources.append(ResourceItem(
             projectId: project.id,
@@ -19,7 +20,7 @@ extension ProjectViewModel {
             costPerUse: costPerUse
         ))
         Task { await rescheduleAndPersist() }
-        showToast("Kaynak eklendi: \(name)")
+        showToast(isDuplicate ? "\(name) eklendi, ancak aynı adda bir kaynak zaten vardı. Geri almak için ⌘Z." : "Kaynak eklendi: \(name)")
     }
 
     public func updateResource(id: String, mutate: (inout ResourceItem) -> Void) {

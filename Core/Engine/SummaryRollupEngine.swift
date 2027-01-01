@@ -20,6 +20,11 @@ public enum SummaryRollupEngine {
             .filter { childrenByParent[result[$0].id]?.isEmpty == false || result[$0].taskType == .summary }
             .sorted { result[$0].outlineLevel > result[$1].outlineLevel }
 
+        // Working minutes of the leaf tasks below a summary, and how many of them are done. A summary's own
+        // duration says little about the work in it, because its subtasks can overlap.
+        struct Progress { var total = 0.0; var done = 0.0; var isFinished = true }
+        var progress: [Int: Progress] = [:]
+
         for sIdx in summaryIndices {
             let sid = result[sIdx].id
             guard let childIndices = childrenByParent[sid], !childIndices.isEmpty else { continue }
@@ -27,8 +32,7 @@ public enum SummaryRollupEngine {
 
             var minStart = Int64.max
             var maxEnd = Int64.min
-            var totalDurationWeight = 0.0
-            var completedWeight = 0.0
+            var sum = Progress()
             var totalChildCost = 0.0
             var totalChildActualCost = 0.0
             var anyCritical = false
@@ -37,9 +41,16 @@ public enum SummaryRollupEngine {
                 let c = result[cIdx]
                 if c.startDate < minStart { minStart = c.startDate }
                 if c.endDate > maxEnd { maxEnd = c.endDate }
-                let dur = Double(max(0, c.durationMinutes))
-                totalDurationWeight += dur
-                completedWeight += dur * c.percentComplete
+                if let below = progress[cIdx] {
+                    sum.total += below.total
+                    sum.done += below.done
+                    sum.isFinished = sum.isFinished && below.isFinished
+                } else if c.taskType != .summary {
+                    let dur = Double(max(0, c.durationMinutes))
+                    sum.total += dur
+                    sum.done += dur * c.percentComplete
+                    sum.isFinished = sum.isFinished && c.percentComplete >= 100
+                }
                 totalChildCost += c.fixedCost + c.calculatedCost
                 totalChildActualCost += c.actualCost
                 if c.isCritical { anyCritical = true }
@@ -52,12 +63,12 @@ public enum SummaryRollupEngine {
                 result[sIdx].earlyFinish = maxEnd
                 result[sIdx].durationMinutes = max(0, calendar.workingMinutesBetween(start: minStart, end: maxEnd))
             }
-            if totalDurationWeight > 0 {
-                result[sIdx].percentComplete = (completedWeight / totalDurationWeight).rounded()
-            } else {
-                let avg = childIndices.reduce(0.0) { $0 + result[$1].percentComplete } / Double(childIndices.count)
-                result[sIdx].percentComplete = avg.rounded()
-            }
+            progress[sIdx] = sum
+            let average = sum.total > 0
+                ? sum.done / sum.total
+                : childIndices.reduce(0.0) { $0 + result[$1].percentComplete } / Double(childIndices.count)
+            // Rounding must not call it finished while something is open
+            result[sIdx].percentComplete = sum.isFinished ? average.rounded() : min(99, average.rounded())
             result[sIdx].calculatedCost = totalChildCost
             result[sIdx].actualCost = totalChildActualCost
             result[sIdx].isCritical = anyCritical

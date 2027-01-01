@@ -11,6 +11,8 @@ public struct CalendarCalculator: Sendable {
     public let typicalDay: [Interval]
     /// Special days by number of days since 1970
     private let special: [Int64: (intervals: [Interval], kind: DayKind)]
+    /// How many days to look through before giving up: a century, or ten years in a calendar without working days
+    private let dayLimit: Int
 
     public init(workingWeek: WorkingWeek = .standard, exceptions: [CalendarException] = []) {
         func minutes(_ day: [WorkingInterval]) -> [Interval] { day.compactMap(\.minutes).sorted { $0.start < $1.start } }
@@ -54,6 +56,7 @@ public struct CalendarCalculator: Sendable {
             }
         }
         self.week = week
+        dayLimit = week.allSatisfy(\.isEmpty) ? 3_660 : 36_600
         self.typicalDay = typical
         self.special = special
     }
@@ -128,6 +131,12 @@ public struct CalendarCalculator: Sendable {
         return epoch
     }
 
+    /// Where something without duration takes place: at `epoch` if that is working time or the very end
+    /// of it, otherwise at the next working start.
+    public func milestoneTime(from epoch: Int64) -> Int64 {
+        previousWorkingEnd(from: epoch) == epoch ? epoch : nextWorkingStart(from: epoch)
+    }
+
     /// Adds positive or negative working minutes to `epoch`.
     public func addWorkingMinutes(_ minutes: Int, to epoch: Int64) -> Int64 {
         if minutes == 0 {
@@ -139,7 +148,7 @@ public struct CalendarCalculator: Sendable {
             var dayStart = startOfUTCDay(cursor)
             var minuteOfDay = Int((cursor - dayStart) / 60)
 
-            for _ in 0..<3660 {
+            for _ in 0..<dayLimit {
                 let intervals = workingIntervals(onDayStart: dayStart)
                 for iv in intervals {
                     let effStart = max(minuteOfDay, iv.start)
@@ -163,7 +172,7 @@ public struct CalendarCalculator: Sendable {
             var dayStart = startOfUTCDay(cursor)
             var minuteOfDay = Int((cursor - dayStart) / 60)
 
-            for _ in 0..<3660 {
+            for _ in 0..<dayLimit {
                 let intervals = workingIntervals(onDayStart: dayStart)
                 for iv in intervals.reversed() {
                     let effEnd = min(minuteOfDay, iv.end)
@@ -196,7 +205,7 @@ public struct CalendarCalculator: Sendable {
         let endDayStart = startOfUTCDay(end)
         var guardDays = 0
 
-        while dayStart <= endDayStart && guardDays < 3660 {
+        while dayStart <= endDayStart && guardDays < dayLimit {
             let intervals = workingIntervals(onDayStart: dayStart)
             let rangeStartMin = (dayStart == startOfUTCDay(start)) ? Int((start - dayStart) / 60) : 0
             let rangeEndMin = (dayStart == endDayStart) ? Int((end - dayStart) / 60) : 1440

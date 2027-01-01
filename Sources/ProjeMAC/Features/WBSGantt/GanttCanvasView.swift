@@ -10,6 +10,7 @@ struct GanttCanvasView: View {
     @State private var dragDeltaX: CGFloat = 0
 
     private enum DragMode { case move, resizeEnd }
+    private static let maxDays = 36_600
 
     private let rowHeight: CGFloat = WBSTableView.rowHeight
 
@@ -24,7 +25,7 @@ struct GanttCanvasView: View {
     private var totalDays: Int {
         let maxEnd = vm.tasks.map(\.endDate).max() ?? (timelineStart + 45 * 86_400)
         let spanDays = Int((maxEnd - timelineStart) / 86_400) + 21
-        return max(45, min(spanDays, 1200))
+        return max(45, min(spanDays, Self.maxDays))
     }
 
     private var pixelsPerDay: CGFloat { vm.zoomLevel.pixelsPerDay }
@@ -98,7 +99,7 @@ struct GanttCanvasView: View {
 
                         // 3. Today Vertical Line
                         if vm.showTodayLine {
-                            let todayX = xPos(for: Int64(Date().timeIntervalSince1970))
+                            let todayX = xPos(for: DashboardSummary.currentTime())
                             if todayX >= 0 && todayX <= size.width {
                                 ctx.stroke(
                                     Path { p in p.move(to: CGPoint(x: todayX, y: 0)); p.addLine(to: CGPoint(x: todayX, y: size.height)) },
@@ -258,12 +259,12 @@ struct GanttCanvasView: View {
                             .onChanged { value in
                                 if draggedTaskId == nil {
                                     let row = Int(value.startLocation.y / rowHeight)
-                                    if row >= 0 && row < tasks.count && tasks[row].taskType == .task {
+                                    if row >= 0 && row < tasks.count && tasks[row].taskType != .summary {
                                         let t = tasks[row]
                                         draggedTaskId = t.id
                                         vm.selectedTaskId = t.id
                                         let ex = xPos(for: t.endDate)
-                                        dragMode = abs(value.startLocation.x - ex) <= 10 ? .resizeEnd : .move
+                                        dragMode = t.taskType == .task && abs(value.startLocation.x - ex) <= 10 ? .resizeEnd : .move
                                     }
                                 }
                                 dragDeltaX = value.translation.width

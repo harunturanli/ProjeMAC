@@ -205,6 +205,7 @@ extension ProjectViewModel {
         assignments += assignments.compactMap { asg in
             newIds[asg.taskId].map { ResourceAssignment(taskId: $0, resourceId: asg.resourceId, units: asg.units) }
         }
+        showAdded(copiedRoots)
         select(Set(copiedRoots), primary: copiedRoots.first)
         Task { await rescheduleAndPersist() }
     }
@@ -224,24 +225,15 @@ extension ProjectViewModel {
         guard let idx = tasks.firstIndex(where: { $0.id == id }), tasks[idx].taskType != .summary,
               let day = typedDay(text, near: tasks[idx].startDate),
               !DateText.isSameDay(day, tasks[idx].startDate) else { return }
-        recordUndo("Başlangıç Değiştir")
         let start = activeCalendarCalculator.nextWorkingStart(from: day)
-        let old = tasks[idx].constraintType
-        if tasks[idx].schedulingMode == .manual {
-            tasks[idx].startDate = start
-        } else {
-            if old != .MSO { tasks[idx].constraintType = .SNET }
-            tasks[idx].constraintDate = start
-        }
-        let replaced = tasks[idx].constraintType != old && old != .ASAP ? " Önceki kısıt (\(old.rawValue)) kaldırıldı." : ""
-        Task {
-            await rescheduleAndPersist()
-            guard let task = tasks.first(where: { $0.id == id }) else { return }
-            if !DateText.isSameDay(task.startDate, day) {
-                showToast("Başlangıç \(DateText.format(task.startDate)) oldu: yazılan gün tatil ya da öncüller veya proje başlangıcı izin vermiyor.\(replaced)")
-            } else if !replaced.isEmpty {
-                showToast(replaced.trimmingCharacters(in: .whitespaces))
-            }
+        let current = tasks[idx].startDate
+        let result = setStart(of: id, to: start, undoLabel: "Başlangıç Değiştir")
+        let actual = result?.start ?? current
+        let replaced = result?.replaced.map { " Önceki kısıt (\($0.title)) kaldırıldı." } ?? ""
+        if !DateText.isSameDay(actual, day) {
+            showToast("Başlangıç \(DateText.format(actual)) oldu: yazılan gün tatil ya da öncüller veya proje başlangıcı izin vermiyor.\(replaced)")
+        } else if !replaced.isEmpty {
+            showToast(replaced.trimmingCharacters(in: .whitespaces))
         }
     }
 

@@ -12,7 +12,7 @@ public struct ResourceRepository: Sendable {
         try db.read { db in
             try ResourceItem
                 .filter(Column("project_id") == projectId)
-                .order(Column("name").asc)
+                .order(Column.rowID.asc) // the order they were added in; see ProjectStateRepository
                 .fetchAll(db)
         }
     }

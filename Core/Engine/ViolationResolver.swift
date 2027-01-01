@@ -9,7 +9,7 @@ public enum ViolationKind: String, Sendable, Equatable {
 public struct ViolationResolution: Identifiable, Sendable, Equatable {
     public let id: String
     public let title: String
-    public let actionType: String // "remove_dependency" | "relax_constraint"
+    public let actionType: String // "remove_dependency" | "relax_constraint" | "schedule_automatically"
     public let targetId: String
 
     public init(id: String = UUID().uuidString, title: String, actionType: String, targetId: String) {
@@ -61,54 +61,61 @@ public enum ViolationResolver {
         var violations: [ScheduleViolation] = []
         var reportedEdgeSets: Set<Set<String>> = []
 
-        func dfs(_ u: String) {
-            state[u] = 1
-            pathTasks.append(u)
-
-            for dep in adj[u] ?? [] {
-                let v = dep.successorId
-                if state[v] == 1 {
-                    // Cycle found! Slice from v in pathTasks
-                    if let startIdx = pathTasks.firstIndex(of: v) {
-                        let cycleTasks = Array(pathTasks[startIdx...])
-                        let cycleDeps = Array(pathDeps[startIdx...]) + [dep]
-                        let edgeSet = Set(cycleDeps.map(\.id))
-                        if !reportedEdgeSets.contains(edgeSet) {
-                            reportedEdgeSets.insert(edgeSet)
-                            let names = cycleTasks.map { taskMap[$0]?.name ?? $0 }.joined(separator: " → ")
-                            let resolutions = cycleDeps.map { d in
-                                let pName = taskMap[d.predecessorId]?.name ?? d.predecessorId
-                                let sName = taskMap[d.successorId]?.name ?? d.successorId
-                                return ViolationResolution(
-                                    title: "Bağı kaldır: \(pName) → \(sName)",
-                                    actionType: "remove_dependency",
-                                    targetId: d.id
-                                )
-                            }
-                            violations.append(
-                                ScheduleViolation(
-                                    kind: .circularDependency,
-                                    message: "Döngüsel bağımlılık tespit edildi: \(names) → \(taskMap[v]?.name ?? v)",
-                                    taskIds: cycleTasks,
-                                    dependencyIds: cycleDeps.map(\.id),
-                                    resolutions: resolutions
-                                )
-                            )
-                        }
-                    }
-                } else if state[v] == nil {
-                    pathDeps.append(dep)
-                    dfs(v)
-                    pathDeps.removeLast()
-                }
+        func report(_ v: String, closing dep: TaskDependency) {
+            // Cycle found! Slice from v in pathTasks
+            guard let startIdx = pathTasks.firstIndex(of: v) else { return }
+            let cycleTasks = Array(pathTasks[startIdx...])
+            let cycleDeps = Array(pathDeps[startIdx...]) + [dep]
+            guard reportedEdgeSets.insert(Set(cycleDeps.map(\.id))).inserted else { return }
+            let names = cycleTasks.map { taskMap[$0]?.name ?? $0 }.joined(separator: " → ")
+            let resolutions = cycleDeps.map { d in
+                let pName = taskMap[d.predecessorId]?.name ?? d.predecessorId
+                let sName = taskMap[d.successorId]?.name ?? d.successorId
+                return ViolationResolution(
+                    title: "Bağı kaldır: \(pName) → \(sName)",
+                    actionType: "remove_dependency",
+                    targetId: d.id
+                )
             }
-
-            pathTasks.removeLast()
-            state[u] = 2
+            violations.append(
+                ScheduleViolation(
+                    kind: .circularDependency,
+                    message: "Döngüsel bağımlılık tespit edildi: \(names) → \(taskMap[v]?.name ?? v)",
+                    taskIds: cycleTasks,
+                    dependencyIds: cycleDeps.map(\.id),
+                    resolutions: resolutions
+                )
+            )
         }
 
+        // A function calling itself would run out of stack on a chain of some hundred tasks, so the
+        // position in the links of every task on the path is kept here instead.
+        var nextLink: [Int] = []
         for task in tasks where state[task.id] == nil {
-            dfs(task.id)
+            state[task.id] = 1
+            pathTasks = [task.id]
+            nextLink = [0]
+            while let u = pathTasks.last {
+                let links = adj[u] ?? []
+                let i = nextLink[nextLink.count - 1]
+                guard i < links.count else {
+                    state[u] = 2
+                    pathTasks.removeLast()
+                    nextLink.removeLast()
+                    if !pathDeps.isEmpty { pathDeps.removeLast() }
+                    continue
+                }
+                nextLink[nextLink.count - 1] += 1
+                let v = links[i].successorId
+                if state[v] == 1 {
+                    report(v, closing: links[i])
+                } else if state[v] == nil {
+                    state[v] = 1
+                    pathDeps.append(links[i])
+                    pathTasks.append(v)
+                    nextLink.append(0)
+                }
+            }
         }
         return violations
     }
@@ -124,37 +131,37 @@ public enum ViolationResolver {
         case .MSO where predecessorDrivenStart > cDate:
             return ScheduleViolation(
                 kind: .constraintConflict,
-                message: "'\(task.name)' görevinin MSO kısıtı, öncül görevlerin zorladığı başlangıç tarihinden önce.",
+                message: "'\(task.name)' görevinin Kesin başlangıç (MSO) kısıtı, öncül görevlerin zorladığı başlangıç tarihinden önce.",
                 taskIds: [task.id],
                 resolutions: [
-                    ViolationResolution(title: "Kısıtı ASAP olarak gevşet", actionType: "relax_constraint", targetId: task.id)
+                    ViolationResolution(title: "Kısıtı kaldır", actionType: "relax_constraint", targetId: task.id)
                 ]
             )
         case .SNLT where predecessorDrivenStart > cDate:
             return ScheduleViolation(
                 kind: .constraintConflict,
-                message: "'\(task.name)' görevinin SNLT (En Geç Başlangıç) kısıtı aşıldı.",
+                message: "'\(task.name)' görevinin En geç başlangıç (SNLT) kısıtı aşıldı.",
                 taskIds: [task.id],
                 resolutions: [
-                    ViolationResolution(title: "Kısıtı ASAP olarak gevşet", actionType: "relax_constraint", targetId: task.id)
+                    ViolationResolution(title: "Kısıtı kaldır", actionType: "relax_constraint", targetId: task.id)
                 ]
             )
         case .MFO where predecessorDrivenFinish > cDate:
             return ScheduleViolation(
                 kind: .constraintConflict,
-                message: "'\(task.name)' görevinin MFO kısıtı, öncül görevlerin zorladığı bitiş tarihinden önce.",
+                message: "'\(task.name)' görevinin Kesin bitiş (MFO) kısıtı, öncül görevlerin zorladığı bitiş tarihinden önce.",
                 taskIds: [task.id],
                 resolutions: [
-                    ViolationResolution(title: "Kısıtı ASAP olarak gevşet", actionType: "relax_constraint", targetId: task.id)
+                    ViolationResolution(title: "Kısıtı kaldır", actionType: "relax_constraint", targetId: task.id)
                 ]
             )
         case .FNLT where predecessorDrivenFinish > cDate:
             return ScheduleViolation(
                 kind: .constraintConflict,
-                message: "'\(task.name)' görevinin FNLT (En Geç Bitiş) kısıtı aşıldı.",
+                message: "'\(task.name)' görevinin En geç bitiş (FNLT) kısıtı aşıldı.",
                 taskIds: [task.id],
                 resolutions: [
-                    ViolationResolution(title: "Kısıtı ASAP olarak gevşet", actionType: "relax_constraint", targetId: task.id)
+                    ViolationResolution(title: "Kısıtı kaldır", actionType: "relax_constraint", targetId: task.id)
                 ]
             )
         default:

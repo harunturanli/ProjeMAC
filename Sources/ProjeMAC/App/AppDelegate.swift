@@ -23,6 +23,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.regular)
         AppAppearance.saved().apply()
+        TypingMonitor.shared.start()
         if let url = Bundle.main.url(forResource: "logo", withExtension: "png")
             ?? Bundle.module.url(forResource: "logo", withExtension: "png"),
            let img = NSImage(contentsOf: url) {

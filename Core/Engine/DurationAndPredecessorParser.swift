@@ -13,13 +13,17 @@ public struct ParsedPredecessor: Equatable, Sendable {
 }
 
 public enum DurationAndPredecessorParser {
+    /// About 48 years of eight-hour days; keeps the calendar within the range it can count.
+    public static let maxMinutes = 6_000_000
+
     /// Parses MS Project style duration strings into working minutes (1g = 480 dk, 1s/1h = 60 dk, 1w = 2400 dk).
     /// Supports Turkish ("5g", "4s", "2hf", "30dk", "0g") and English ("5d", "4h", "2w", "30m").
+    /// Returns nil for text it does not know and for durations beyond `maxMinutes`.
     public static func parseDurationMinutes(_ input: String, hoursPerDay: Double = 8) -> Int? {
         let trimmed = input.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard !trimmed.isEmpty else { return nil }
 
-        let pattern = #"^([+-]?\d+(?:[.,]\d+)?)\s*(dk|m|min|s|sa|h|hr|g|gün|gun|d|day|hf|w|wk|week)?$"#
+        let pattern = #"^([+-]?\d+(?:[.,]\d+)?)\s*(dk|dakika|m|min|mins|s|sa|saat|h|hr|hrs|hour|hours|g|gün|gun|d|day|days|hf|hafta|w|wk|week|weeks)?$"#
         guard let regex = try? NSRegularExpression(pattern: pattern),
               let match = regex.firstMatch(in: trimmed, range: NSRange(trimmed.startIndex..., in: trimmed)),
               let numRange = Range(match.range(at: 1), in: trimmed) else {
@@ -37,16 +41,20 @@ public enum DurationAndPredecessorParser {
         }
 
         let minutesPerDay = (hoursPerDay * 60).rounded()
+        let minutes: Double
         switch unit {
-        case "dk", "m", "min":
-            return Int(value.rounded())
-        case "s", "sa", "h", "hr":
-            return Int((value * 60.0).rounded())
-        case "hf", "w", "wk", "week":
-            return Int((value * minutesPerDay * 5.0).rounded())
+        case "dk", "dakika", "m", "min", "mins":
+            minutes = value
+        case "s", "sa", "saat", "h", "hr", "hrs", "hour", "hours":
+            minutes = value * 60.0
+        case "hf", "hafta", "w", "wk", "week", "weeks":
+            minutes = value * minutesPerDay * 5.0
         default: // "g", "gün", "gun", "d", "day"
-            return Int((value * minutesPerDay).rounded())
+            minutes = value * minutesPerDay
         }
+        // Converting a number that is too large for Int would end the app
+        guard abs(minutes) <= Double(maxMinutes) else { return nil }
+        return Int(minutes.rounded())
     }
 
     public static func formatDuration(_ minutes: Int, hoursPerDay: Double = 8) -> String {

@@ -53,7 +53,7 @@ extension ProjectViewModel {
             [
                 t.wbsCode, t.name.replacingOccurrences(of: "[\\t\\r\\n]+", with: " ", options: .regularExpression),
                 DurationAndPredecessorParser.formatDuration(t.durationMinutes, hoursPerDay: project.hoursPerDay),
-                DateText.format(t.startDate), DateText.format(t.endDate), "\(Int(t.percentComplete))%"
+                DateText.format(t.startDate), DateText.format(t.endDate), "\(NumberText.format(t.percentComplete))%"
             ].joined(separator: "\t")
         }
         return (["WBS\tGörev Adı\tSüre\tBaşlangıç\tBitiş\t%"] + rows).joined(separator: "\n")
@@ -119,6 +119,7 @@ extension ProjectViewModel {
         }
 
         let pastedRoots = clip.rootIds.compactMap { newIds[$0] }
+        showAdded(pastedRoots)
         select(Set(pastedRoots), primary: pastedRoots.first)
         Task { await rescheduleAndPersist() }
     }

@@ -3,11 +3,6 @@ import SwiftUI
 
 struct InspectorView: View {
     @ObservedObject var vm: ProjectViewModel
-    @State private var nameDraft = ""
-    @State private var durationDraft = ""
-    @State private var predsDraft = ""
-    @State private var notesDraft = ""
-    @State private var fixedCostDraft = ""
 
     private let dateFmt: DateFormatter = {
         let f = DateFormatter()
@@ -46,27 +41,27 @@ struct InspectorView: View {
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         card("Görev Adı") {
-                            TextField("Görev Adı", text: $nameDraft)
-                                .onSubmit { vm.updateTaskName(id: task.id, name: nameDraft) }
+                            CommitField("Görev Adı", value: task.name) { vm.updateTaskName(id: task.id, name: $0) }
+                                .id("name-\(task.id)")
                         }
 
                         HStack(spacing: 10) {
                             card("Süre") {
-                                TextField("5g", text: $durationDraft)
+                                CommitField("5g", value: durationText(task)) { vm.updateTaskDuration(id: task.id, text: $0) }
                                     .disabled(task.taskType == .summary)
-                                    .onSubmit { vm.updateTaskDuration(id: task.id, text: durationDraft) }
+                                    .id("duration-\(task.id)")
                             }
                             card("Öncüller") {
-                                TextField("2FS+1g", text: $predsDraft)
+                                CommitField("2FS+1g", value: predecessorsText(task)) { vm.updatePredecessors(for: task.id, text: $0) }
                                     .disabled(task.taskType == .summary)
-                                    .onSubmit { vm.updatePredecessors(for: task.id, text: predsDraft) }
+                                    .id("predecessors-\(task.id)")
                             }
                         }
 
                         card("Çizelge") {
                             infoRow("Başlangıç", dateFmt.string(from: Date(timeIntervalSince1970: TimeInterval(task.startDate))))
                             infoRow("Bitiş", dateFmt.string(from: Date(timeIntervalSince1970: TimeInterval(task.endDate))))
-                            infoRow("Toplam Bolluk", DurationAndPredecessorParser.formatDuration(task.totalSlackMinutes))
+                            infoRow("Toplam Bolluk", DurationAndPredecessorParser.formatDuration(task.totalSlackMinutes, hoursPerDay: vm.project.hoursPerDay))
                             if task.isCritical {
                                 Text("Kritik Yol")
                                     .font(.caption.weight(.medium))
@@ -90,7 +85,7 @@ struct InspectorView: View {
                                 }
                             )) {
                                 ForEach(ConstraintType.allCases, id: \.self) { c in
-                                    Text(c.rawValue).tag(c)
+                                    Text("\(c.title) (\(c.rawValue))").tag(c)
                                 }
                             }
                             .labelsHidden()
@@ -121,7 +116,7 @@ struct InspectorView: View {
                                             Text(res.name).font(.caption).lineLimit(1)
                                             Spacer(minLength: 4)
                                             CommitField("Miktar", value: NumberText.format(isWork ? asg.units * 100 : asg.units)) { text in
-                                                guard let v = NumberText.parse(text), v > 0 else {
+                                                guard let v = NumberText.parse(text), v > 0, v <= 1_000_000_000 else {
                                                     vm.showToast("Miktar anlaşılamadı: \(text)")
                                                     return
                                                 }
@@ -166,14 +161,10 @@ struct InspectorView: View {
                             Text(CurrencyText.format(task.fixedCost + task.calculatedCost, currencyCode: vm.project.currencyCode))
                             HStack {
                                 Text("Sabit Maliyet").font(.caption).foregroundStyle(.secondary)
-                                TextField("0", text: $fixedCostDraft)
+                                CommitField("0", value: NumberText.format(task.fixedCost)) { vm.updateFixedCost(id: task.id, text: $0) }
                                     .textFieldStyle(.roundedBorder)
                                     .multilineTextAlignment(.trailing)
-                                    .onSubmit {
-                                        if let val = NumberText.parse(fixedCostDraft) {
-                                            vm.updateTaskField(id: task.id) { $0.fixedCost = max(0, val) }
-                                        }
-                                    }
+                                    .id("cost-\(task.id)")
                             }
                         }
 
@@ -188,42 +179,26 @@ struct InspectorView: View {
                                 )
                                 .controlSize(.small)
                                 .disabled(task.taskType == .summary)
-                                Text("\(Int(task.percentComplete))%")
+                                Text("\(NumberText.format(task.percentComplete))%")
                                     .monospacedDigit()
                                     .frame(width: 42, alignment: .trailing)
                             }
                         }
 
                         card("Notlar") {
-                            TextEditor(text: $notesDraft)
+                            CommitEditor(value: task.notes ?? "") { text in
+                                vm.updateTaskField(id: task.id) { $0.notes = text.isEmpty ? nil : text }
+                            }
+                                .id("notes-\(task.id)")
                                 .font(.system(size: 12))
                                 .scrollContentBackground(.hidden)
                                 .scrollIndicators(.never)
                                 .frame(height: 70)
-                                .onChange(of: notesDraft) { _, newVal in
-                                    if (task.notes ?? "") != newVal {
-                                        vm.updateTaskField(id: task.id) { $0.notes = newVal }
-                                    }
-                                }
                         }
                     }
                     .textFieldStyle(.plain)
                     .font(.system(size: 13))
                     .padding(10)
-                }
-                .onAppear { syncDrafts(from: task) }
-                .onChange(of: vm.selectedTaskId) { _, _ in
-                    if let t = vm.selectedTask { syncDrafts(from: t) }
-                }
-                .onChange(of: currentValues(of: task)) { old, new in
-                    // Undo, table edits etc. change the task from outside; update only those fields so
-                    // text being typed into another field is kept.
-                    guard old.taskId == new.taskId else { return }
-                    if old.name != new.name { nameDraft = new.name }
-                    if old.duration != new.duration { durationDraft = new.duration }
-                    if old.predecessors != new.predecessors { predsDraft = new.predecessors }
-                    if old.notes != new.notes { notesDraft = new.notes }
-                    if old.fixedCost != new.fixedCost { fixedCostDraft = new.fixedCost }
                 }
             } else {
                 VStack {
@@ -239,38 +214,14 @@ struct InspectorView: View {
         .background(Color(NSColor.windowBackgroundColor))
     }
 
-    private struct FieldValues: Equatable {
-        let taskId: String
-        let name: String
-        let duration: String
-        let predecessors: String
-        let notes: String
-        let fixedCost: String
+    private func durationText(_ task: TaskItem) -> String {
+        DurationAndPredecessorParser.formatDuration(task.durationMinutes, hoursPerDay: vm.project.hoursPerDay)
     }
 
-    private func currentValues(of task: TaskItem) -> FieldValues {
-        FieldValues(
-            taskId: task.id,
-            name: task.name,
-            duration: DurationAndPredecessorParser.formatDuration(task.durationMinutes, hoursPerDay: vm.project.hoursPerDay),
-            predecessors: DurationAndPredecessorParser.formatPredecessors(
-                for: task.id,
-                dependencies: vm.dependencies,
-                rowNumberByTaskId: vm.rowNumberMap(),
-                hoursPerDay: vm.project.hoursPerDay
-            ),
-            notes: task.notes ?? "",
-            fixedCost: task.fixedCost > 0 ? String(format: "%.0f", task.fixedCost) : "0"
+    private func predecessorsText(_ task: TaskItem) -> String {
+        DurationAndPredecessorParser.formatPredecessors(
+            for: task.id, dependencies: vm.dependencies, rowNumberByTaskId: vm.rowNumberMap(), hoursPerDay: vm.project.hoursPerDay
         )
-    }
-
-    private func syncDrafts(from task: TaskItem) {
-        let values = currentValues(of: task)
-        nameDraft = values.name
-        durationDraft = values.duration
-        predsDraft = values.predecessors
-        notesDraft = values.notes
-        fixedCostDraft = values.fixedCost
     }
 
     private func card<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {

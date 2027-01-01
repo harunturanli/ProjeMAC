@@ -73,6 +73,7 @@ public final class ProjectViewModel: ObservableObject {
     /// Days off of single resources; `calendarId` is the one of the resource.
     @Published public var resourceLeaves: [CalendarException] = []
     @Published public var baselineTasks: [BaselineTask] = []
+    private var baseline: Baseline?
     @Published public var variances: [String: TaskVariance] = [:]
     @Published public var violations: [ScheduleViolation] = []
     @Published public var overloads: [ResourceOverload] = []
@@ -114,6 +115,9 @@ public final class ProjectViewModel: ObservableObject {
     @Published public var syncedScrollY: CGFloat = 0
 
     public let undoManager = CommandUndoManager()
+    let pendingText = PendingText()
+    /// Duration and progress tasks had before they became summaries, for when they lose their subtasks again
+    private var ownValues: [String: (duration: Int, percent: Double)] = [:]
 
     /// Called after a user change has been written to the database, so the document can be marked as edited.
     var onUserChange: (() -> Void)? {
@@ -197,15 +201,12 @@ public final class ProjectViewModel: ObservableObject {
             calendarExceptions = try activeCalendar.map { try calendarRepo.fetchExceptions(calendarId: $0.id) } ?? []
             resourceLeaves = try calendars.filter { $0.id != activeCalendar?.id }
                 .flatMap { try calendarRepo.fetchExceptions(calendarId: $0.id) }
+            baseline = try baselineRepo.fetchBaselines(projectId: pid).first { $0.slotNumber == 0 }
+            baselineTasks = try baseline.map { try baselineRepo.fetchBaselineTasks(baselineId: $0.id) } ?? []
             isFullyLoaded = true
         } catch {
             isFullyLoaded = false
             showToast("Proje tam okunamadı, değişiklikler kaydedilmeyecek: \(error.localizedDescription)")
-        }
-        if let b0 = (try? baselineRepo.fetchBaselines(projectId: pid))?.first(where: { $0.slotNumber == 0 }) {
-            baselineTasks = (try? baselineRepo.fetchBaselineTasks(baselineId: b0.id)) ?? []
-        } else {
-            baselineTasks = []
         }
         if selectedTaskId == nil {
             selectedTaskId = tasks.first?.id
@@ -229,6 +230,8 @@ public final class ProjectViewModel: ObservableObject {
             calendars: calendars,
             calendarExceptions: calendarExceptions,
             resourceLeaves: resourceLeaves,
+            baseline: baseline,
+            baselineTasks: baselineTasks,
             label: label
         )
     }
@@ -245,6 +248,10 @@ public final class ProjectViewModel: ObservableObject {
         if let c = snapshot.calendars, c != calendars { calendars = c }
         if let e = snapshot.calendarExceptions, e != calendarExceptions { calendarExceptions = e }
         if let l = snapshot.resourceLeaves, l != resourceLeaves { resourceLeaves = l }
+        if let rows = snapshot.baselineTasks {
+            baseline = snapshot.baseline
+            if rows != baselineTasks { baselineTasks = rows }
+        }
         let kept = selectedTaskIds.intersection(tasks.map(\.id))
         if kept.isEmpty { selectedTaskId = tasks.first?.id } else { select(kept, primary: selectedTaskId) }
         selectVisibleAncestor()
@@ -287,6 +294,17 @@ public final class ProjectViewModel: ObservableObject {
             )
             // The user may have edited tasks during the await; applying this result would undo that edit.
         } while tasks != input
+        apply(res, calendar: calc)
+    }
+
+    /// Calculates and writes everything at once, before the file is saved or closed.
+    func saveNow() {
+        recomputeTaskCosts()
+        let calendar = activeCalendarCalculator
+        apply(SchedulingEngine.compute(project: project, tasks: tasks, dependencies: dependencies, calendar: calendar), calendar: calendar)
+    }
+
+    private func apply(_ res: ScheduleResult, calendar calc: CalendarCalculator) {
         tasks = res.tasks
         violations = res.violations
         let newOverloads = ResourceLoadEngine.overloads(tasks: tasks, resources: resources, assignments: assignments, calendar: calc, leaves: leavesByResource)
@@ -314,7 +332,8 @@ public final class ProjectViewModel: ObservableObject {
             assignments: assignments,
             baselineTasks: baselineTasks,
             calendars: calendars,
-            calendarExceptions: calendarExceptions + resourceLeaves
+            calendarExceptions: calendarExceptions + resourceLeaves,
+            baselines: baseline.map { [$0] } ?? []
         )
     }
 
@@ -344,7 +363,7 @@ public final class ProjectViewModel: ObservableObject {
             let units = assignments[i].units
             let cost = r.cost(durationMinutes: duration, units: units)
             // Keep the stored work and cost in step with the current task duration.
-            assignments[i].workMinutes = r.resourceType == .work ? Int((Double(duration) * units).rounded()) : 0
+            assignments[i].workMinutes = r.resourceType == .work ? Int(min(Double(duration) * units, 1e15).rounded()) : 0
             assignments[i].plannedCost = cost
             costByTask[assignments[i].taskId, default: 0] += cost
         }
@@ -370,6 +389,7 @@ public final class ProjectViewModel: ObservableObject {
     }
 
     public func removeAssignment(id: String) {
+        guard assignments.contains(where: { $0.id == id }) else { return }
         recordUndo("Atamayı Kaldır")
         assignments.removeAll { $0.id == id }
         Task { await rescheduleAndPersist() }
@@ -407,7 +427,7 @@ public final class ProjectViewModel: ObservableObject {
             do {
                 let data = try Data(contentsOf: url)
                 let bundle = try MSPDIXMLImporter.importXML(data: data)
-                applyImportedBundle(bundle)
+                guard applyImportedBundle(bundle) else { return }
                 showToast("XML içe aktarıldı (\(bundle.tasks.count) görev).\(calendarNote(bundle))")
             } catch {
                 showToast("XML içe aktarma hatası: \(error.localizedDescription)")
@@ -422,7 +442,7 @@ public final class ProjectViewModel: ObservableObject {
                 do {
                     // The conversion can take a while; keep it off the main thread.
                     let bundle = try await Task.detached { try MPXJSidecarBridge().importMPP(fileURL: url) }.value
-                    applyImportedBundle(bundle)
+                    guard applyImportedBundle(bundle) else { return }
                     showToast(".mpp içe aktarıldı (\(bundle.tasks.count) görev).\(calendarNote(bundle))")
                 } catch {
                     showToast(error.localizedDescription)
@@ -537,7 +557,10 @@ public final class ProjectViewModel: ObservableObject {
         let panel = NSOpenPanel()
         if panel.runModal() == .OK, let url = panel.url {
             do {
-                let raw = try String(contentsOf: url, encoding: .utf8)
+                guard let raw = SpreadsheetIO.decode(try Data(contentsOf: url)) else {
+                    showToast("CSV okunamadı: dosyanın karakter kodlaması tanınmıyor.")
+                    return
+                }
                 let imported = SpreadsheetIO.importTasks(
                     fromCSV: raw,
                     projectId: project.id,
@@ -547,11 +570,27 @@ public final class ProjectViewModel: ObservableObject {
                     mapping: SpreadsheetIO.detectMapping(inCSV: raw)
                         ?? SpreadsheetColumnMapping(nameColumn: 0, durationColumn: 1, wbsColumn: nil, predecessorsColumn: 2)
                 )
+                guard !imported.tasks.isEmpty else {
+                    showToast("Dosyada görev bulunamadı; proje değiştirilmedi.")
+                    return
+                }
                 recordUndo("CSV İçe Aktar")
-                tasks.append(contentsOf: imported.tasks)
+                // The file has only the day of a manually scheduled task
+                let calendar = activeCalendarCalculator
+                tasks += imported.tasks.map { task in
+                    guard task.schedulingMode == .manual else { return task }
+                    var task = task
+                    task.startDate = calendar.nextWorkingStart(from: task.startDate)
+                    return task
+                }
                 dependencies.append(contentsOf: imported.dependencies)
                 Task { await rescheduleAndPersist() }
-                showToast("\(imported.tasks.count) görev CSV'den aktarıldı.")
+                var text = "\(imported.tasks.count) görev CSV'den aktarıldı."
+                if !imported.problems.isEmpty {
+                    let more = imported.problems.count > 3 ? "\n… ve \(imported.problems.count - 3) sorun daha" : ""
+                    text += " \(imported.problems.count) hücre kullanılamadı:\n\(imported.problems.prefix(3).joined(separator: "\n"))\(more)"
+                }
+                showToast(text)
             } catch {
                 showToast("CSV okuma hatası: \(error.localizedDescription)")
             }
@@ -569,7 +608,12 @@ public final class ProjectViewModel: ObservableObject {
         return note
     }
 
-    private func applyImportedBundle(_ bundle: ImportedProjectBundle) {
+    /// Replaces the project. Returns false, and changes nothing, when the file has no tasks.
+    private func applyImportedBundle(_ bundle: ImportedProjectBundle) -> Bool {
+        guard !bundle.tasks.isEmpty else {
+            showToast("Dosyada görev yok; proje değiştirilmedi.")
+            return false
+        }
         recordUndo("Proje İçe Aktar")
         let pid = project.id
         var remappedTasks = bundle.tasks
@@ -583,6 +627,9 @@ public final class ProjectViewModel: ObservableObject {
         dependencies = remappedDeps
         resources = remappedRes
         assignments = bundle.assignments
+        // It belongs to the tasks that were just replaced
+        baseline = nil
+        baselineTasks = []
         removeUnusedResourceCalendars()
         project.name = bundle.project.name
         project.startDate = bundle.project.startDate
@@ -605,6 +652,7 @@ public final class ProjectViewModel: ObservableObject {
         selectedTaskId = tasks.first?.id
 
         Task { await rescheduleAndPersist() }
+        return true
     }
 
     // MARK: Task Mutations
@@ -661,8 +709,16 @@ public final class ProjectViewModel: ObservableObject {
             endDate: project.startDate
         )
         tasks.insert(newTask, at: insertIndex)
+        showAdded([newTask.id])
         selectedTaskId = newTask.id
         Task { await rescheduleAndPersist() }
+    }
+
+    /// New tasks must not stay invisible because of a filter.
+    func showAdded(_ ids: [String]) {
+        guard filterMode != .all, !Set(ids).isSubset(of: filteredTasks.map(\.id)) else { return }
+        filterMode = .all
+        showToast("Eklenen görev süzgece uymadığı için süzgeç kapatıldı.")
     }
 
     public func deleteSelectedTask() { deleteSelectedTask(undoLabel: "Görev Sil") }
@@ -672,10 +728,12 @@ public final class ProjectViewModel: ObservableObject {
         let roots = selectedRootIndices
         guard let first = roots.first else { return }
         recordUndo(undoLabel)
+        let formerParents = Set(tasks.compactMap(\.parentId))
         let removed = Set(roots.flatMap { tasks[subtreeRange(at: $0)].map(\.id) })
         tasks.removeAll { removed.contains($0.id) }
         dependencies.removeAll { removed.contains($0.predecessorId) || removed.contains($0.successorId) }
         assignments.removeAll { removed.contains($0.taskId) }
+        rebuildHierarchy(formerParents: formerParents)
         selectedTaskId = first < tasks.count ? tasks[first].id : Self.withoutCollapsedRows(tasks).last?.id
         Task { await rescheduleAndPersist() }
     }
@@ -706,8 +764,9 @@ public final class ProjectViewModel: ObservableObject {
     }
 
     /// Derives parents and summary types from the order and levels of the rows.
-    func rebuildHierarchy() {
-        let oldParents = Set(tasks.compactMap(\.parentId))
+    /// `formerParents` are needed when subtasks have already been removed.
+    func rebuildHierarchy(formerParents: Set<String>? = nil) {
+        let oldParents = formerParents ?? Set(tasks.compactMap(\.parentId))
         var path: [(level: Int, id: String)] = []
         for i in tasks.indices {
             while let last = path.last, last.level >= tasks[i].outlineLevel { path.removeLast() }
@@ -717,9 +776,14 @@ public final class ProjectViewModel: ObservableObject {
         let newParents = Set(tasks.compactMap(\.parentId))
         for i in tasks.indices {
             if newParents.contains(tasks[i].id) {
+                if tasks[i].taskType != .summary { ownValues[tasks[i].id] = (tasks[i].durationMinutes, tasks[i].percentComplete) }
                 tasks[i].taskType = .summary
             } else if oldParents.contains(tasks[i].id) {
                 // A former summary that lost its last child becomes a normal task again
+                if let own = ownValues.removeValue(forKey: tasks[i].id) {
+                    tasks[i].durationMinutes = own.duration
+                    tasks[i].percentComplete = own.percent
+                }
                 tasks[i].taskType = tasks[i].durationMinutes == 0 ? .milestone : .task
                 tasks[i].isCollapsed = false
             }
@@ -727,18 +791,26 @@ public final class ProjectViewModel: ObservableObject {
     }
 
     public func updateTaskName(id: String, name: String) {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let idx = tasks.firstIndex(where: { $0.id == id }), tasks[idx].name != name else { return }
+        guard !name.isEmpty else {
+            showToast("Görev adı boş olamaz.")
+            return
+        }
         recordUndo("Ad Değiştir")
         tasks[idx].name = name
         Task { await rescheduleAndPersist() }
     }
 
     public func updateTaskDuration(id: String, text: String) {
-        guard let idx = tasks.firstIndex(where: { $0.id == id }),
-              let mins = DurationAndPredecessorParser.parseDurationMinutes(text, hoursPerDay: project.hoursPerDay),
-              tasks[idx].durationMinutes != max(0, mins) else { return }
+        guard let idx = tasks.firstIndex(where: { $0.id == id }) else { return }
+        guard let mins = DurationAndPredecessorParser.parseDurationMinutes(text, hoursPerDay: project.hoursPerDay), mins >= 0 else {
+            showToast("Süre anlaşılamadı ya da çok uzun: \(text.prefix(40)). Örnek: 5g, 4s, 2hf, 30dk")
+            return
+        }
+        guard tasks[idx].durationMinutes != mins else { return }
         recordUndo("Süre Değiştir")
-        tasks[idx].durationMinutes = max(0, mins)
+        tasks[idx].durationMinutes = mins
         if mins == 0 && tasks[idx].taskType != .summary {
             tasks[idx].taskType = .milestone
         } else if mins > 0 && tasks[idx].taskType == .milestone {
@@ -748,23 +820,67 @@ public final class ProjectViewModel: ObservableObject {
     }
 
     public func updateTaskDurationMinutes(id: String, minutes: Int) {
-        guard let idx = tasks.firstIndex(where: { $0.id == id }) else { return }
+        guard let idx = tasks.firstIndex(where: { $0.id == id }), tasks[idx].durationMinutes != max(0, minutes) else { return }
         recordUndo("Süre Güncelle")
         tasks[idx].durationMinutes = max(0, minutes)
         Task { await rescheduleAndPersist() }
     }
 
     public func moveTaskStartDate(id: String, newStartEpoch: Int64) {
-        guard let idx = tasks.firstIndex(where: { $0.id == id }), tasks[idx].taskType != .summary else { return }
-        recordUndo("Tarih Taşı")
-        let snapped = activeCalendarCalculator.nextWorkingStart(from: newStartEpoch)
-        if tasks[idx].schedulingMode == .manual {
-            tasks[idx].startDate = snapped
-        } else {
-            tasks[idx].constraintType = .SNET
-            tasks[idx].constraintDate = snapped
+        guard let task = tasks.first(where: { $0.id == id }), task.taskType != .summary else { return }
+        let calendar = activeCalendarCalculator
+        let isMoment = task.taskType == .milestone || task.durationMinutes == 0
+        let wanted = isMoment ? calendar.milestoneTime(from: newStartEpoch) : calendar.nextWorkingStart(from: newStartEpoch)
+        guard let result = setStart(of: id, to: wanted, undoLabel: "Tarih Taşı") else {
+            showToast("\(task.name) o güne taşınamıyor: gün tatil ya da öncüller, kısıt veya proje başlangıcı izin vermiyor.")
+            return
         }
+        let notes = [
+            result.start == wanted ? nil : "Başlangıç \(DateText.format(result.start)) oldu: öncüller veya proje başlangıcı izin vermiyor.",
+            result.replaced.map { "Önceki kısıt (\($0.title)) kaldırıldı." }
+        ].compactMap { $0 }
+        if !notes.isEmpty { showToast(notes.joined(separator: " ")) }
+    }
+
+    /// Plans a task for a date. Returns where it really starts and the constraint this replaced, or nil when
+    /// the task would stay where it is; then nothing changes.
+    func setStart(of id: String, to start: Int64, undoLabel: String) -> (start: Int64, replaced: ConstraintType?)? {
+        guard let idx = tasks.firstIndex(where: { $0.id == id }) else { return nil }
+        let old = tasks[idx]
+        var new = old
+        if old.schedulingMode == .manual {
+            new.startDate = start
+        } else {
+            if old.constraintType != .MSO { new.constraintType = .SNET }
+            new.constraintDate = start
+        }
+        var trial = tasks
+        trial[idx] = new
+        let result = SchedulingEngine.compute(
+            project: project, tasks: trial, dependencies: dependencies, calendar: activeCalendarCalculator
+        ).tasks[idx].startDate
+        guard result != old.startDate else { return nil }
+        recordUndo(undoLabel)
+        tasks[idx] = new
         Task { await rescheduleAndPersist() }
+        return (result, new.constraintType != old.constraintType && old.constraintType != .ASAP ? old.constraintType : nil)
+    }
+
+    /// Percentage as typed in the table.
+    public func updatePercent(id: String, text: String) {
+        guard let value = NumberText.parse(text), (0...100).contains(value) else {
+            showToast("Yüzde anlaşılamadı: \(text.prefix(40)). 0 ile 100 arasında bir sayı yazın.")
+            return
+        }
+        setPercentComplete(id: id, percent: value)
+    }
+
+    public func updateFixedCost(id: String, text: String) {
+        guard let value = NumberText.parse(text), value >= 0, value <= 1e12 else {
+            showToast("Tutar anlaşılamadı: \(text.prefix(40)). Örnek: 1.500,50")
+            return
+        }
+        updateTaskField(id: id) { $0.fixedCost = value }
     }
 
     public func setPercentComplete(id: String, percent: Double) {
@@ -804,12 +920,16 @@ public final class ProjectViewModel: ObservableObject {
 
     public func updateTaskField(id: String, mutate: (inout TaskItem) -> Void) {
         guard let idx = tasks.firstIndex(where: { $0.id == id }) else { return }
+        var changed = tasks[idx]
+        mutate(&changed)
+        guard changed != tasks[idx] else { return }
         recordUndo("Görev Güncelle")
-        mutate(&tasks[idx])
+        tasks[idx] = changed
         Task { await rescheduleAndPersist() }
     }
 
     public func updatePredecessors(for taskId: String, text: String) {
+        guard tasks.contains(where: { $0.id == taskId }) else { return }
         guard let parsed = DurationAndPredecessorParser.parsePredecessorsStrictly(text, hoursPerDay: project.hoursPerDay) else {
             showToast("Öncül anlaşılamadı: \(text). Örnek: 2, 3SS+2g")
             return
@@ -885,7 +1005,11 @@ public final class ProjectViewModel: ObservableObject {
                   let idx = tasks.firstIndex(where: { $0.id == resolution.targetId }) {
             tasks[idx].constraintType = .ASAP
             tasks[idx].constraintDate = nil
-            showToast("Kısıt ASAP olarak gevşetildi.")
+            showToast("Kısıt kaldırıldı.")
+        } else if resolution.actionType == "schedule_automatically",
+                  let idx = tasks.firstIndex(where: { $0.id == resolution.targetId }) {
+            tasks[idx].schedulingMode = .auto
+            showToast("Görev artık otomatik planlanıyor.")
         }
         Task { await rescheduleAndPersist() }
     }
@@ -893,26 +1017,39 @@ public final class ProjectViewModel: ObservableObject {
     // MARK: Baseline
 
     public func captureBaseline0() {
-        do {
-            try persist() // Baseline rows reference tasks that may not have been written yet.
-            let b0 = try baselineRepo.captureBaseline(projectId: project.id, slotNumber: 0, name: "Ana Baseline", tasks: tasks)
-            baselineTasks = (try? baselineRepo.fetchBaselineTasks(baselineId: b0.id)) ?? []
-            variances = BaselineEngine.computeVariances(tasks: tasks, baselineTasks: baselineTasks, calendar: activeCalendarCalculator)
-            hasUnreportedUserChange = true
-            notifyUserChangeIfNeeded()
-            showToast("Ana Baseline (Slot 0) kaydedildi.")
-        } catch {
-            showToast("Baseline hatası: \(error.localizedDescription)")
+        let isReplacing = baseline != nil
+        recordUndo("Baseline Kaydet")
+        let new = Baseline(projectId: project.id, name: "Ana Baseline")
+        baseline = new
+        baselineTasks = tasks.map {
+            BaselineTask(
+                baselineId: new.id, taskId: $0.id, startDate: $0.startDate, endDate: $0.endDate, durationMinutes: $0.durationMinutes,
+                cost: $0.calculatedCost + $0.fixedCost, workMinutes: $0.durationMinutes
+            )
         }
+        baselineChanged()
+        showToast(isReplacing ? "Yeni baseline öncekinin yerine kaydedildi. Geri almak için ⌘Z." : "Ana Baseline (Slot 0) kaydedildi.")
     }
 
     public func clearBaseline0() {
-        try? baselineRepo.clearBaseline(projectId: project.id, slotNumber: 0)
+        guard baseline != nil else {
+            showToast("Kaydedilmiş baseline yok.")
+            return
+        }
+        recordUndo("Baseline Temizle")
+        baseline = nil
         baselineTasks = []
-        variances = [:]
-        hasUnreportedUserChange = true
-        notifyUserChangeIfNeeded()
-        showToast("Baseline temizlendi.")
+        baselineChanged()
+        showToast("Baseline temizlendi. Geri almak için ⌘Z.")
     }
 
+    private func baselineChanged() {
+        variances = BaselineEngine.computeVariances(tasks: tasks, baselineTasks: baselineTasks, calendar: activeCalendarCalculator)
+        do {
+            try persist()
+        } catch {
+            showToast("Değişiklikler kaydedilemedi: \(error.localizedDescription)")
+        }
+        notifyUserChangeIfNeeded()
+    }
 }

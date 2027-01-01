@@ -15,7 +15,10 @@ public enum MSPDIXMLExporter {
     }
 
     private static func escapeXML(_ text: String) -> String {
-        text
+        // Invisible control characters, as some programs leave them in copied text, make a file unreadable
+        String(String.UnicodeScalarView(text.unicodeScalars.filter {
+            $0.value >= 0x20 && $0.value != 0xFFFE && $0.value != 0xFFFF || $0 == "\t" || $0 == "\n" || $0 == "\r"
+        }))
             .replacingOccurrences(of: "&", with: "&amp;")
             .replacingOccurrences(of: "<", with: "&lt;")
             .replacingOccurrences(of: ">", with: "&gt;")

@@ -91,7 +91,7 @@ Swift 6 + SwiftUI + AppKit (`NSTableView` & `CoreGraphics`) + SQLite (`GRDB.swif
 - **MS Project XML (`.xml` / MSPDI):** Harici bağımlılık olmadan görev, hiyerarşi, bağımlılık, kısıt, kaynak, atama, proje takvimi ve kişisel izinleri içe ve dışa aktarma (baseline, göreve özel takvimler ve kaynağa özel çalışma saatleri aktarılmaz).
 - **MS Project `.mpp` Köprüsü (isteğe bağlı):** `mpxj-bridge` yan servisi uygulamayla birlikte gelmez; `Tools/mpxj-bridge/` kaynağından derleyip `ProjeMAC.app/Contents/Helpers/` içine koymanız gerekir. Alternatif: dosyayı MS Project'te `.xml` olarak kaydedin.
 - **Müşteri Çıktısı:** Maliyet, ücret, kaynak, izin, not ve kritik yol içermeyen PDF, PNG, CSV ve MS Project XML; Proje sekmesindeki ayrı menüden. Dashboard'un maliyetsiz hâli olan tek sayfalık **Durum Özeti** de PDF veya PNG olarak alınabilir. PDF ve PNG'ye logo, firma ve müşteri adı eklenebilir.
-- **CSV (UTF-8 BOM) & Baskıya Hazır PDF / PNG:** Türkçe Excel uyumlu CSV (sütunlar başlıklarından tanınır), çok sayfalı vektör **PDF** (`A4/A3/Letter`) ve tüm görevleri içeren **PNG** Gantt çıktısı (2x Retina; çok uzun projelerde 1x).
+- **CSV (UTF-8 BOM) & Baskıya Hazır PDF / PNG:** Türkçe Excel uyumlu CSV (sütunlar başlıklarından tanınır; kısıtlar ve manuel planlama dahil), çok sayfalı vektör **PDF** (`A4/A3/Letter`) ve tüm görevleri içeren **PNG** Gantt çıktısı (2x Retina; çok uzun projelerde 1x).
 
 ---
 

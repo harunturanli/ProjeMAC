@@ -24,6 +24,16 @@ public actor SchedulingEngine {
         dependencies: [TaskDependency],
         calendar: CalendarCalculator
     ) -> ScheduleResult {
+        Self.compute(project: project, tasks: tasks, dependencies: dependencies, calendar: calendar)
+    }
+
+    /// The same on the thread of the caller, for the rare case that cannot wait, such as saving.
+    public static func compute(
+        project: Project,
+        tasks: [TaskItem],
+        dependencies: [TaskDependency],
+        calendar: CalendarCalculator
+    ) -> ScheduleResult {
         let clockStart = ContinuousClock.now
         guard !tasks.isEmpty else {
             return ScheduleResult(tasks: [], projectFinishDate: project.startDate, violations: [], durationMs: 0)
@@ -103,16 +113,9 @@ public actor SchedulingEngine {
             let task = result[idx]
             let dur = task.taskType == .milestone ? 0 : max(0, task.durationMinutes)
 
-            if task.schedulingMode == .manual {
-                let s = task.startDate
-                let f = dur == 0 ? s : calendar.addWorkingMinutes(dur, to: s)
-                earlyStart[idx] = s
-                earlyFinish[idx] = f
-                continue
-            }
-
             var es = projStart
             var hasPred = false
+            var allowedByPreds = Int64.min
             for dep in preds[idx] {
                 guard let pIdx = indexById[dep.predecessorId] else { continue }
                 hasPred = true
@@ -123,10 +126,11 @@ public actor SchedulingEngine {
                 switch dep.type {
                 case .FS:
                     let target = calendar.addWorkingMinutes(dep.lagMinutes, to: pEF)
-                    candidateES = calendar.nextWorkingStart(from: target)
+                    // A milestone takes place when its predecessor ends, not on the next morning
+                    candidateES = dur == 0 ? calendar.milestoneTime(from: target) : calendar.nextWorkingStart(from: target)
                 case .SS:
                     let target = calendar.addWorkingMinutes(dep.lagMinutes, to: pES)
-                    candidateES = calendar.nextWorkingStart(from: target)
+                    candidateES = dur == 0 ? calendar.milestoneTime(from: target) : calendar.nextWorkingStart(from: target)
                 case .FF:
                     let targetFinish = calendar.addWorkingMinutes(dep.lagMinutes, to: pEF)
                     candidateES = dur == 0 ? targetFinish : calendar.addWorkingMinutes(-dur, to: targetFinish)
@@ -138,6 +142,25 @@ public actor SchedulingEngine {
                 if candidateES > es {
                     es = candidateES
                 }
+                allowedByPreds = max(allowedByPreds, candidateES)
+            }
+
+            if task.schedulingMode == .manual {
+                let s = task.startDate
+                earlyStart[idx] = s
+                earlyFinish[idx] = dur == 0 ? s : calendar.addWorkingMinutes(dur, to: s)
+                // The date stays as typed, but the user should know that a link is not kept
+                if hasPred, task.percentComplete < 100, s < allowedByPreds, calendar.workingMinutesBetween(start: s, end: allowedByPreds) > 0 {
+                    violations.append(ScheduleViolation(
+                        kind: .constraintConflict,
+                        message: "'\(task.name)' elle planlandı ve öncüllerinin izin verdiğinden önce başlıyor.",
+                        taskIds: [task.id],
+                        resolutions: [
+                            ViolationResolution(title: "Otomatik planla", actionType: "schedule_automatically", targetId: task.id)
+                        ]
+                    ))
+                }
+                continue
             }
 
             let predDrivenES = es
@@ -153,20 +176,23 @@ public actor SchedulingEngine {
                 violations.append(conflict)
             }
 
+            func snap(_ date: Int64) -> Int64 {
+                dur == 0 ? calendar.milestoneTime(from: date) : calendar.nextWorkingStart(from: date)
+            }
             // Apply forward constraints
             if let cDate = task.constraintDate {
                 switch task.constraintType {
                 case .MSO:
-                    es = calendar.nextWorkingStart(from: cDate)
+                    es = snap(cDate)
                 case .SNET:
-                    let snapped = calendar.nextWorkingStart(from: cDate)
+                    let snapped = snap(cDate)
                     if snapped > es { es = snapped }
                 case .MFO:
                     let reqStart = dur == 0 ? cDate : calendar.addWorkingMinutes(-dur, to: cDate)
-                    es = calendar.nextWorkingStart(from: reqStart)
+                    es = snap(reqStart)
                 case .FNET:
                     let reqStart = dur == 0 ? cDate : calendar.addWorkingMinutes(-dur, to: cDate)
-                    let snapped = calendar.nextWorkingStart(from: reqStart)
+                    let snapped = snap(reqStart)
                     if snapped > es { es = snapped }
                 default:
                     break
@@ -309,6 +335,12 @@ public actor SchedulingEngine {
 
             result[idx].startDate = scheduledStart[idx]
             result[idx].endDate = scheduledFinish[idx]
+        }
+
+        // A summary that has no subtasks yet starts with the project
+        for i in result.indices where isSummary[i] && !parentIdsWithChildren.contains(result[i].id) && result[i].schedulingMode == .auto {
+            result[i].startDate = projStart
+            result[i].endDate = calendar.addWorkingMinutes(max(0, result[i].durationMinutes), to: projStart)
         }
 
         // 6. Roll up summary tasks & WBS codes

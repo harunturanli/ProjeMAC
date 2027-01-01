@@ -79,7 +79,7 @@ struct CommandPaletteView: View {
                 PaletteEntry(
                     id: "task-\(task.id)",
                     title: "\(task.wbsCode) \(task.name)",
-                    subtitle: "Görev • \(DurationAndPredecessorParser.formatDuration(task.durationMinutes)) • %\(Int(task.percentComplete))",
+                    subtitle: "Görev • \(DurationAndPredecessorParser.formatDuration(task.durationMinutes, hoursPerDay: vm.project.hoursPerDay)) • %\(NumberText.format(task.percentComplete))",
                     icon: task.taskType == .milestone ? "diamond" : (task.taskType == .summary ? "folder" : "checklist")
                 ) {
                     vm.showTask(task.id)

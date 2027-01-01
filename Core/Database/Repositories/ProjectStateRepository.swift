@@ -3,6 +3,7 @@ import GRDB
 
 /// Writes the complete in-memory project state in a single transaction, so the file always
 /// matches what is on screen: rows missing from memory are deleted and a failure changes nothing.
+/// `baselines` are those of slot 0, the only one in use; nil leaves the stored ones as they are.
 public struct ProjectStateRepository: Sendable {
     private let db: DatabaseManager
 
@@ -18,7 +19,8 @@ public struct ProjectStateRepository: Sendable {
         assignments: [ResourceAssignment],
         baselineTasks: [BaselineTask],
         calendars: [WorkCalendar] = [],
-        calendarExceptions: [CalendarException] = []
+        calendarExceptions: [CalendarException] = [],
+        baselines: [Baseline]? = nil
     ) throws {
         let pid = project.id
         let taskIds = Set(tasks.map(\.id))
@@ -84,6 +86,22 @@ public struct ProjectStateRepository: Sendable {
                 for id in Set(storedCalendars).subtracting(calendars.map(\.id)) {
                     _ = try WorkCalendar.deleteOne(db, key: id)
                 }
+            }
+            // Resources are shown in the order of their rows. Undoing a deletion adds the row at the end again.
+            let storedOrder = try String.fetchAll(db, sql: "SELECT id FROM resources WHERE project_id = ? ORDER BY rowid", arguments: [pid])
+            if storedOrder != resources.map(\.id) {
+                let last = try Int64.fetchOne(db, sql: "SELECT MAX(rowid) FROM resources") ?? 0
+                for (i, resource) in resources.enumerated() {
+                    try db.execute(sql: "UPDATE resources SET rowid = ? WHERE id = ?", arguments: [last + 1 + Int64(i), resource.id])
+                }
+            }
+
+            if let baselines {
+                let storedBaselines = try String.fetchAll(db, sql: "SELECT id FROM baselines WHERE project_id = ? AND slot_number = 0", arguments: [pid])
+                for id in Set(storedBaselines).subtracting(baselines.map(\.id)) {
+                    _ = try Baseline.deleteOne(db, key: id)
+                }
+                for baseline in baselines { try baseline.save(db) }
             }
             for link in links { try link.save(db) }
             for assignment in validAssignments { try assignment.save(db) }

@@ -22,6 +22,19 @@ public enum ConstraintType: String, Codable, CaseIterable, Sendable, DatabaseVal
     case FNET
     case FNLT
 
+    public var title: String {
+        switch self {
+        case .ASAP: return "Olabildiğince erken"
+        case .ALAP: return "Olabildiğince geç"
+        case .MSO: return "Kesin başlangıç"
+        case .MFO: return "Kesin bitiş"
+        case .SNET: return "En erken başlangıç"
+        case .SNLT: return "En geç başlangıç"
+        case .FNET: return "En erken bitiş"
+        case .FNLT: return "En geç bitiş"
+        }
+    }
+
     /// True when the constraint date refers to the finish of the task instead of its start.
     public var limitsFinish: Bool {
         switch self {

@@ -2,21 +2,81 @@ import ProjeMACCore
 import SwiftUI
 
 /// ProjectDocument is a class, so SwiftUI cannot see changes made inside it. This reports them to the
-/// window's NSDocument, which then autosaves or warns before closing.
+/// window's NSDocument, which then autosaves or warns before closing. It also tells the document about text
+/// that is still being typed, so that saving and closing include it.
 private struct DocumentEditedMarker: NSViewRepresentable {
     let vm: ProjectViewModel
 
-    final class MarkerView: NSView {
+    final class MarkerView: NSView, NSEditor {
         weak var vm: ProjectViewModel?
+        private weak var editedDocument: NSDocument?
 
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
+            let center = NotificationCenter.default
+            center.removeObserver(self)
             guard let window else { return }
+            center.addObserver(self, selector: #selector(textDidChange(_:)), name: NSText.didChangeNotification, object: nil)
+            center.addObserver(self, selector: #selector(textDidEnd(_:)), name: NSText.didEndEditingNotification, object: nil)
             ProjectWindows.register(vm, for: window)
             vm?.onUserChange = { [weak self] in
                 (self?.window?.windowController?.document as? NSDocument)?.updateChangeCount(.changeDone)
             }
         }
+
+        // MARK: Text being typed
+
+        @objc private func textDidChange(_ note: Notification) {
+            guard let text = note.object as? NSTextView, text.window === window else { return }
+            // SwiftUI fields report their text one turn later
+            DispatchQueue.main.async { [weak self, weak text] in
+                guard let self, self.editedDocument == nil, let text, self.window?.firstResponder === text,
+                      self.editedTable != nil || self.vm?.pendingText.commit != nil,
+                      let document = self.window?.windowController?.document as? NSDocument else { return }
+                self.editedDocument = document
+                document.objectDidBeginEditing(self)
+                // Without this, closing would not save and so not ask for the text
+                document.updateChangeCount(.changeDone)
+            }
+        }
+
+        @objc private func textDidEnd(_ note: Notification) {
+            guard let text = note.object as? NSTextView, text.window === window || text.window == nil else { return }
+            endEditing()
+        }
+
+        private func endEditing() {
+            editedDocument?.objectDidEndEditing(self)
+            editedDocument = nil
+        }
+
+        /// The task table, while one of its cells is being edited
+        private var editedTable: KeyboardWBSTableView? {
+            guard let editor = window?.firstResponder as? NSTextView, editor.isFieldEditor, let field = editor.delegate as? NSView else { return nil }
+            return field.enclosingScrollView?.documentView as? KeyboardWBSTableView
+        }
+
+        /// Takes over what is being typed and writes the project, so that the file is complete.
+        func commitEditing() -> Bool {
+            vm?.pendingText.finish()
+            if let window, window.firstResponder is NSTextView { window.makeFirstResponder(editedTable) }
+            endEditing()
+            vm?.saveNow()
+            return true
+        }
+
+        func commitEditing(withDelegate delegate: Any?, didCommit selector: Selector?, contextInfo: UnsafeMutableRawPointer?) {
+            let done = commitEditing()
+            guard let delegate = delegate as? NSObject, let selector, let method = delegate.method(for: selector) else { return }
+            typealias Callback = @convention(c) (NSObject, Selector, AnyObject, Bool, UnsafeMutableRawPointer?) -> Void
+            unsafeBitCast(method, to: Callback.self)(delegate, selector, self, done, contextInfo)
+        }
+
+        func commitEditingWithoutPresentingError() throws {
+            _ = commitEditing()
+        }
+
+        func discardEditing() { endEditing() }
     }
 
     func makeNSView(context: Context) -> MarkerView {
@@ -43,14 +103,14 @@ enum ProjectWindows {
     }
 }
 
-/// Edit > Undo/Redo for the project in the front window. (FocusedValues stay empty here until a SwiftUI
+/// Edit > Undo/Redo for the text being typed or the project in the front window. (FocusedValues stay empty here until a SwiftUI
 /// control has the focus, which is not the case while the AppKit table is used.)
 struct UndoCommands: Commands {
     var body: some Commands {
         CommandGroup(replacing: .undoRedo) {
-            Button("Geri Al") { ProjectWindows.keyViewModel?.performUndo() }
+            Button("Geri Al") { TypingMonitor.shared.undo() }
                 .keyboardShortcut("z", modifiers: .command)
-            Button("Yinele") { ProjectWindows.keyViewModel?.performRedo() }
+            Button("Yinele") { TypingMonitor.shared.redo() }
                 .keyboardShortcut("z", modifiers: [.command, .shift])
         }
     }
@@ -150,6 +210,7 @@ struct MainWorkspaceShellView: View {
             .frame(width: 0, height: 0)
         )
         .background(DocumentEditedMarker(vm: vm))
+        .environment(\.pendingText, vm.pendingText)
         .sheet(isPresented: $vm.projectSettingsOpen) { ProjectSettingsView(vm: vm) }
         .sheet(isPresented: $vm.customerInfoOpen) { CustomerInfoView(vm: vm) }
         .sheet(isPresented: $vm.calendarSettingsOpen) { CalendarSettingsView(vm: vm) }

@@ -1,5 +1,21 @@
 # Sürüm Notları
 
+## 1.2.1
+
+- Birbirine bağlı yüzlerce görevden oluşan zincirler ve aşırı büyük sayılar uygulamayı artık kapatmıyor.
+- Yazarken `⌘S`, pencereyi kapatma ve çıkış, hücrede ya da ayrıntı panelinde yazılmakta olan metni de kaydediyor. Ayrıntı panelinde başka göreve geçmek de yazılanı kaydediyor.
+- Yazarken `⌘Z` önce yazılan metni geri alıyor. Not yazmak tek geri alma adımı; bir şey değiştirmeyen düzenlemeler adım oluşturmuyor.
+- Kilometre taşları öncüllerinin bittiği günde kalıyor, sonraki iş gününe kaymıyor. Bir kilometre taşıyla biten projelerin bitişi bu yüzden öne gelebilir.
+- Özet görevlerin yüzdesi alt görevlerin sürelerine göre hesaplanıyor ve Dashboard ile aynı.
+- Alt görevleri silinen ya da dışarı alınan özet, kendi süresi ve ilerlemesiyle yeniden normal görev oluyor.
+- Elle planlanan bir görev öncülünden önce başlıyorsa uyarı ve tek tıkla düzeltme gösteriliyor.
+- Baseline kaydetme ve temizleme geri alınabiliyor. Başka bir proje içe aktarılınca eski baseline kaldırılıyor.
+- Anlaşılmayan süre, yüzde ve tutarlar ile boş görev adı mesajla reddediliyor. Süreler yazıyla da girilebiliyor (`2 hafta`, `5 saat`), yüzde küsuratlı olabiliyor, sabit maliyetin kuruşları korunuyor.
+- CSV: kullanılamayan hücreler bildiriliyor, Windows-1254 kodlu dosyalar açılıyor, kısıtlar ve manuel planlama da aktarılıyor.
+- Görev içermeyen ya da MS Project'e ait olmayan XML dosyaları projeyi artık boşaltmıyor.
+- Gantt: kilometre taşları sürüklenebiliyor, üç yıldan uzun projeler sonuna kadar çiziliyor, Yıl ölçeğinin başlığı okunuyor, "Bugün" çizgisi yerel saate uyuyor. Sürükleme bir kısıtı kaldırırsa ya da mümkün değilse söyleniyor.
+- Kısıtlar Türkçe adlarıyla gösteriliyor. Kaynaklar dosyada eklendikleri sırada kalıyor; aynı adla eklenen kaynakta uyarı çıkıyor. Süzgece uymayan yeni görev, süzgeci kapatıp görünüyor.
+
 ## 1.2.0
 
 - Dashboard sekmesi eklendi: tamamlanma ve beklenen ilerleme, bitiş, kalan süre, maliyet, geciken ve kritik işler, ilerleme eğrisi, görev durumu, kilometre taşları, aşamalar, maliyet dağılımı, kaynak iş yükü ve dikkat gerektirenler tek sayfada. Kaydedilmiş bir baseline varsa karşılaştırma ona göre yapılır. Görevlere tıklayınca Gantt'ta açılır.

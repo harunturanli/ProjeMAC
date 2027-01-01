@@ -9,6 +9,9 @@ public struct ProjectSnapshot: Sendable, Equatable {
     public let calendars: [WorkCalendar]?
     public let calendarExceptions: [CalendarException]?
     public let resourceLeaves: [CalendarException]?
+    /// Nil when the snapshot says nothing about the baseline
+    public let baselineTasks: [BaselineTask]?
+    public let baseline: Baseline?
     public let label: String
 
     public init(
@@ -20,6 +23,8 @@ public struct ProjectSnapshot: Sendable, Equatable {
         calendars: [WorkCalendar]? = nil,
         calendarExceptions: [CalendarException]? = nil,
         resourceLeaves: [CalendarException]? = nil,
+        baseline: Baseline? = nil,
+        baselineTasks: [BaselineTask]? = nil,
         label: String
     ) {
         self.tasks = tasks
@@ -30,6 +35,8 @@ public struct ProjectSnapshot: Sendable, Equatable {
         self.calendars = calendars
         self.calendarExceptions = calendarExceptions
         self.resourceLeaves = resourceLeaves
+        self.baseline = baseline
+        self.baselineTasks = baselineTasks
         self.label = label
     }
 }

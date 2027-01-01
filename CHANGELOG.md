@@ -1,6 +1,6 @@
 # Sürüm Notları
 
-## Yayınlanmamış
+## 1.3.0
 
 - Lisans değişti: bu sürümden itibaren PolyForm Noncommercial 1.0.0. Kaynak kod erişilebilir kalıyor, ticari kullanım yazılı izin gerektiriyor (hrn@trnl.net). 1.2.2 ve önceki sürümler MIT lisansıyla kalıyor.
 - ProjeMAC artık Türkçenin yanında İngilizce, Almanca ve Fransızca. Dil, üst şeritte görünüm modunun yanındaki küre düğmesinden seçiliyor ve açık bütün pencerelerde hemen değişiyor. macOS'in kendi eklediği bazı menü satırları uygulama yeniden açılınca değişiyor.

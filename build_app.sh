@@ -53,9 +53,9 @@ cat > "${DIST_DIR}/${APP_BUNDLE}/Contents/Info.plist" << 'PLIST'
   <key>CFBundlePackageType</key>
   <string>APPL</string>
   <key>CFBundleShortVersionString</key>
-  <string>1.2.2</string>
+  <string>1.3.0</string>
   <key>CFBundleVersion</key>
-  <string>10</string>
+  <string>11</string>
   <key>NSHumanReadableCopyright</key>
   <string>Copyright © 2027 Harun Turanlı / TrnL Software</string>
   <key>CFBundleIconFile</key>

@@ -19,6 +19,7 @@ private struct DocumentEditedMarker: NSViewRepresentable {
             center.addObserver(self, selector: #selector(textDidChange(_:)), name: NSText.didChangeNotification, object: nil)
             center.addObserver(self, selector: #selector(textDidEnd(_:)), name: NSText.didEndEditingNotification, object: nil)
             ProjectWindows.register(vm, for: window)
+            AppLifecycle.shared.adopt(window)
             vm?.onUserChange = { [weak self] in
                 (self?.window?.windowController?.document as? NSDocument)?.updateChangeCount(.changeDone)
             }

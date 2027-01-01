@@ -25,7 +25,14 @@ struct ProjeMACApp: App {
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    private var isSecondCopy = false
+
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        isSecondCopy = SingleInstance.yieldToRunningCopy()
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
+        guard !isSecondCopy else { return }
         NSApp.setActivationPolicy(.regular)
         AppAppearance.saved().apply()
         TypingMonitor.shared.start()
@@ -34,8 +41,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
            let img = NSImage(contentsOf: url) {
             NSApp.applicationIconImage = img
         }
+        AppLifecycle.shared.start(icon: NSApp.applicationIconImage)
         NSApp.activate(ignoringOtherApps: true)
         AppUpdater.shared.checkAtLaunch()
+    }
+
+    /// The app goes on in the menu bar.
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+
+    /// Dock or Finder. True lets the system open a new window when there is nothing to bring back.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        hasVisibleWindows || !AppLifecycle.shared.restore()
+    }
+
+    func applicationDidBecomeActive(_ notification: Notification) {
+        AppLifecycle.shared.restore()
+    }
+
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        AppLifecycle.shared.showUnsaved()
+        return .terminateNow
     }
 
     func applicationWillTerminate(_ notification: Notification) {

@@ -3610,5 +3610,17 @@ tr: Projenin ilk görevini oluşturur
 en: Creates the first task of the project
 de: Legt den ersten Vorgang des Projekts an
 fr: Crée la première tâche du projet
+
+# Menu bar item
+
+tr: Aç
+en: Open
+de: Öffnen
+fr: Ouvrir
+
+tr: Çık
+en: Quit
+de: Beenden
+fr: Quitter
 """#
 }

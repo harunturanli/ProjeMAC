@@ -7,6 +7,8 @@
 - Süre birimleri ve CSV başlıkları hangi dilde yazılmış olursa olsun tanınıyor. İngilizce CSV'de sütunlar virgülle ayrılıyor.
 - İlk açılışta Mac'in dili kullanılıyor, desteklenmiyorsa İngilizce. Güncelleyenlerde Türkçe kalıyor.
 - Düğmelerin üzerine gelince adını, kısayolunu ve ne yaptığını anlatan küçük bir etiket açılıyor; seçilen dilde ve etkin olmayan düğmelerde de.
+- Son pencere kapatılınca ProjeMAC menü çubuğunda çalışmaya devam ediyor. Dock, Finder ya da menü çubuğundan açınca proje, seçim ve geri alma adımlarıyla kaldığı yerden dönüyor. Uygulama Çık ya da `⌘Q` ile kapanıyor.
+- ProjeMAC'in ikinci bir kopyası açılmıyor; açılmak istenen dosya çalışan kopyaya gidiyor.
 - Dar pencerede üst şeritteki düğmeler sekmelerin üstüne binmiyor.
 
 ## 1.2.2

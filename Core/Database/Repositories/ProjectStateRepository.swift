@@ -16,7 +16,9 @@ public struct ProjectStateRepository: Sendable {
         dependencies: [TaskDependency],
         resources: [ResourceItem],
         assignments: [ResourceAssignment],
-        baselineTasks: [BaselineTask]
+        baselineTasks: [BaselineTask],
+        calendar: WorkCalendar? = nil,
+        calendarExceptions: [CalendarException] = []
     ) throws {
         let pid = project.id
         let taskIds = Set(tasks.map(\.id))
@@ -38,6 +40,14 @@ public struct ProjectStateRepository: Sendable {
             // A task may reference a parent that is written later in the same transaction.
             try db.execute(sql: "PRAGMA defer_foreign_keys = ON")
             try project.save(db)
+            if let calendar {
+                try calendar.save(db)
+                let stored = try String.fetchAll(db, sql: "SELECT id FROM calendar_exceptions WHERE calendar_id = ?", arguments: [calendar.id])
+                for id in Set(stored).subtracting(calendarExceptions.map(\.id)) {
+                    _ = try CalendarException.deleteOne(db, key: id)
+                }
+                for exception in calendarExceptions { try exception.save(db) }
+            }
 
             let storedLinks = try String.fetchAll(db, sql: "SELECT id FROM dependencies WHERE project_id = ?", arguments: [pid])
             for id in Set(storedLinks).subtracting(links.map(\.id)) {

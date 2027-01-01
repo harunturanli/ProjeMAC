@@ -6,6 +6,8 @@ public struct ImportedProjectBundle: Sendable {
     public let dependencies: [TaskDependency]
     public let resources: [ResourceItem]
     public let assignments: [ResourceAssignment]
+    /// Nil when the file contains no calendar
+    public var calendar: ImportedCalendar?
 }
 
 public enum MSPDIXMLImporter {
@@ -26,7 +28,10 @@ public enum MSPDIXMLImporter {
         private var projectName = "İçe Aktarılan Proje"
         private var projectStart: Int64 = Int64(Date().timeIntervalSince1970)
         private var currencyCode = "TRY"
-        private var hoursPerDay = 8
+        private var hoursPerDay = 8.0
+        private var hoursPerWeek = 40.0
+        private var calendarUID: Int?
+        private var calendars = MSPDICalendarReader()
 
         private struct RawLink { var predUID = 0; var type = 1; var lagTenths = 0 }
         private struct RawTask {
@@ -81,6 +86,7 @@ public enum MSPDIXMLImporter {
         }
 
         func parser(_ parser: XMLParser, didStartElement elementName: String, namespaceURI: String?, qualifiedName qName: String?, attributes attributeDict: [String: String] = [:]) {
+            calendars.start(elementName, parent: stack.last)
             stack.append(elementName)
             textBuffer = ""
             switch elementName {
@@ -104,6 +110,13 @@ public enum MSPDIXMLImporter {
         func parser(_ parser: XMLParser, didEndElement elementName: String, namespaceURI: String?, qualifiedName qName: String?) {
             let val = textBuffer.trimmingCharacters(in: .whitespacesAndNewlines)
             let parent = stack.dropLast().last ?? ""
+
+            if calendars.isReading {
+                calendars.end(elementName, parent: parent, value: val, date: parseDate)
+                stack.removeLast()
+                textBuffer = ""
+                return
+            }
 
             // Baseline, TimephasedData, Rate etc. repeat names such as UID, Start or Duration, so only
             // direct children of the current record (or its own closing tag) may set its fields.
@@ -174,7 +187,9 @@ public enum MSPDIXMLImporter {
                 case "Name": if !val.isEmpty { projectName = val }
                 case "StartDate": projectStart = parseDate(val) ?? projectStart
                 case "CurrencyCode": if !val.isEmpty { currencyCode = val }
-                case "MinutesPerDay": if let m = Int(val), m >= 60 { hoursPerDay = m / 60 }
+                case "CalendarUID": calendarUID = Int(val)
+                case "MinutesPerWeek": if let m = Int(val), m >= 60 { hoursPerWeek = Double(m) / 60 }
+                case "MinutesPerDay": if let m = Int(val), m >= 60 { hoursPerDay = Double(m) / 60 }
                 default: break
                 }
             }
@@ -192,7 +207,8 @@ public enum MSPDIXMLImporter {
                 startDate: projectStart,
                 defaultCalendarId: calId,
                 currencyCode: currencyCode,
-                hoursPerDay: hoursPerDay
+                hoursPerDay: hoursPerDay,
+                hoursPerWeek: hoursPerWeek
             )
 
             var uidToTaskId: [Int: String] = [:]
@@ -297,7 +313,8 @@ public enum MSPDIXMLImporter {
                 tasks: domainTasks,
                 dependencies: domainDeps,
                 resources: domainResources,
-                assignments: domainAsgs
+                assignments: domainAsgs,
+                calendar: calendars.calendar(uid: calendarUID)
             )
         }
     }

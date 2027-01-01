@@ -50,7 +50,9 @@ public enum MSPDIXMLExporter {
         tasks: [TaskItem],
         dependencies: [TaskDependency],
         resources: [ResourceItem],
-        assignments: [ResourceAssignment]
+        assignments: [ResourceAssignment],
+        calendar: WorkCalendar? = nil,
+        calendarExceptions: [CalendarException] = []
     ) -> String {
         let taskUIDMap = Dictionary(uniqueKeysWithValues: tasks.enumerated().map { ($1.id, $0 + 1) })
         let resUIDMap = Dictionary(uniqueKeysWithValues: resources.enumerated().map { ($1.id, $0 + 1) })
@@ -61,10 +63,10 @@ public enum MSPDIXMLExporter {
           <Name>\(escapeXML(project.name))</Name>
           <StartDate>\(isoDate(project.startDate))</StartDate>
           <FinishDate>\(isoDate(project.finishDate ?? project.startDate))</FinishDate>
-          <CurrencyCode>\(escapeXML(project.currencyCode))</CurrencyCode>
-          <MinutesPerDay>\(project.hoursPerDay * 60)</MinutesPerDay>
-          <MinutesPerWeek>\(project.hoursPerWeek * 60)</MinutesPerWeek>
-          <DaysPerMonth>\(project.daysPerMonth)</DaysPerMonth>
+          <CurrencyCode>\(escapeXML(project.currencyCode))</CurrencyCode>\(calendar.map { "\n  <CalendarUID>1</CalendarUID>" + MSPDICalendarWriter.defaultTimes($0) } ?? "")
+          <MinutesPerDay>\(project.minutesPerDay)</MinutesPerDay>
+          <MinutesPerWeek>\(Int((project.hoursPerWeek * 60).rounded()))</MinutesPerWeek>
+          <DaysPerMonth>\(project.daysPerMonth)</DaysPerMonth>\(calendar.map { MSPDICalendarWriter.xml($0, exceptions: calendarExceptions, escape: escapeXML) } ?? "")
           <Tasks>
         """
 

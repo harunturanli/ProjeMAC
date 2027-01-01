@@ -25,6 +25,9 @@ struct CommandPaletteView: View {
             PaletteEntry(id: "cmd-settings", title: "Proje Ayarları (Ad, Başlangıç, Para Birimi)", subtitle: "Komut • Proje", icon: "gearshape") {
                 vm.projectSettingsOpen = true
             },
+            PaletteEntry(id: "cmd-calendar", title: "Çalışma Takvimi (Çalışma Saatleri, Tatiller)", subtitle: "Komut • Takvim", icon: "calendar") {
+                vm.calendarSettingsOpen = true
+            },
             PaletteEntry(id: "cmd-b0", title: "Baseline Kaydet (Slot 0)", subtitle: "Komut • Proje", icon: "flag.checkered") {
                 vm.captureBaseline0()
             },

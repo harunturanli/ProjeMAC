@@ -1,63 +1,79 @@
 import Foundation
 
 public struct CalendarCalculator: Sendable {
-    public let workingWeek: WorkingWeek
-    public let exceptions: [CalendarException]
-    private let utcCalendar: Calendar
+    public typealias Interval = (start: Int, end: Int)
+
+    public enum DayKind: Sendable { case working, dayOff, holiday, partialHoliday }
+
+    /// Monday to Sunday, in minutes since midnight
+    private let week: [[Interval]]
+    /// The usual hours, for an extra working day on a weekend
+    public let typicalDay: [Interval]
+    /// Special days by number of days since 1970
+    private let special: [Int64: (intervals: [Interval], kind: DayKind)]
 
     public init(workingWeek: WorkingWeek = .standard, exceptions: [CalendarException] = []) {
-        self.workingWeek = workingWeek
-        self.exceptions = exceptions
-        var cal = Calendar(identifier: .gregorian)
-        cal.timeZone = TimeZone(secondsFromGMT: 0) ?? .current
-        self.utcCalendar = cal
-    }
+        func minutes(_ day: [WorkingInterval]) -> [Interval] { day.compactMap(\.minutes).sorted { $0.start < $1.start } }
+        let week = workingWeek.days.map(minutes)
+        let typical = minutes(workingWeek.typicalDay)
 
-    /// Parses "HH:mm" into minutes since midnight [0, 1440].
-    private func parseMinutes(_ hhmm: String) -> Int? {
-        let parts = hhmm.split(separator: ":")
-        guard parts.count == 2, let h = Int(parts[0]), let m = Int(parts[1]) else { return nil }
-        return h * 60 + m
-    }
-
-    /// Returns working intervals as (startMinute, endMinute) in [0, 1440] for the given UTC day start epoch.
-    public func workingIntervals(onDayStart dayStartEpoch: Int64) -> [(start: Int, end: Int)] {
-        let dayEndEpoch = dayStartEpoch + 86_400 - 1
-
-        // 1. Check exceptions covering this day
-        for ex in exceptions {
-            if dayStartEpoch <= ex.endDate && dayEndEpoch >= ex.startDate {
-                if !ex.isWorking {
-                    return []
-                }
-                if let json = ex.workingIntervalsJson,
-                   let data = json.data(using: .utf8),
-                   let decoded = try? JSONDecoder().decode([WorkingInterval].self, from: data) {
-                    return decoded.compactMap { iv in
-                        guard let s = parseMinutes(iv.start), let e = parseMinutes(iv.end), e > s else { return nil }
-                        return (s, e)
-                    }.sorted { $0.start < $1.start }
+        // An extra working day wins over a holiday, a full holiday over a partial one
+        struct Found { var extra: [Interval]?; var isFree = false; var limits: [[Interval]] = [] }
+        var found: [Int64: Found] = [:]
+        for ex in exceptions where ex.endDate >= ex.startDate {
+            let first = Self.dayNumber(ex.startDate)
+            let hours = ex.intervals.map(minutes)
+            for day in first...min(Self.dayNumber(ex.endDate), first + 3660) {
+                if ex.isWorking {
+                    let usual = week[Self.weekday(day)]
+                    found[day, default: Found()].extra = hours ?? (usual.isEmpty ? typical : usual)
+                } else if let hours {
+                    found[day, default: Found()].limits.append(hours)
+                } else {
+                    found[day, default: Found()].isFree = true
                 }
             }
         }
-
-        // 2. Fall back to weekly schedule (1 = Sun, 2 = Mon, ..., 7 = Sat)
-        let weekday = utcCalendar.component(.weekday, from: Date(timeIntervalSince1970: TimeInterval(dayStartEpoch)))
-        let rawIntervals: [WorkingInterval]
-        switch weekday {
-        case 2: rawIntervals = workingWeek.mon
-        case 3: rawIntervals = workingWeek.tue
-        case 4: rawIntervals = workingWeek.wed
-        case 5: rawIntervals = workingWeek.thu
-        case 6: rawIntervals = workingWeek.fri
-        case 7: rawIntervals = workingWeek.sat
-        default: rawIntervals = workingWeek.sun
+        var special: [Int64: (intervals: [Interval], kind: DayKind)] = [:]
+        for (day, f) in found {
+            if let extra = f.extra {
+                special[day] = (extra, .working)
+            } else if f.isFree {
+                special[day] = ([], .holiday)
+            } else {
+                let usual = week[Self.weekday(day)]
+                let rest = f.limits.reduce(usual) { hours, limit in
+                    hours.flatMap { h in
+                        limit.compactMap { l in
+                            let s = max(h.start, l.start), e = min(h.end, l.end)
+                            return e > s ? (s, e) : nil
+                        }
+                    }
+                }
+                special[day] = (rest, usual.isEmpty ? .dayOff : rest.isEmpty ? .holiday : .partialHoliday)
+            }
         }
+        self.week = week
+        self.typicalDay = typical
+        self.special = special
+    }
 
-        return rawIntervals.compactMap { iv in
-            guard let s = parseMinutes(iv.start), let e = parseMinutes(iv.end), e > s else { return nil }
-            return (s, e)
-        }.sorted { $0.start < $1.start }
+    private static func dayNumber(_ epoch: Int64) -> Int64 {
+        epoch >= 0 ? epoch / 86_400 : (epoch - 86_399) / 86_400
+    }
+
+    /// 0 = Monday; day 0 (1970-01-01) was a Thursday
+    private static func weekday(_ day: Int64) -> Int { Int(((day + 3) % 7 + 7) % 7) }
+
+    /// Working intervals of the day in minutes since midnight.
+    public func workingIntervals(onDayStart dayStartEpoch: Int64) -> [Interval] {
+        let day = Self.dayNumber(dayStartEpoch)
+        return special[day]?.intervals ?? week[Self.weekday(day)]
+    }
+
+    public func dayKind(onDayStart dayStartEpoch: Int64) -> DayKind {
+        let day = Self.dayNumber(dayStartEpoch)
+        return special[day]?.kind ?? (week[Self.weekday(day)].isEmpty ? .dayOff : .working)
     }
 
     private func startOfUTCDay(_ epoch: Int64) -> Int64 {
@@ -195,9 +211,9 @@ public struct CalendarCalculator: Sendable {
 
     /// Builds Turkey official & religious holidays for a given calendarId from JSON data.
     public static func loadTurkeyHolidays(from jsonData: Data, calendarId: String, years: ClosedRange<Int> = 2025...2035) throws -> [CalendarException] {
-        struct FixedHoliday: Decodable { let month: Int; let day: Int; let name: String }
+        struct FixedHoliday: Decodable { let month: Int; let day: Int; let name: String; let workUntil: String? }
         struct ReligiousHoliday: Decodable { let name: String; let start: String; let end: String }
-        struct Payload: Decodable { let fixedHolidays: [FixedHoliday]; let religiousHolidays: [ReligiousHoliday] }
+        struct Payload: Decodable { let fixedHolidays: [FixedHoliday]; let religiousHolidays: [ReligiousHoliday]; let eveWorkUntil: String }
 
         let payload = try JSONDecoder().decode(Payload.self, from: jsonData)
         var cal = Calendar(identifier: .gregorian)
@@ -213,7 +229,9 @@ public struct CalendarCalculator: Sendable {
                 comps.year = year; comps.month = fh.month; comps.day = fh.day
                 if let d = cal.date(from: comps) {
                     let s = Int64(d.timeIntervalSince1970)
-                    out.append(CalendarException(calendarId: calendarId, name: "\(fh.name) (\(year))", startDate: s, endDate: s + 86_399, isWorking: false))
+                    var holiday = CalendarException(calendarId: calendarId, name: "\(fh.name) (\(year))", startDate: s, endDate: s + 86_399)
+                    holiday.intervals = fh.workUntil.map { [WorkingInterval(start: "00:00", end: $0)] }
+                    out.append(holiday)
                 }
             }
         }
@@ -221,6 +239,9 @@ public struct CalendarCalculator: Sendable {
             if let sd = df.date(from: rh.start), let ed = df.date(from: rh.end) {
                 let s = Int64(sd.timeIntervalSince1970)
                 let e = Int64(ed.timeIntervalSince1970) + 86_399
+                var eve = CalendarException(calendarId: calendarId, name: "\(rh.name) Arifesi", startDate: s - 86_400, endDate: s - 1)
+                eve.intervals = [WorkingInterval(start: "00:00", end: payload.eveWorkUntil)]
+                out.append(eve)
                 out.append(CalendarException(calendarId: calendarId, name: rh.name, startDate: s, endDate: e, isWorking: false))
             }
         }

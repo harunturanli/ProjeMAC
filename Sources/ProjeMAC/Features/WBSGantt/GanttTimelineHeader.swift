@@ -1,4 +1,5 @@
 import Foundation
+import ProjeMACCore
 import SwiftUI
 
 struct GanttTimelineHeader: View {
@@ -8,6 +9,7 @@ struct GanttTimelineHeader: View {
     let totalDays: Int
     let pixelsPerDay: CGFloat
     let zoomLevel: GanttZoomLevel
+    let workCalendar: CalendarCalculator
 
     private let dayFmt: DateFormatter = {
         let f = DateFormatter(); f.dateFormat = "d"; f.timeZone = TimeZone(secondsFromGMT: 0); return f
@@ -68,10 +70,10 @@ struct GanttTimelineHeader: View {
                 }
 
                 if showLabel {
-                    let isWeekend = weekday == 1 || weekday == 7
+                    let isFree = workCalendar.workingIntervals(onDayStart: Int64(date.timeIntervalSince1970)).isEmpty
                     ctx.draw(
                         Text(dayFmt.string(from: date)).font(.system(size: 10.5).monospacedDigit())
-                            .foregroundStyle(isWeekend ? .secondary : .primary),
+                            .foregroundStyle(isFree ? .secondary : .primary),
                         at: CGPoint(x: zoomLevel == .day ? x + pixelsPerDay / 2 : x + 3, y: 31.5),
                         anchor: zoomLevel == .day ? .center : .leading
                     )

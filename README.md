@@ -46,12 +46,13 @@ Swift 6 + SwiftUI + AppKit (`NSTableView` & `CoreGraphics`) + SQLite (`GRDB.swif
 - 8 görev kısıtının tamamı (**`ASAP`, `ALAP`, `MSO`, `MFO`, `SNET`, `SNLT`, `FNET`, `FNLT`**) ve Otomatik/Manuel planlama modu.
 - **Total Slack**, **Free Slack** ve **Kritik Yol (Critical Path)** otomatik vurgusu.
 - **Çakışma Çözücü (Violation Resolver):** Döngüsel bağımlılık (`A → B → C → A`) ve imkânsız kısıt veya son tarih çakışmalarında tek tıkla çözüm önerileri.
-- **Türkiye Resmi & Dini Tatilleri (2025–2035):** Tek tıkla çalışma takvimine 100 tatil kaydı yükleme.
+- **Türkiye Resmi & Dini Tatilleri (2025–2035):** Tek tıkla çalışma takvimine 134 tatil kaydı (arifeler ve 28 Ekim yarım gün) yükleme.
 
 ### 📊 Alışkanlık Koruyan Modern Apple Arayüzü
 - **Modern Apple Ribbon:** `.ultraThinMaterial` arka plan, SF Symbols, daraltılabilir *Görev*, *Kaynak*, *Proje*, *Görünüm* ve *Biçim* sekmeleri; Komut Paleti'nin yanından seçilebilen **Sistem / Açık / Karanlık** görünüm.
 - **Excel Hızında WBS Tablosu (`NSTableView`):** Hücre içi düzenleme, `Tab` / `Shift+Tab` ile anında girintileme/çıkıntılama, otomatik WBS kodlama (`1`, `1.1`, `1.1.1`) ve özet görev yuvarlama.
 - **Satır Düzenleme:** Çoklu seçim, projeler arasında kes/kopyala/yapıştır, özet görevleri daraltma, sürükleyerek taşıma, alt görevleriyle çoğaltma, sağ tık menüsü ve Başlangıç/Bitiş hücresine tarih yazma.
+- **Çalışma Takvimi:** Gün gün çalışma ve mola saatleri, tatiller, yarım günler, ek çalışma günleri ve hazır Türkiye tatilleri (2025-2035).
 - **Hızlı Süre & Öncül Girişi:** `5g` / `5d`, `4s` / `4h`, `2hf`, `0g` (otomatik Kilometre Taşı) ve `2, 3SS+2g, 4FF-1g` sözdizimi.
 - **Uygulama içinden güncelleme:** Yeni sürüm çıkınca haber verir; onaylarsanız indirir, doğrular ve kurar. Bunun için günde en fazla bir kez GitHub'daki sürüm bilgisine bakar, proje verisi göndermez; ProjeMAC menüsünden kapatılabilir.
 - **Etkileşimli Gantt & Tracking Gantt:** Çubuk sürükleyerek tarih kaydırma, sağ uçtan süre uzatma/kısaltma, ortogonal bağımlılık okları, bolluk çizgisi, Baseline gri çubuğu ve gecikme sapması (`+1.0g`).
@@ -61,7 +62,7 @@ Swift 6 + SwiftUI + AppKit (`NSTableView` & `CoreGraphics`) + SQLite (`GRDB.swif
 - **Kaynak Sayfası (Resource Sheet):** İşgücü, Malzeme ve Maliyet kaynakları; çoklu görev ataması ve özet görevlere otomatik maliyet yuvarlama (işgücü: `Sabit + Çalışma Saati × Ücret + Kullanım Başı`; malzeme ve maliyet kaynakları saatle değil, birimle çarpılır).
 - **Proje Ayarları:** Proje adı, başlangıç tarihi ve para birimi (TRY, USD, EUR, GBP); başlangıç değişince otomatik görevler yeniden hesaplanır.
 - **Taşınabilir `.mproj` Formatı:** Her proje dosyası kendi başına tam bir SQLite (WAL) veritabanıdır; değişiklikler tek işlemde (transaction) yazılır.
-- **MS Project XML (`.xml` / MSPDI):** Harici bağımlılık olmadan görev, hiyerarşi, bağımlılık, kısıt, kaynak ve atamaları içe ve dışa aktarma (takvim ve baseline aktarılmaz).
+- **MS Project XML (`.xml` / MSPDI):** Harici bağımlılık olmadan görev, hiyerarşi, bağımlılık, kısıt, kaynak, atama ve proje takvimini içe ve dışa aktarma (baseline ile kaynağa ve göreve özel takvimler aktarılmaz).
 - **MS Project `.mpp` Köprüsü (isteğe bağlı):** `mpxj-bridge` yan servisi uygulamayla birlikte gelmez; `Tools/mpxj-bridge/` kaynağından derleyip `ProjeMAC.app/Contents/Helpers/` içine koymanız gerekir. Alternatif: dosyayı MS Project'te `.xml` olarak kaydedin.
 - **CSV (UTF-8 BOM) & Baskıya Hazır PDF / PNG:** Türkçe Excel uyumlu CSV (sütunlar başlıklarından tanınır), çok sayfalı vektör **PDF** (`A4/A3/Letter`) ve tüm görevleri içeren **PNG** Gantt çıktısı (2x Retina; çok uzun projelerde 1x).
 

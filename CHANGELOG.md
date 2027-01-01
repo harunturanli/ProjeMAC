@@ -9,6 +9,10 @@
 - Görevler `⌘X`, `⌘C`, `⌘V` ile kesilip kopyalanıyor ve açık projeler arasında yapıştırılabiliyor. Kesilen görev ilerlemesini ve bağlarını korur, kopya sıfırdan başlar. Kopyalananlar Excel'e tablo olarak yapışır.
 - Görev tablosuna sağ tık menüsü, menü çubuğuna "Görev" menüsü eklendi.
 - Başlangıç ve Bitiş tabloda yazılarak değiştirilebiliyor (`15.01.2027`, `15.1`). Bitişi değiştirmek süreyi değiştirir.
+- Proje sekmesine "Çalışma Takvimi" ekranı eklendi: çalışma günleri, başlangıç, bitiş ve mola saatleri gün gün ayarlanıyor; tatil, yarım gün ve ek çalışma günü eklenip düzenlenebiliyor. Günlük süre 7,5 saat gibi küsuratlı olabilir.
+- Türkiye tatillerine arifeler ve 28 Ekim yarım gün olarak eklendi. Tatilleri daha önce yüklenmiş projelerde komutu yeniden çalıştırmak yalnızca eksikleri ekler.
+- Takvim ve tatil değişiklikleri geri alınabiliyor. Gantt, hafta sonu yerine takvimdeki çalışılmayan günleri gölgelendiriyor.
+- MS Project XML aktarımı çalışma saatlerini, tatilleri ve özel günleri de yazıp okuyor. Her yıl aynı tarihte yinelenen tatiller yıllara açılır; diğer yinelenen kayıtlar alınmaz ve sayısı bildirilir.
 
 ## 1.0.5
 

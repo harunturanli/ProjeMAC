@@ -230,7 +230,7 @@ struct WBSTableView: NSViewRepresentable {
             var dependencies: [TaskDependency]
             var violations: [ScheduleViolation]
             var currency: String
-            var hoursPerDay: Int
+            var hoursPerDay: Double
             var highlightCritical: Bool
         }
         private var shown: Content?

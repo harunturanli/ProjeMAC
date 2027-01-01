@@ -50,27 +50,26 @@ struct GanttCanvasView: View {
                     timelineStart: timelineStart,
                     totalDays: totalDays,
                     pixelsPerDay: pixelsPerDay,
-                    zoomLevel: vm.zoomLevel
+                    zoomLevel: vm.zoomLevel,
+                    workCalendar: vm.activeCalendarCalculator
                 )
                 .zIndex(2)
 
                 ZStack(alignment: .topLeading) {
                     Canvas { ctx, size in
-                        let cal: Calendar = {
-                            var c = Calendar(identifier: .gregorian)
-                            c.timeZone = TimeZone(secondsFromGMT: 0)!
-                            return c
-                        }()
-
-                        // 1. Weekend & Holiday Shading
+                        // 1. Days off and holidays
+                        let workCalendar = vm.activeCalendarCalculator
                         for d in 0..<totalDays {
                             let dayEpoch = timelineStart + Int64(d) * 86_400
-                            let wd = cal.component(.weekday, from: Date(timeIntervalSince1970: TimeInterval(dayEpoch)))
-                            let isWeekend = (wd == 1 || wd == 7)
-                            let isHoliday = vm.calendarExceptions.contains { !$0.isWorking && dayEpoch <= $0.endDate && (dayEpoch + 86_399) >= $0.startDate }
-                            if isWeekend || isHoliday {
+                            let shade: Color? = switch workCalendar.dayKind(onDayStart: dayEpoch) {
+                            case .working: nil
+                            case .dayOff: .secondary.opacity(0.10)
+                            case .holiday: .orange.opacity(0.10)
+                            case .partialHoliday: .orange.opacity(0.05)
+                            }
+                            if let shade {
                                 let rect = CGRect(x: CGFloat(d) * pixelsPerDay, y: 0, width: pixelsPerDay, height: size.height)
-                                ctx.fill(Path(rect), with: .color(isHoliday ? Color.orange.opacity(0.10) : Color.secondary.opacity(0.10)))
+                                ctx.fill(Path(rect), with: .color(shade))
                             }
                             if vm.zoomLevel == .day {
                                 let x = CGFloat(d) * pixelsPerDay
@@ -241,10 +240,11 @@ struct GanttCanvasView: View {
 
                             // Variance label in Tracking Gantt
                             if isTracking, let v = vm.variances[task.id], v.finishVarianceMinutes != 0 {
-                                let sign = v.finishVarianceDays > 0 ? "+" : ""
-                                let txt = String(format: "%@%.1fg", sign, v.finishVarianceDays)
+                                let days = Double(v.finishVarianceMinutes) / Double(vm.project.minutesPerDay)
+                                let sign = days > 0 ? "+" : ""
+                                let txt = String(format: "%@%.1fg", sign, days)
                                 ctx.draw(
-                                    Text(txt).font(.system(size: 9.5, weight: .semibold)).foregroundStyle(v.finishVarianceDays > 0 ? .red : .green),
+                                    Text(txt).font(.system(size: 9.5, weight: .semibold)).foregroundStyle(days > 0 ? .red : .green),
                                     at: CGPoint(x: ex + 6, y: y + rowHeight * 0.5),
                                     anchor: .leading
                                 )
@@ -276,7 +276,7 @@ struct GanttCanvasView: View {
                                 if dragMode == .move {
                                     vm.moveTaskStartDate(id: tid, newStartEpoch: t.startDate + Int64(deltaDays) * 86_400)
                                 } else {
-                                    let newDur = max(60, t.durationMinutes + deltaDays * vm.project.hoursPerDay * 60)
+                                    let newDur = max(60, t.durationMinutes + deltaDays * vm.project.minutesPerDay)
                                     vm.updateTaskDurationMinutes(id: tid, minutes: newDur)
                                 }
                             }

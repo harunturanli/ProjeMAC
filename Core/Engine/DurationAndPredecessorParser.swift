@@ -15,7 +15,7 @@ public struct ParsedPredecessor: Equatable, Sendable {
 public enum DurationAndPredecessorParser {
     /// Parses MS Project style duration strings into working minutes (1g = 480 dk, 1s/1h = 60 dk, 1w = 2400 dk).
     /// Supports Turkish ("5g", "4s", "2hf", "30dk", "0g") and English ("5d", "4h", "2w", "30m").
-    public static func parseDurationMinutes(_ input: String, hoursPerDay: Int = 8) -> Int? {
+    public static func parseDurationMinutes(_ input: String, hoursPerDay: Double = 8) -> Int? {
         let trimmed = input.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard !trimmed.isEmpty else { return nil }
 
@@ -36,7 +36,7 @@ public enum DurationAndPredecessorParser {
             unit = "g" // default unit = days
         }
 
-        let minutesPerDay = Double(hoursPerDay * 60)
+        let minutesPerDay = (hoursPerDay * 60).rounded()
         switch unit {
         case "dk", "m", "min":
             return Int(value.rounded())
@@ -49,24 +49,23 @@ public enum DurationAndPredecessorParser {
         }
     }
 
-    public static func formatDuration(_ minutes: Int, hoursPerDay: Int = 8) -> String {
-        let minPerDay = hoursPerDay * 60
+    public static func formatDuration(_ minutes: Int, hoursPerDay: Double = 8) -> String {
+        let minPerDay = max(1, Int((hoursPerDay * 60).rounded()))
         if minutes == 0 { return "0g" }
         if minutes % minPerDay == 0 {
             return "\(minutes / minPerDay)g"
         }
+        if minutes * 2 % minPerDay == 0 {
+            return String(format: "%.1fg", Double(minutes) / Double(minPerDay))
+        }
         if minutes % 60 == 0 {
-            let days = Double(minutes) / Double(minPerDay)
-            if abs(days - (days * 2).rounded() / 2) < 0.01 && minutes >= minPerDay / 2 {
-                return String(format: "%.1fg", days)
-            }
             return "\(minutes / 60)s"
         }
         return "\(minutes)dk"
     }
 
     /// Parses MS Project predecessor syntax: e.g. "3", "3SS+2g", "4FF-1g", "2, 5FS+4s"
-    public static func parsePredecessors(_ input: String, hoursPerDay: Int = 8) -> [ParsedPredecessor] {
+    public static func parsePredecessors(_ input: String, hoursPerDay: Double = 8) -> [ParsedPredecessor] {
         let tokens = input.split(whereSeparator: { $0 == "," || $0 == ";" })
         let pattern = #"^\s*(\d+)\s*(FS|SS|FF|SF)?\s*([+-]\s*\d+(?:[.,]\d+)?\s*[a-zA-ZğüşöçıĞÜŞÖÇİ]*)?\s*$"#
         guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) else {
@@ -101,7 +100,7 @@ public enum DurationAndPredecessorParser {
     }
 
     /// Like `parsePredecessors`, but returns nil when any part of the text cannot be understood.
-    public static func parsePredecessorsStrictly(_ input: String, hoursPerDay: Int = 8) -> [ParsedPredecessor]? {
+    public static func parsePredecessorsStrictly(_ input: String, hoursPerDay: Double = 8) -> [ParsedPredecessor]? {
         let tokens = input.split(whereSeparator: { $0 == "," || $0 == ";" })
             .filter { !$0.allSatisfy(\.isWhitespace) }
         let parsed = parsePredecessors(input, hoursPerDay: hoursPerDay)
@@ -112,7 +111,7 @@ public enum DurationAndPredecessorParser {
         for taskId: String,
         dependencies: [TaskDependency],
         rowNumberByTaskId: [String: Int],
-        hoursPerDay: Int = 8
+        hoursPerDay: Double = 8
     ) -> String {
         let incoming = dependencies.filter { $0.successorId == taskId }
         return incoming.compactMap { dep -> String? in

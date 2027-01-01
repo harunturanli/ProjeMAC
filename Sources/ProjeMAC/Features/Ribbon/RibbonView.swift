@@ -235,6 +235,7 @@ struct RibbonView: View {
             ribbonBtn("gearshape", "Proje Ayarları") { vm.projectSettingsOpen = true }
         }
         ribbonGroup("Takvim & Baseline") {
+            ribbonBtn("calendar", "Çalışma Takvimi") { vm.calendarSettingsOpen = true }
             ribbonBtn("calendar.badge.plus", "TR Tatilleri Yükle") { vm.loadTurkeyHolidays() }
             ribbonBtn("flag.checkered", "Baseline Kaydet") { vm.captureBaseline0() }
             ribbonBtn("flag.slash", "Baseline Temizle") { vm.clearBaseline0() }

@@ -13,12 +13,15 @@ public struct Project: Codable, Equatable, Identifiable, Sendable, FetchableReco
     public var statusDate: Int64?
     public var defaultCalendarId: String
     public var currencyCode: String
-    public var hoursPerDay: Int
-    public var hoursPerWeek: Int
+    /// Length of a working day, which "1g" stands for; can be a fraction such as 7.5
+    public var hoursPerDay: Double
+    public var hoursPerWeek: Double
     public var daysPerMonth: Int
     public var scheduleFromStart: Bool
     public var createdAt: Int64
     public var updatedAt: Int64
+
+    public var minutesPerDay: Int { max(1, Int((hoursPerDay * 60).rounded())) }
 
     public enum CodingKeys: String, CodingKey {
         case id
@@ -48,8 +51,8 @@ public struct Project: Codable, Equatable, Identifiable, Sendable, FetchableReco
         statusDate: Int64? = nil,
         defaultCalendarId: String,
         currencyCode: String = "TRY",
-        hoursPerDay: Int = 8,
-        hoursPerWeek: Int = 40,
+        hoursPerDay: Double = 8,
+        hoursPerWeek: Double = 40,
         daysPerMonth: Int = 20,
         scheduleFromStart: Bool = true,
         createdAt: Int64 = Int64(Date().timeIntervalSince1970),

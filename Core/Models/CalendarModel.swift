@@ -9,6 +9,23 @@ public struct WorkingInterval: Codable, Equatable, Sendable {
         self.start = start
         self.end = end
     }
+
+    /// Minutes since midnight; "24:00" is the end of the day.
+    public init(startMinute: Int, endMinute: Int) {
+        func text(_ m: Int) -> String { String(format: "%02d:%02d", m / 60, m % 60) }
+        self.init(start: text(startMinute), end: text(endMinute))
+    }
+
+    /// Nil when the texts are not times or the end is not after the start.
+    public var minutes: (start: Int, end: Int)? {
+        func parse(_ text: String) -> Int? {
+            let parts = text.split(separator: ":").map { Int($0) }
+            guard parts.count == 2, let h = parts[0], let m = parts[1], h >= 0, (0..<60).contains(m), h * 60 + m <= 1440 else { return nil }
+            return h * 60 + m
+        }
+        guard let s = parse(start), let e = parse(end), e > s else { return nil }
+        return (s, e)
+    }
 }
 
 public struct WorkingWeek: Codable, Equatable, Sendable {
@@ -47,6 +64,29 @@ public struct WorkingWeek: Codable, Equatable, Sendable {
         self.sat = sat
         self.sun = sun
     }
+
+    /// Monday to Sunday
+    public var days: [[WorkingInterval]] {
+        get { [mon, tue, wed, thu, fri, sat, sun] }
+        set {
+            guard newValue.count == 7 else { return }
+            (mon, tue, wed, thu) = (newValue[0], newValue[1], newValue[2], newValue[3])
+            (fri, sat, sun) = (newValue[4], newValue[5], newValue[6])
+        }
+    }
+
+    public static func minutes(in day: [WorkingInterval]) -> Int {
+        day.reduce(0) { $0 + ($1.minutes.map { $0.end - $0.start } ?? 0) }
+    }
+
+    /// The day length that occurs most often, so a short Saturday does not change what "1g" means.
+    public var typicalDay: [WorkingInterval] {
+        let working = days.filter { Self.minutes(in: $0) > 0 }
+        func count(_ day: [WorkingInterval]) -> Int { working.filter { Self.minutes(in: $0) == Self.minutes(in: day) }.count }
+        return working.reversed().max { (count($0), Self.minutes(in: $0)) < (count($1), Self.minutes(in: $1)) } ?? []
+    }
+
+    public var typicalDayMinutes: Int { Self.minutes(in: typicalDay) }
 
     public func toJSONString() -> String {
         guard let data = try? JSONEncoder().encode(self),
@@ -106,6 +146,11 @@ public struct WorkCalendar: Codable, Equatable, Identifiable, Sendable, Fetchabl
     }
 }
 
+/// - `isWorking`, no intervals: an extra working day with the usual hours
+/// - `isWorking` with intervals: a day with exactly these hours
+/// - not working, no intervals: a holiday
+/// - not working with intervals: a partial holiday; the usual hours count only within the intervals,
+///   so a half day on a weekend stays free
 public struct CalendarException: Codable, Equatable, Identifiable, Sendable, FetchableRecord, PersistableRecord {
     public static let databaseTableName = "calendar_exceptions"
 
@@ -143,5 +188,10 @@ public struct CalendarException: Codable, Equatable, Identifiable, Sendable, Fet
         self.endDate = endDate
         self.isWorking = isWorking
         self.workingIntervalsJson = workingIntervalsJson
+    }
+
+    public var intervals: [WorkingInterval]? {
+        get { workingIntervalsJson.flatMap { try? JSONDecoder().decode([WorkingInterval].self, from: Data($0.utf8)) } }
+        set { workingIntervalsJson = newValue.flatMap { try? JSONEncoder().encode($0) }.map { String(decoding: $0, as: UTF8.self) } }
     }
 }

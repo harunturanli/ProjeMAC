@@ -63,8 +63,12 @@ public final class ProjectViewModel: ObservableObject {
     @Published public var dependencies: [TaskDependency] = []
     @Published public var resources: [ResourceItem] = []
     @Published public var assignments: [ResourceAssignment] = []
-    @Published public var calendars: [WorkCalendar] = []
-    @Published public var calendarExceptions: [CalendarException] = []
+    @Published public var calendars: [WorkCalendar] = [] {
+        didSet { cachedCalculator = nil }
+    }
+    @Published public var calendarExceptions: [CalendarException] = [] {
+        didSet { cachedCalculator = nil }
+    }
     @Published public var baselineTasks: [BaselineTask] = []
     @Published public var variances: [String: TaskVariance] = [:]
     @Published public var violations: [ScheduleViolation] = []
@@ -86,6 +90,7 @@ public final class ProjectViewModel: ObservableObject {
     @Published public var inspectorOpen: Bool = true
     @Published public var commandPaletteOpen: Bool = false
     @Published public var projectSettingsOpen: Bool = false
+    @Published public var calendarSettingsOpen: Bool = false
     @Published public var toastMessage: String?
 
     // Format flags
@@ -149,9 +154,12 @@ public final class ProjectViewModel: ObservableObject {
     }
 
     public var activeCalendarCalculator: CalendarCalculator {
-        let week = calendars.first(where: { $0.id == project.defaultCalendarId })?.workingWeek ?? .standard
-        return CalendarCalculator(workingWeek: week, exceptions: calendarExceptions)
+        if let calculator = cachedCalculator { return calculator }
+        let calculator = CalendarCalculator(workingWeek: activeCalendar?.workingWeek ?? .standard, exceptions: calendarExceptions)
+        cachedCalculator = calculator
+        return calculator
     }
+    private var cachedCalculator: CalendarCalculator?
 
     public func rowNumberMap() -> [String: Int] {
         Dictionary(uniqueKeysWithValues: tasks.enumerated().map { ($1.id, $0 + 1) })
@@ -174,14 +182,12 @@ public final class ProjectViewModel: ObservableObject {
             dependencies = try taskRepo.fetchDependencies(projectId: pid)
             resources = try resourceRepo.fetchResources(projectId: pid)
             assignments = try resourceRepo.fetchAllAssignments(projectId: pid)
+            calendars = try calendarRepo.fetchCalendars(projectId: pid)
+            calendarExceptions = try activeCalendar.map { try calendarRepo.fetchExceptions(calendarId: $0.id) } ?? []
             isFullyLoaded = true
         } catch {
             isFullyLoaded = false
             showToast("Proje tam okunamadı, değişiklikler kaydedilmeyecek: \(error.localizedDescription)")
-        }
-        calendars = (try? calendarRepo.fetchCalendars(projectId: pid)) ?? []
-        if let calId = calendars.first(where: { $0.id == project.defaultCalendarId })?.id ?? calendars.first?.id {
-            calendarExceptions = (try? calendarRepo.fetchExceptions(calendarId: calId)) ?? []
         }
         if let b0 = (try? baselineRepo.fetchBaselines(projectId: pid))?.first(where: { $0.slotNumber == 0 }) {
             baselineTasks = (try? baselineRepo.fetchBaselineTasks(baselineId: b0.id)) ?? []
@@ -207,6 +213,8 @@ public final class ProjectViewModel: ObservableObject {
             resources: resources,
             assignments: assignments,
             project: project,
+            calendars: calendars,
+            calendarExceptions: calendarExceptions,
             label: label
         )
     }
@@ -220,6 +228,8 @@ public final class ProjectViewModel: ObservableObject {
         resources = snapshot.resources
         assignments = snapshot.assignments
         if let p = snapshot.project { project = p }
+        if let c = snapshot.calendars, c != calendars { calendars = c }
+        if let e = snapshot.calendarExceptions, e != calendarExceptions { calendarExceptions = e }
         let kept = selectedTaskIds.intersection(tasks.map(\.id))
         if kept.isEmpty { selectedTaskId = tasks.first?.id } else { select(kept, primary: selectedTaskId) }
         selectVisibleAncestor()
@@ -285,7 +295,9 @@ public final class ProjectViewModel: ObservableObject {
             dependencies: dependencies,
             resources: resources,
             assignments: assignments,
-            baselineTasks: baselineTasks
+            baselineTasks: baselineTasks,
+            calendar: activeCalendar,
+            calendarExceptions: calendarExceptions
         )
     }
 
@@ -381,7 +393,9 @@ public final class ProjectViewModel: ObservableObject {
                 tasks: tasks,
                 dependencies: dependencies,
                 resources: resources,
-                assignments: assignments
+                assignments: assignments,
+                calendar: activeCalendar,
+                calendarExceptions: calendarExceptions
             )
             do {
                 try Data(xml.utf8).write(to: url, options: .atomic)
@@ -400,7 +414,7 @@ public final class ProjectViewModel: ObservableObject {
                 let data = try Data(contentsOf: url)
                 let bundle = try MSPDIXMLImporter.importXML(data: data)
                 applyImportedBundle(bundle)
-                showToast("XML içe aktarıldı (\(bundle.tasks.count) görev).")
+                showToast("XML içe aktarıldı (\(bundle.tasks.count) görev).\(calendarNote(bundle))")
             } catch {
                 showToast("XML içe aktarma hatası: \(error.localizedDescription)")
             }
@@ -415,7 +429,7 @@ public final class ProjectViewModel: ObservableObject {
                     // The conversion can take a while; keep it off the main thread.
                     let bundle = try await Task.detached { try MPXJSidecarBridge().importMPP(fileURL: url) }.value
                     applyImportedBundle(bundle)
-                    showToast(".mpp içe aktarıldı (\(bundle.tasks.count) görev).")
+                    showToast(".mpp içe aktarıldı (\(bundle.tasks.count) görev).\(calendarNote(bundle))")
                 } catch {
                     showToast(error.localizedDescription)
                 }
@@ -498,6 +512,11 @@ public final class ProjectViewModel: ObservableObject {
         }
     }
 
+    private func calendarNote(_ bundle: ImportedProjectBundle) -> String {
+        guard let skipped = bundle.calendar?.skippedCount, skipped > 0 else { return "" }
+        return " Takvimdeki \(skipped) yinelenen ya da dönemsel kayıt desteklenmediği için alınmadı."
+    }
+
     private func applyImportedBundle(_ bundle: ImportedProjectBundle) {
         recordUndo("Proje İçe Aktar")
         let pid = project.id
@@ -516,6 +535,16 @@ public final class ProjectViewModel: ObservableObject {
         project.startDate = bundle.project.startDate
         project.currencyCode = bundle.project.currencyCode
         project.hoursPerDay = bundle.project.hoursPerDay
+        // A file without a calendar keeps the one of this project
+        if let imported = bundle.calendar, let index = calendars.firstIndex(where: { $0.id == activeCalendar?.id }) {
+            project.hoursPerWeek = bundle.project.hoursPerWeek
+            calendars[index].workingWeek = imported.week
+            if !imported.name.isEmpty { calendars[index].name = imported.name }
+            let calendarId = calendars[index].id
+            calendarExceptions = imported.exceptions
+                .map { var ex = $0; ex.calendarId = calendarId; return ex }
+                .sorted { ($0.startDate, $0.name) < ($1.startDate, $1.name) }
+        }
         selectedTaskId = tasks.first?.id
 
         Task { await rescheduleAndPersist() }
@@ -558,9 +587,9 @@ public final class ProjectViewModel: ObservableObject {
         let title: String
         let dur: Int
         switch type {
-        case .task: title = "Yeni Görev \(tasks.count + 1)"; dur = 480
+        case .task: title = "Yeni Görev \(tasks.count + 1)"; dur = project.minutesPerDay
         case .milestone: title = "Kilometre Taşı"; dur = 0
-        case .summary: title = "Yeni Özet Görev"; dur = 480
+        case .summary: title = "Yeni Özet Görev"; dur = project.minutesPerDay
         }
 
         let newTask = TaskItem(
@@ -804,7 +833,7 @@ public final class ProjectViewModel: ObservableObject {
         Task { await rescheduleAndPersist() }
     }
 
-    // MARK: Baseline & Turkey Holidays
+    // MARK: Baseline
 
     public func captureBaseline0() {
         do {
@@ -829,30 +858,4 @@ public final class ProjectViewModel: ObservableObject {
         showToast("Baseline temizlendi.")
     }
 
-    public func loadTurkeyHolidays() {
-        let holidayURL = Bundle.main.url(forResource: "TurkeyHolidays", withExtension: "json")
-            ?? Bundle.module.url(forResource: "TurkeyHolidays", withExtension: "json")
-        guard let url = holidayURL,
-              let data = try? Data(contentsOf: url),
-              let calId = calendars.first(where: { $0.id == project.defaultCalendarId })?.id ?? calendars.first?.id else {
-            showToast("Türkiye tatil dosyası yüklenemedi.")
-            return
-        }
-        do {
-            let holidays = try CalendarCalculator.loadTurkeyHolidays(from: data, calendarId: calId)
-            let existing = Set(calendarExceptions.map { "\($0.name)|\($0.startDate)" })
-            let missing = holidays.filter { !existing.contains("\($0.name)|\($0.startDate)") }
-            guard !missing.isEmpty else {
-                showToast("Türkiye tatilleri zaten yüklü.")
-                return
-            }
-            for h in missing { try calendarRepo.saveException(h) }
-            calendarExceptions = (try? calendarRepo.fetchExceptions(calendarId: calId)) ?? []
-            hasUnreportedUserChange = true
-            Task { await rescheduleAndPersist() }
-            showToast("\(missing.count) Türkiye resmi/dini tatili takvime eklendi.")
-        } catch {
-            showToast("Tatil yükleme hatası: \(error.localizedDescription)")
-        }
-    }
 }

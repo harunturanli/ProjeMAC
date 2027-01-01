@@ -106,7 +106,7 @@ public enum SpreadsheetIO {
         fromCSV csvText: String,
         projectId: String,
         projectStart: Int64,
-        hoursPerDay: Int = 8,
+        hoursPerDay: Double = 8,
         hasHeader: Bool = true,
         mapping: SpreadsheetColumnMapping
     ) -> (tasks: [TaskItem], dependencies: [TaskDependency]) {
@@ -122,7 +122,7 @@ public enum SpreadsheetIO {
             guard !name.isEmpty else { continue }
 
             let durText = mapping.durationColumn.flatMap { $0 < row.count ? row[$0] : nil } ?? "1g"
-            let durMin = DurationAndPredecessorParser.parseDurationMinutes(durText, hoursPerDay: hoursPerDay) ?? (hoursPerDay * 60)
+            let durMin = DurationAndPredecessorParser.parseDurationMinutes(durText, hoursPerDay: hoursPerDay) ?? Int((hoursPerDay * 60).rounded())
 
             let wbs = mapping.wbsColumn.flatMap { $0 < row.count ? row[$0] : nil } ?? "\(idx + 1)"
             let level = max(0, wbs.split(separator: ".").count - 1)

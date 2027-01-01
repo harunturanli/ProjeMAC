@@ -111,7 +111,7 @@ extension ProjectViewModel {
 
     public func moveSelectedTask(up: Bool) {
         guard let (block, other) = moveStep(up: up) else { return }
-        recordUndo(up ? "Yukarı Taşı" : "Aşağı Taşı")
+        recordUndo(up ? L("Yukarı Taşı") : L("Aşağı Taşı"))
         let upper = up ? other : block
         let lower = up ? block : other
         tasks.replaceSubrange(upper.lowerBound..<lower.upperBound, with: Array(tasks[lower]) + Array(tasks[upper]))
@@ -169,7 +169,7 @@ extension ProjectViewModel {
     /// Moves tasks with everything below them above `targetId`, or to the end.
     public func moveTasks(ids: Set<String>, before targetId: String?) {
         guard let moved = moveResult(ids: ids, before: targetId) else { return }
-        recordUndo("Görevi Taşı")
+        recordUndo(L("Görevi Taşı"))
         tasks = moved
         rebuildHierarchy()
         select(ids, primary: selectedTaskId)
@@ -183,7 +183,7 @@ extension ProjectViewModel {
     public func duplicateSelectedTask() {
         let roots = selectedRootIndices
         guard !roots.isEmpty else { return }
-        recordUndo("Çoğalt")
+        recordUndo(L("Çoğalt"))
         let ranges = roots.map { subtreeRange(at: $0) }
         let newIds = Dictionary(uniqueKeysWithValues: ranges.joined().map { (tasks[$0].id, UUID().uuidString) })
         let copiedRoots = roots.compactMap { newIds[tasks[$0].id] }
@@ -195,7 +195,7 @@ extension ProjectViewModel {
                 if let pid = copies[i].parentId, let newParent = newIds[pid] { copies[i].parentId = newParent }
                 copies[i].resetProgress()
             }
-            copies[0].name += " (kopya)"
+            copies[0].name += L(" (kopya)")
             tasks.insert(contentsOf: copies, at: range.upperBound)
         }
         dependencies += dependencies.compactMap { dep in
@@ -215,7 +215,7 @@ extension ProjectViewModel {
     private func typedDay(_ text: String, near epoch: Int64) -> Int64? {
         let year = Int(DateText.format(epoch).suffix(4)) ?? 2000
         guard let day = DateText.parse(text, defaultYear: year) else {
-            showToast("Tarih anlaşılamadı: \(text). Örnek: 15.01.2027")
+            showToast(L("Tarih anlaşılamadı: \(text). Örnek: 15.01.2027"))
             return nil
         }
         return day
@@ -227,11 +227,11 @@ extension ProjectViewModel {
               !DateText.isSameDay(day, tasks[idx].startDate) else { return }
         let start = activeCalendarCalculator.nextWorkingStart(from: day)
         let current = tasks[idx].startDate
-        let result = setStart(of: id, to: start, undoLabel: "Başlangıç Değiştir")
+        let result = setStart(of: id, to: start, undoLabel: L("Başlangıç Değiştir"))
         let actual = result?.start ?? current
-        let replaced = result?.replaced.map { " Önceki kısıt (\($0.title)) kaldırıldı." } ?? ""
+        let replaced = result?.replaced.map { L(" Önceki kısıt (\($0.title)) kaldırıldı.") } ?? ""
         if !DateText.isSameDay(actual, day) {
-            showToast("Başlangıç \(DateText.format(actual)) oldu: yazılan gün tatil ya da öncüller veya proje başlangıcı izin vermiyor.\(replaced)")
+            showToast(L("Başlangıç \(DateText.format(actual)) oldu: yazılan gün tatil ya da öncüller veya proje başlangıcı izin vermiyor.\(replaced)"))
         } else if !replaced.isEmpty {
             showToast(replaced.trimmingCharacters(in: .whitespaces))
         }
@@ -246,15 +246,15 @@ extension ProjectViewModel {
         let end = calendar.previousWorkingEnd(from: day + 86_400)
         let minutes = end > task.startDate ? calendar.workingMinutesBetween(start: task.startDate, end: end) : 0
         guard minutes > 0 else {
-            showToast("Bitiş, başlangıçtan (\(DateText.format(task.startDate))) önce olamaz.")
+            showToast(L("Bitiş, başlangıçtan (\(DateText.format(task.startDate))) önce olamaz."))
             return
         }
         guard minutes != task.durationMinutes else {
-            showToast("\(DateText.format(day)) tatil; bitiş \(DateText.format(task.endDate)) olarak kaldı.")
+            showToast(L("\(DateText.format(day)) tatil; bitiş \(DateText.format(task.endDate)) olarak kaldı."))
             return
         }
         updateTaskDurationMinutes(id: id, minutes: minutes)
-        if !DateText.isSameDay(end, day) { showToast("\(DateText.format(day)) tatil; bitiş \(DateText.format(end)) oldu.") }
+        if !DateText.isSameDay(end, day) { showToast(L("\(DateText.format(day)) tatil; bitiş \(DateText.format(end)) oldu.")) }
     }
 }
 

@@ -10,7 +10,7 @@ public enum CustomerExport {
         public var title: String {
             switch self {
             case .pdf: return "PDF"
-            case .png: return "PNG Görsel"
+            case .png: return L("PNG Görsel")
             case .csv: return "Excel (CSV)"
             case .xml: return "MS Project (XML)"
             }

@@ -141,7 +141,7 @@ public struct WorkCalendar: Codable, Equatable, Identifiable, Sendable, Fetchabl
     public init(
         id: String = UUID().uuidString,
         projectId: String,
-        name: String = "Standart",
+        name: String = L("Standart"),
         isBaseCalendar: Bool = true,
         baseCalendarId: String? = nil,
         workingWeek: WorkingWeek = .standard

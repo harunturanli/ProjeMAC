@@ -315,7 +315,7 @@ struct MSPDICalendarReader {
             for range in ranges {
                 func add(_ days: ClosedRange<Int64>, until: Int?) {
                     var leave = CalendarException(
-                        calendarId: "", name: special.name.isEmpty ? "İzin" : special.name,
+                        calendarId: "", name: special.name.isEmpty ? L("İzin") : special.name,
                         startDate: days.lowerBound * 86_400, endDate: days.upperBound * 86_400 + 86_399
                     )
                     leave.intervals = until.map { [WorkingInterval(startMinute: 0, endMinute: $0)] }
@@ -362,7 +362,7 @@ struct MSPDICalendarReader {
     }
 
     private static func exceptions(_ special: Special, days: ClosedRange<Int64>, week: WorkingWeek) -> [CalendarException] {
-        let name = special.name.isEmpty ? (special.working ? "Çalışma Günü" : "Tatil") : special.name
+        let name = special.name.isEmpty ? (special.working ? L("Çalışma Günü") : L("Tatil")) : special.name
         func make(_ range: ClosedRange<Int64>, working: Bool, hours: [WorkingInterval]? = nil) -> CalendarException {
             var ex = CalendarException(
                 calendarId: "", name: name, startDate: range.lowerBound * 86_400, endDate: range.upperBound * 86_400 + 86_399, isWorking: working

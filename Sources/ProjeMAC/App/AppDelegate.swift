@@ -1,9 +1,14 @@
 import AppKit
+import ProjeMACCore
 import SwiftUI
 
 @main
 struct ProjeMACApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
+
+    @AppStorage(AppLanguage.storageKey) private var language: AppLanguage = .turkish
+
+    init() { AppLanguage.start() }
 
     var body: some Scene {
         DocumentGroup(newDocument: ProjectDocument()) { file in
@@ -12,9 +17,9 @@ struct ProjeMACApp: App {
         }
         .defaultSize(width: 1400, height: 860)
         .commands {
-            UndoCommands()
-            TaskCommands()
-            UpdateCommands()
+            UndoCommands(language: language)
+            TaskCommands(language: language)
+            UpdateCommands(language: language)
         }
     }
 }

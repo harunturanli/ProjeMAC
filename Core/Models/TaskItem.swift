@@ -24,14 +24,14 @@ public enum ConstraintType: String, Codable, CaseIterable, Sendable, DatabaseVal
 
     public var title: String {
         switch self {
-        case .ASAP: return "Olabildiğince erken"
-        case .ALAP: return "Olabildiğince geç"
-        case .MSO: return "Kesin başlangıç"
-        case .MFO: return "Kesin bitiş"
-        case .SNET: return "En erken başlangıç"
-        case .SNLT: return "En geç başlangıç"
-        case .FNET: return "En erken bitiş"
-        case .FNLT: return "En geç bitiş"
+        case .ASAP: return L("Olabildiğince erken")
+        case .ALAP: return L("Olabildiğince geç")
+        case .MSO: return L("Kesin başlangıç")
+        case .MFO: return L("Kesin bitiş")
+        case .SNET: return L("En erken başlangıç")
+        case .SNLT: return L("En geç başlangıç")
+        case .FNET: return L("En erken bitiş")
+        case .FNLT: return L("En geç bitiş")
         }
     }
 

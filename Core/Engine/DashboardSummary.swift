@@ -7,6 +7,8 @@ public struct DashboardSummary: Sendable, Equatable {
         case active = "Devam ediyor"
         case late = "Gecikti"
         case notStarted = "Başlamadı"
+
+        public var title: String { L(key: rawValue) }
     }
 
     public struct Phase: Identifiable, Sendable, Equatable {
@@ -197,7 +199,7 @@ public struct DashboardSummary: Sendable, Equatable {
             ? resources.map { r in Share(id: r.id, name: r.name, cost: (byResource[r.id] ?? []).reduce(0) { $0 + $1.plannedCost }) }
             : summaries.map { Share(id: $0.id, name: $0.name, cost: leafCost($0)) }
         let rest = total - shares.reduce(0) { $0 + $1.cost }
-        if rest > 0.5 { shares.append(Share(id: "rest", name: sharesAreByResource ? "Sabit maliyetler" : "Diğer görevler", cost: rest)) }
+        if rest > 0.5 { shares.append(Share(id: "rest", name: sharesAreByResource ? L("Sabit maliyetler") : L("Diğer görevler"), cost: rest)) }
         costShares = shares.filter { $0.cost > 0 }.sorted { $0.cost > $1.cost }
 
         workloads = resources.filter { $0.resourceType == .work }.compactMap { resource in

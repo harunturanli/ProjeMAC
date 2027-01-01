@@ -47,11 +47,11 @@ enum SummaryDependencyExpander {
                 violations.append(
                     ScheduleViolation(
                         kind: .unsupportedDependency,
-                        message: "Özet görev bağı uygulanamıyor: \(pred.name) → \(succ.name) (\(dep.type.rawValue)).",
+                        message: L("Özet görev bağı uygulanamıyor: \(pred.name) → \(succ.name) (\(dep.type.rawValue))."),
                         taskIds: [pred.id, succ.id],
                         dependencyIds: [dep.id],
                         resolutions: [
-                            ViolationResolution(title: "Bağı kaldır", actionType: "remove_dependency", targetId: dep.id)
+                            ViolationResolution(title: L("Bağı kaldır"), actionType: "remove_dependency", targetId: dep.id)
                         ]
                     )
                 )

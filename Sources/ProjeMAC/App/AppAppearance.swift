@@ -1,4 +1,5 @@
 import AppKit
+import ProjeMACCore
 
 /// Light/dark choice for the whole app. It is a user preference, so it is not stored in the project file.
 enum AppAppearance: String, CaseIterable, Identifiable {
@@ -9,6 +10,7 @@ enum AppAppearance: String, CaseIterable, Identifiable {
     static let storageKey = "appAppearance"
 
     var id: String { rawValue }
+    var title: String { L(key: rawValue) }
 
     var icon: String {
         switch self {

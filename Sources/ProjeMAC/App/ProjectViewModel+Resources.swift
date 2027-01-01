@@ -9,7 +9,7 @@ extension ProjectViewModel {
 
     public func addResource(name: String, type: ResourceType, standardRate: Double, costPerUse: Double, maxUnits: Double) {
         let isDuplicate = resources.contains { SearchText.normalize($0.name) == SearchText.normalize(name) }
-        recordUndo("Kaynak Ekle")
+        recordUndo(L("Kaynak Ekle"))
         resources.append(ResourceItem(
             projectId: project.id,
             name: name,
@@ -20,7 +20,7 @@ extension ProjectViewModel {
             costPerUse: costPerUse
         ))
         Task { await rescheduleAndPersist() }
-        showToast(isDuplicate ? "\(name) eklendi, ancak aynı adda bir kaynak zaten vardı. Geri almak için ⌘Z." : "Kaynak eklendi: \(name)")
+        showToast(isDuplicate ? L("\(name) eklendi, ancak aynı adda bir kaynak zaten vardı. Geri almak için ⌘Z.") : L("Kaynak eklendi: \(name)"))
     }
 
     public func updateResource(id: String, mutate: (inout ResourceItem) -> Void) {
@@ -32,7 +32,7 @@ extension ProjectViewModel {
         guard new != old, !new.name.isEmpty, new.standardRate >= 0, new.costPerUse >= 0, new.maxUnits > 0 else { return }
         // Initials the user or a file chose stay
         if new.name != old.name, old.initials == Self.initials(of: old.name) { new.initials = Self.initials(of: new.name) }
-        recordUndo("Kaynak Düzenle")
+        recordUndo(L("Kaynak Düzenle"))
         resources[idx] = new
         Task { await rescheduleAndPersist() }
     }
@@ -40,18 +40,18 @@ extension ProjectViewModel {
     public func deleteResource(id: String) {
         guard let resource = resources.first(where: { $0.id == id }) else { return }
         let count = assignments.filter { $0.resourceId == id }.count
-        recordUndo("Kaynak Sil")
+        recordUndo(L("Kaynak Sil"))
         resources.removeAll { $0.id == id }
         assignments.removeAll { $0.resourceId == id }
         removeUnusedResourceCalendars()
         Task { await rescheduleAndPersist() }
-        showToast("\(resource.name) silindi\(count > 0 ? ", \(count) atama kaldırıldı" : ""). Geri almak için ⌘Z.")
+        showToast(L("\(resource.name) silindi\(count > 0 ? L(", \(count) atama kaldırıldı") : ""). Geri almak için ⌘Z."))
     }
 
     /// `units` is the share of working time (1 = 100 %) or, for material and cost, the quantity.
     public func setAssignmentUnits(id: String, units: Double) {
         guard let idx = assignments.firstIndex(where: { $0.id == id }), units > 0, units != assignments[idx].units else { return }
-        recordUndo("Atama Miktarı")
+        recordUndo(L("Atama Miktarı"))
         assignments[idx].units = units
         Task { await rescheduleAndPersist() }
     }
@@ -76,7 +76,7 @@ extension ProjectViewModel {
         let sorted = leaves.sorted { ($0.startDate, $0.name) < ($1.startDate, $1.name) }
         let current = self.leaves(of: resourceId).sorted { ($0.startDate, $0.name) < ($1.startDate, $1.name) }
         guard sorted != current else { return }
-        recordUndo("İzinler")
+        recordUndo(L("İzinler"))
         setLeaves(sorted, at: idx)
         Task { await rescheduleAndPersist() }
     }
@@ -120,8 +120,8 @@ extension ProjectViewModel {
         let first = DateText.format(overload.start)
         let last = DateText.format(overload.end - 1) // a leave ends at midnight
         let names = overload.taskIds.compactMap { id in tasks.first { $0.id == id }?.name }
-        let more = names.count > 3 ? " ve \(names.count - 3) görev daha" : ""
-        let load = overload.isLeave ? "izinli" : "%\(NumberText.format(overload.peakUnits * 100)) yük"
+        let more = names.count > 3 ? L(" ve \(names.count - 3) görev daha") : ""
+        let load = overload.isLeave ? L("izinli") : L("\(NumberText.percent(overload.peakUnits * 100)) yük")
         return "\(first == last ? first : "\(first) – \(last)"): \(load) (\(names.prefix(3).joined(separator: ", "))\(more))"
     }
 
@@ -139,7 +139,7 @@ extension ProjectViewModel {
     public func levelResources() async {
         guard !isLeveling else { return }
         guard !overloads.isEmpty else {
-            showToast("Aşırı yük ya da izin çakışması yok.")
+            showToast(L("Aşırı yük ya da izin çakışması yok."))
             return
         }
         isLeveling = true
@@ -152,21 +152,21 @@ extension ProjectViewModel {
         )
         guard input.0 == project, input.1 == tasks, input.2 == dependencies, input.3 == resources,
               input.4 == assignments, input.5 == calendarExceptions + resourceLeaves, input.6 == calendars else {
-            showToast("Dengeleme sırasında proje değişti; komutu yeniden çalıştırın.")
+            showToast(L("Dengeleme sırasında proje değişti; komutu yeniden çalıştırın."))
             return
         }
         guard result.isComplete else {
-            showToast("Dengeli bir çizelge bulunamadı; hiçbir görev değiştirilmedi.")
+            showToast(L("Dengeli bir çizelge bulunamadı; hiçbir görev değiştirilmedi."))
             return
         }
         guard !result.delays.isEmpty else {
-            showToast("Çakışan görevler kaydırılamıyor: başlamış, elle planlanmış, sabit tarihli ya da tek başına kapasiteyi aşıyor.")
+            showToast(L("Çakışan görevler kaydırılamıyor: başlamış, elle planlanmış, sabit tarihli ya da tek başına kapasiteyi aşıyor."))
             return
         }
 
         let oldFinish = project.finishDate
         let oldConflicts = violations.count
-        recordUndo("Kaynakları Dengele")
+        recordUndo(L("Kaynakları Dengele"))
         for i in tasks.indices {
             guard let start = result.delays[tasks[i].id] else { continue }
             tasks[i].constraintType = .SNET
@@ -176,12 +176,12 @@ extension ProjectViewModel {
         for id in result.delays.keys { reveal(id) }
         await rescheduleAndPersist()
 
-        var text = "\(result.delays.count) görev kaydırıldı."
+        var text = L("\(result.delays.count) görev kaydırıldı.")
         if let old = oldFinish, let new = project.finishDate {
-            text += DateText.isSameDay(old, new) ? " Proje bitişi aynı kaldı." : " Proje bitişi \(DateText.format(old)) → \(DateText.format(new))."
+            text += DateText.isSameDay(old, new) ? L(" Proje bitişi aynı kaldı.") : L(" Proje bitişi \(DateText.format(old)) → \(DateText.format(new)).")
         }
-        if !overloads.isEmpty { text += " \(overloads.count) çakışma kaldı; görevleri kaydırılamıyor." }
-        if violations.count > oldConflicts { text += " Yeni tarih çakışmaları var." }
-        showToast(text + " Geri almak için ⌘Z.")
+        if !overloads.isEmpty { text += L(" \(overloads.count) çakışma kaldı; görevleri kaydırılamıyor.") }
+        if violations.count > oldConflicts { text += L(" Yeni tarih çakışmaları var.") }
+        showToast(text + L(" Geri almak için ⌘Z."))
     }
 }

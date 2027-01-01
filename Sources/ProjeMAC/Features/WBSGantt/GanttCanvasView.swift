@@ -109,7 +109,7 @@ struct GanttCanvasView: View {
                                 // The canvas moves up while scrolling; keep the label at the bottom of the visible part.
                                 let visibleBottom = vm.syncedScrollY + viewport.size.height - GanttTimelineHeader.height
                                 ctx.draw(
-                                    Text("Bugün").font(.system(size: 10, weight: .medium)).foregroundStyle(.red),
+                                    Text(L("Bugün")).font(.system(size: 10, weight: .medium)).foregroundStyle(.red),
                                     at: CGPoint(x: todayX + 5, y: min(size.height, visibleBottom) - 22),
                                     anchor: .leading
                                 )
@@ -243,7 +243,7 @@ struct GanttCanvasView: View {
                             if isTracking, let v = vm.variances[task.id], v.finishVarianceMinutes != 0 {
                                 let days = Double(v.finishVarianceMinutes) / Double(vm.project.minutesPerDay)
                                 let sign = days > 0 ? "+" : ""
-                                let txt = String(format: "%@%.1fg", sign, days)
+                                let txt = sign + DurationAndPredecessorParser.dayText(days)
                                 ctx.draw(
                                     Text(txt).font(.system(size: 9.5, weight: .semibold)).foregroundStyle(days > 0 ? .red : .green),
                                     at: CGPoint(x: ex + 6, y: y + rowHeight * 0.5),

@@ -10,13 +10,13 @@ extension ProjectViewModel {
     /// Replaces the working week and all special days in one undo step.
     public func updateCalendar(week: WorkingWeek, exceptions: [CalendarException]) {
         guard let calendar = activeCalendar, let index = calendars.firstIndex(where: { $0.id == calendar.id }) else {
-            showToast("Takvim bulunamadı.")
+            showToast(L("Takvim bulunamadı."))
             return
         }
         let weekChanged = week != calendar.workingWeek
         let sorted = exceptions.sorted { ($0.startDate, $0.name) < ($1.startDate, $1.name) }
         guard weekChanged || sorted != calendarExceptions else { return }
-        recordUndo("Çalışma Takvimi")
+        recordUndo(L("Çalışma Takvimi"))
 
         let old = activeCalendarCalculator
         if weekChanged { calendars[index].workingWeek = week }
@@ -31,9 +31,9 @@ extension ProjectViewModel {
         Task {
             await rescheduleAndPersist()
             if let new = project.finishDate, let finish, !DateText.isSameDay(new, finish) {
-                showToast("Takvim güncellendi. Proje bitişi: \(DateText.format(new))")
+                showToast(L("Takvim güncellendi. Proje bitişi: \(DateText.format(new))"))
             } else {
-                showToast("Takvim güncellendi.")
+                showToast(L("Takvim güncellendi."))
             }
         }
     }
@@ -77,21 +77,27 @@ extension ProjectViewModel {
         let url = Bundle.main.url(forResource: "TurkeyHolidays", withExtension: "json")
             ?? Bundle.module.url(forResource: "TurkeyHolidays", withExtension: "json")
         guard let url, let calendar = activeCalendar else { throw CocoaError(.fileNoSuchFile) }
+        let data = try Data(contentsOf: url)
         let known = Set(existing.map { "\($0.name)|\($0.startDate)" })
-        return try CalendarCalculator.loadTurkeyHolidays(from: Data(contentsOf: url), calendarId: calendar.id)
-            .filter { !known.contains("\($0.name)|\($0.startDate)") }
+        // They may have been added while the app spoke another language
+        let inOtherLanguages = try AppLanguage.allCases.map { language in
+            try AppLanguage.$override.withValue(language) { try CalendarCalculator.loadTurkeyHolidays(from: data, calendarId: calendar.id) }
+        }
+        return try CalendarCalculator.loadTurkeyHolidays(from: data, calendarId: calendar.id).enumerated()
+            .filter { i, _ in !inOtherLanguages.contains { known.contains("\($0[i].name)|\($0[i].startDate)") } }
+            .map(\.element)
     }
 
     public func loadTurkeyHolidays() {
         do {
             let missing = try missingTurkeyHolidays(in: calendarExceptions)
             guard let week = activeCalendar?.workingWeek, !missing.isEmpty else {
-                showToast("Türkiye tatilleri zaten yüklü.")
+                showToast(L("Türkiye tatilleri zaten yüklü."))
                 return
             }
             updateCalendar(week: week, exceptions: calendarExceptions + missing)
         } catch {
-            showToast("Türkiye tatilleri yüklenemedi: \(error.localizedDescription)")
+            showToast(L("Türkiye tatilleri yüklenemedi: \(error.localizedDescription)"))
         }
     }
 }

@@ -9,9 +9,9 @@ struct ProjectSettingsView: View {
     @State private var startDate: Date
     @State private var currencyCode: String
 
-    private static let currencies = [
-        ("TRY", "Türk Lirası"), ("USD", "ABD Doları"), ("EUR", "Euro"), ("GBP", "İngiliz Sterlini")
-    ]
+    private static var currencies: [(String, String)] { [
+        ("TRY", L("Türk Lirası")), ("USD", L("ABD Doları")), ("EUR", L("Euro")), ("GBP", L("İngiliz Sterlini"))
+    ] }
 
     init(vm: ProjectViewModel) {
         self.vm = vm
@@ -27,7 +27,7 @@ struct ProjectSettingsView: View {
     private var firstWorkingDay: String? {
         let first = vm.activeCalendarCalculator.nextWorkingStart(from: startEpoch)
         guard first / 86_400 != startEpoch / 86_400 else { return nil }
-        var style = Date.FormatStyle(date: .long, time: .omitted, locale: Locale(identifier: "tr_TR"))
+        var style = Date.FormatStyle(date: .long, time: .omitted, locale: AppLanguage.current.locale)
         style.timeZone = TimeZone(secondsFromGMT: 0) ?? .current
         return Date(timeIntervalSince1970: TimeInterval(first)).formatted(style)
     }
@@ -38,31 +38,31 @@ struct ProjectSettingsView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Text("Proje Ayarları")
+            Text(L("Proje Ayarları"))
                 .font(.headline)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding([.horizontal, .top], 20)
             Form {
                 Section {
-                    TextField("Proje Adı", text: $name)
+                    TextField(L("Proje Adı"), text: $name)
                         .onSubmit(save)
                 }
                 Section {
-                    DatePicker("Başlangıç Tarihi", selection: $startDate, displayedComponents: [.date])
+                    DatePicker(L("Başlangıç Tarihi"), selection: $startDate, displayedComponents: [.date])
                         .environment(\.timeZone, TimeZone(secondsFromGMT: 0) ?? .current)
                 } footer: {
                     VStack(alignment: .leading, spacing: 3) {
                         if let firstWorkingDay {
-                            Text("Seçilen gün tatil; görevler \(firstWorkingDay) tarihinde başlar.")
+                            Text(L("Seçilen gün tatil; görevler \(firstWorkingDay) tarihinde başlar."))
                         }
                         if hasFixedDates {
-                            Text("Manuel planlanan görevlerin ve tarih kısıtlarının tarihleri değişmez.")
+                            Text(L("Manuel planlanan görevlerin ve tarih kısıtlarının tarihleri değişmez."))
                         }
                     }
                     .footnoteStyle()
                 }
                 Section {
-                    Picker("Para Birimi", selection: $currencyCode) {
+                    Picker(L("Para Birimi"), selection: $currencyCode) {
                         ForEach(Self.currencies, id: \.0) { code, title in
                             Text("\(title) (\(code))").tag(code)
                         }
@@ -73,7 +73,7 @@ struct ProjectSettingsView: View {
                     }
                 } footer: {
                     if currencyCode != vm.project.currencyCode {
-                        Text("Yalnızca birim değişir; girilmiş tutarlar kurla çevrilmez.")
+                        Text(L("Yalnızca birim değişir; girilmiş tutarlar kurla çevrilmez."))
                             .footnoteStyle()
                     }
                 }
@@ -83,9 +83,9 @@ struct ProjectSettingsView: View {
             Divider()
             HStack {
                 Spacer()
-                Button("Vazgeç", role: .cancel) { dismiss() }
+                Button(L("Vazgeç"), role: .cancel) { dismiss() }
                     .keyboardShortcut(.cancelAction)
-                Button("Kaydet", action: save)
+                Button(L("Kaydet"), action: save)
                 .keyboardShortcut(.defaultAction)
                 .disabled(trimmedName.isEmpty)
             }

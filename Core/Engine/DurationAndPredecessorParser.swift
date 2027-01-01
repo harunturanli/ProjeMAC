@@ -17,13 +17,14 @@ public enum DurationAndPredecessorParser {
     public static let maxMinutes = 6_000_000
 
     /// Parses MS Project style duration strings into working minutes (1g = 480 dk, 1s/1h = 60 dk, 1w = 2400 dk).
-    /// Supports Turkish ("5g", "4s", "2hf", "30dk", "0g") and English ("5d", "4h", "2w", "30m").
+    /// Understands the units of every language, whichever is in use: Turkish ("5g", "4s", "2hf", "30dk"), English
+    /// ("5d", "4h", "2w", "30m"), German ("5T", "4Std", "2W", "30Min") and French ("5j", "4h", "2sem", "30min").
     /// Returns nil for text it does not know and for durations beyond `maxMinutes`.
     public static func parseDurationMinutes(_ input: String, hoursPerDay: Double = 8) -> Int? {
         let trimmed = input.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard !trimmed.isEmpty else { return nil }
 
-        let pattern = #"^([+-]?\d+(?:[.,]\d+)?)\s*(dk|dakika|m|min|mins|s|sa|saat|h|hr|hrs|hour|hours|g|gün|gun|d|day|days|hf|hafta|w|wk|week|weeks)?$"#
+        let pattern = #"^([+-]?\d+(?:[.,]\d+)?)\s*(\p{L}+)?\.?$"#
         guard let regex = try? NSRegularExpression(pattern: pattern),
               let match = regex.firstMatch(in: trimmed, range: NSRange(trimmed.startIndex..., in: trimmed)),
               let numRange = Range(match.range(at: 1), in: trimmed) else {
@@ -43,39 +44,61 @@ public enum DurationAndPredecessorParser {
         let minutesPerDay = (hoursPerDay * 60).rounded()
         let minutes: Double
         switch unit {
-        case "dk", "dakika", "m", "min", "mins":
+        case "dk", "dakika", "m", "min", "mins", "minute", "minutes", "minuten":
             minutes = value
-        case "s", "sa", "saat", "h", "hr", "hrs", "hour", "hours":
+        case "s", "sa", "saat", "h", "hr", "hrs", "hour", "hours", "std", "stunde", "stunden", "heure", "heures":
             minutes = value * 60.0
-        case "hf", "hafta", "w", "wk", "week", "weeks":
+        case "hf", "hafta", "w", "wk", "week", "weeks", "woche", "wochen", "sem", "semaine", "semaines":
             minutes = value * minutesPerDay * 5.0
-        default: // "g", "gün", "gun", "d", "day"
+        case "g", "gün", "gun", "d", "day", "days", "t", "tag", "tage", "j", "jour", "jours":
             minutes = value * minutesPerDay
+        default:
+            return nil
         }
         // Converting a number that is too large for Int would end the app
         guard abs(minutes) <= Double(maxMinutes) else { return nil }
         return Int(minutes.rounded())
     }
 
+    /// The short units durations are written with; `parseDurationMinutes` reads them back in any language.
+    public static var units: (day: String, hour: String, minute: String) {
+        switch AppLanguage.current {
+        case .turkish: return ("g", "s", "dk")
+        case .english: return ("d", "h", "min")
+        case .german: return ("T", "h", "min")
+        case .french: return ("j", "h", "min")
+        }
+    }
+
+    /// "1.5g", "1,5T"
+    public static func dayText(_ days: Double) -> String {
+        let text = String(format: "%.1f", days) + units.day
+        switch AppLanguage.current {
+        case .turkish, .english: return text
+        case .german, .french: return text.replacingOccurrences(of: ".", with: ",")
+        }
+    }
+
     public static func formatDuration(_ minutes: Int, hoursPerDay: Double = 8) -> String {
         let minPerDay = max(1, Int((hoursPerDay * 60).rounded()))
-        if minutes == 0 { return "0g" }
+        let units = units
+        if minutes == 0 { return "0\(units.day)" }
         if minutes % minPerDay == 0 {
-            return "\(minutes / minPerDay)g"
+            return "\(minutes / minPerDay)\(units.day)"
         }
         if minutes * 2 % minPerDay == 0 {
-            return String(format: "%.1fg", Double(minutes) / Double(minPerDay))
+            return dayText(Double(minutes) / Double(minPerDay))
         }
         if minutes % 60 == 0 {
-            return "\(minutes / 60)s"
+            return "\(minutes / 60)\(units.hour)"
         }
-        return "\(minutes)dk"
+        return "\(minutes)\(units.minute)"
     }
 
     /// Parses MS Project predecessor syntax: e.g. "3", "3SS+2g", "4FF-1g", "2, 5FS+4s"
     public static func parsePredecessors(_ input: String, hoursPerDay: Double = 8) -> [ParsedPredecessor] {
         let tokens = input.split(whereSeparator: { $0 == "," || $0 == ";" })
-        let pattern = #"^\s*(\d+)\s*(FS|SS|FF|SF)?\s*([+-]\s*\d+(?:[.,]\d+)?\s*[a-zA-ZğüşöçıĞÜŞÖÇİ]*)?\s*$"#
+        let pattern = #"^\s*(\d+)\s*(FS|SS|FF|SF)?\s*([+-]\s*\d+(?:[.,]\d+)?\s*\p{L}*\.?)?\s*$"#
         guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) else {
             return []
         }
@@ -133,7 +156,8 @@ public enum DurationAndPredecessorParser {
             } else {
                 lagPart = ""
             }
-            return "\(row)\(typePart)\(lagPart)"
+            // A comma would separate two predecessors
+            return "\(row)\(typePart)\(lagPart.replacingOccurrences(of: ",", with: "."))"
         }.joined(separator: ", ")
     }
 }

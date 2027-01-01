@@ -1,5 +1,13 @@
 # Sürüm Notları
 
+## Yayınlanmamış
+
+- ProjeMAC artık Türkçenin yanında İngilizce, Almanca ve Fransızca. Dil, üst şeritte görünüm modunun yanındaki küre düğmesinden seçiliyor ve açık bütün pencerelerde hemen değişiyor. Dosya ve Düzen gibi macOS menüleri uygulama yeniden açılınca değişiyor.
+- Ekranlar, mesajlar, Dashboard, PDF, PNG, CSV, müşteri çıktıları, tatil adları ve örnek proje seçilen dilde. Tarih, sayı, para ve süre birimleri de dile uyuyor (`5g`, `5d`, `5T`, `5j`). Projenize yazdığınız adlar ve notlar çevrilmiyor.
+- Süre birimleri ve CSV başlıkları hangi dilde yazılmış olursa olsun tanınıyor. İngilizce CSV'de sütunlar virgülle ayrılıyor.
+- İlk açılışta Mac'in dili kullanılıyor, desteklenmiyorsa İngilizce. Güncelleyenlerde Türkçe kalıyor.
+- Dar pencerede üst şeritteki düğmeler sekmelerin üstüne binmiyor.
+
 ## 1.2.2
 
 - "Örnek Projeyi Yükle" artık 46 satırlık "ERP Geçişi ve Ofis Taşınması" projesini getiriyor: dört bağ türü, tüm kısıtlar, manuel görev, iş, malzeme ve maliyet kaynakları, ilerleme ve Türkiye tatilleri örnekleriyle. Tarihler projenizin başlangıcına göre hesaplanıyor.

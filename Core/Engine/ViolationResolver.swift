@@ -72,7 +72,7 @@ public enum ViolationResolver {
                 let pName = taskMap[d.predecessorId]?.name ?? d.predecessorId
                 let sName = taskMap[d.successorId]?.name ?? d.successorId
                 return ViolationResolution(
-                    title: "Bağı kaldır: \(pName) → \(sName)",
+                    title: L("Bağı kaldır: \(pName) → \(sName)"),
                     actionType: "remove_dependency",
                     targetId: d.id
                 )
@@ -80,7 +80,7 @@ public enum ViolationResolver {
             violations.append(
                 ScheduleViolation(
                     kind: .circularDependency,
-                    message: "Döngüsel bağımlılık tespit edildi: \(names) → \(taskMap[v]?.name ?? v)",
+                    message: L("Döngüsel bağımlılık tespit edildi: \(names) → \(taskMap[v]?.name ?? v)"),
                     taskIds: cycleTasks,
                     dependencyIds: cycleDeps.map(\.id),
                     resolutions: resolutions
@@ -131,37 +131,37 @@ public enum ViolationResolver {
         case .MSO where predecessorDrivenStart > cDate:
             return ScheduleViolation(
                 kind: .constraintConflict,
-                message: "'\(task.name)' görevinin Kesin başlangıç (MSO) kısıtı, öncül görevlerin zorladığı başlangıç tarihinden önce.",
+                message: L("'\(task.name)' görevinin Kesin başlangıç (MSO) kısıtı, öncül görevlerin zorladığı başlangıç tarihinden önce."),
                 taskIds: [task.id],
                 resolutions: [
-                    ViolationResolution(title: "Kısıtı kaldır", actionType: "relax_constraint", targetId: task.id)
+                    ViolationResolution(title: L("Kısıtı kaldır"), actionType: "relax_constraint", targetId: task.id)
                 ]
             )
         case .SNLT where predecessorDrivenStart > cDate:
             return ScheduleViolation(
                 kind: .constraintConflict,
-                message: "'\(task.name)' görevinin En geç başlangıç (SNLT) kısıtı aşıldı.",
+                message: L("'\(task.name)' görevinin En geç başlangıç (SNLT) kısıtı aşıldı."),
                 taskIds: [task.id],
                 resolutions: [
-                    ViolationResolution(title: "Kısıtı kaldır", actionType: "relax_constraint", targetId: task.id)
+                    ViolationResolution(title: L("Kısıtı kaldır"), actionType: "relax_constraint", targetId: task.id)
                 ]
             )
         case .MFO where predecessorDrivenFinish > cDate:
             return ScheduleViolation(
                 kind: .constraintConflict,
-                message: "'\(task.name)' görevinin Kesin bitiş (MFO) kısıtı, öncül görevlerin zorladığı bitiş tarihinden önce.",
+                message: L("'\(task.name)' görevinin Kesin bitiş (MFO) kısıtı, öncül görevlerin zorladığı bitiş tarihinden önce."),
                 taskIds: [task.id],
                 resolutions: [
-                    ViolationResolution(title: "Kısıtı kaldır", actionType: "relax_constraint", targetId: task.id)
+                    ViolationResolution(title: L("Kısıtı kaldır"), actionType: "relax_constraint", targetId: task.id)
                 ]
             )
         case .FNLT where predecessorDrivenFinish > cDate:
             return ScheduleViolation(
                 kind: .constraintConflict,
-                message: "'\(task.name)' görevinin En geç bitiş (FNLT) kısıtı aşıldı.",
+                message: L("'\(task.name)' görevinin En geç bitiş (FNLT) kısıtı aşıldı."),
                 taskIds: [task.id],
                 resolutions: [
-                    ViolationResolution(title: "Kısıtı kaldır", actionType: "relax_constraint", targetId: task.id)
+                    ViolationResolution(title: L("Kısıtı kaldır"), actionType: "relax_constraint", targetId: task.id)
                 ]
             )
         default:

@@ -46,11 +46,11 @@ extension DashboardSummary.Status {
 }
 
 enum DashboardText {
-    static func percent(_ value: Double) -> String { "%\(Int(value.rounded()))" }
+    static func percent(_ value: Double) -> String { NumberText.percent(value.rounded()) }
     /// "+3 gün", "−1,5 gün"; nil when nothing has moved
     static func days(_ minutes: Int, perDay: Int) -> String? {
         let days = (Double(minutes) / Double(perDay) * 10).rounded() / 10
-        return days == 0 ? nil : "\(days > 0 ? "+" : "−")\(NumberText.format(abs(days))) gün"
+        return days == 0 ? nil : L("\(days > 0 ? "+" : "−")\(NumberText.format(abs(days))) gün")
     }
 }
 

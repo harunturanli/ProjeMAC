@@ -97,6 +97,11 @@ enum ProjectWindows {
         viewModels.setObject(vm, forKey: window)
     }
 
+    /// The windows that show a project, with what they show.
+    static var all: [(window: NSWindow, vm: ProjectViewModel)] {
+        NSApp.windows.compactMap { window in viewModels.object(forKey: window).map { (window, $0) } }
+    }
+
     /// Nil while a sheet such as the save panel has the keyboard.
     static var keyViewModel: ProjectViewModel? {
         NSApp.keyWindow.flatMap { viewModels.object(forKey: $0) }
@@ -106,11 +111,14 @@ enum ProjectWindows {
 /// Edit > Undo/Redo for the text being typed or the project in the front window. (FocusedValues stay empty here until a SwiftUI
 /// control has the focus, which is not the case while the AppKit table is used.)
 struct UndoCommands: Commands {
+    /// Rebuilds the menus when it changes
+    let language: AppLanguage
+
     var body: some Commands {
         CommandGroup(replacing: .undoRedo) {
-            Button("Geri Al") { TypingMonitor.shared.undo() }
+            Button(L("Geri Al")) { TypingMonitor.shared.undo() }
                 .keyboardShortcut("z", modifiers: .command)
-            Button("Yinele") { TypingMonitor.shared.redo() }
+            Button(L("Yinele")) { TypingMonitor.shared.redo() }
                 .keyboardShortcut("z", modifiers: [.command, .shift])
         }
     }
@@ -118,6 +126,7 @@ struct UndoCommands: Commands {
 
 struct MainWorkspaceShellView: View {
     @StateObject private var vm: ProjectViewModel
+    @AppStorage(AppLanguage.storageKey) private var language: AppLanguage = .turkish
 
     init(document: ProjectDocument) {
         _vm = StateObject(wrappedValue: ProjectViewModel(document: document))
@@ -195,6 +204,8 @@ struct MainWorkspaceShellView: View {
                 .allowsHitTesting(false)
             }
         }
+        // Builds everything anew in the other language, the AppKit table included
+        .id(language)
         .background(
             // Hidden keyboard shortcut receivers for Cmd+K, Cmd+I, Cmd+L (undo/redo: see UndoCommands)
             Group {
@@ -211,8 +222,9 @@ struct MainWorkspaceShellView: View {
         )
         .background(DocumentEditedMarker(vm: vm))
         .environment(\.pendingText, vm.pendingText)
-        .sheet(isPresented: $vm.projectSettingsOpen) { ProjectSettingsView(vm: vm) }
-        .sheet(isPresented: $vm.customerInfoOpen) { CustomerInfoView(vm: vm) }
-        .sheet(isPresented: $vm.calendarSettingsOpen) { CalendarSettingsView(vm: vm) }
+        .sheet(isPresented: $vm.projectSettingsOpen) { ProjectSettingsView(vm: vm).environment(\.locale, AppLanguage.current.locale) }
+        .sheet(isPresented: $vm.customerInfoOpen) { CustomerInfoView(vm: vm).environment(\.locale, AppLanguage.current.locale) }
+        .sheet(isPresented: $vm.calendarSettingsOpen) { CalendarSettingsView(vm: vm).environment(\.locale, AppLanguage.current.locale) }
+        .environment(\.locale, AppLanguage.current.locale)
     }
 }

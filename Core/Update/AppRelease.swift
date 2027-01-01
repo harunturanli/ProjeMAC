@@ -90,12 +90,12 @@ public enum UpdateError: LocalizedError {
 
     public var errorDescription: String? {
         switch self {
-        case .server(let code): return "GitHub yanıt vermedi (hata \(code)). Biraz sonra yeniden deneyin."
-        case .incompleteRelease: return "Yayındaki sürümün bilgileri eksik."
-        case .checksumMismatch: return "İndirilen dosya yayınlanan dosyayla eşleşmiyor, bu yüzden kurulmadı."
-        case .invalidPackage: return "İndirilen paket doğrulanamadı, bu yüzden kurulmadı."
-        case .timedOut: return "Paket zamanında açılamadı. Biraz sonra yeniden deneyin."
-        case .notWritable: return "ProjeMAC bulunduğu yerde güncellenemiyor. Uygulamayı Applications klasörüne taşıyıp oradan açın."
+        case .server(let code): return L("GitHub yanıt vermedi (hata \(code)). Biraz sonra yeniden deneyin.")
+        case .incompleteRelease: return L("Yayındaki sürümün bilgileri eksik.")
+        case .checksumMismatch: return L("İndirilen dosya yayınlanan dosyayla eşleşmiyor, bu yüzden kurulmadı.")
+        case .invalidPackage: return L("İndirilen paket doğrulanamadı, bu yüzden kurulmadı.")
+        case .timedOut: return L("Paket zamanında açılamadı. Biraz sonra yeniden deneyin.")
+        case .notWritable: return L("ProjeMAC bulunduğu yerde güncellenemiyor. Uygulamayı Applications klasörüne taşıyıp oradan açın.")
         }
     }
 }

@@ -50,7 +50,7 @@ public enum PDFExportEngine {
 
         guard let consumer = CGDataConsumer(data: pdfData as CFMutableData),
               let ctx = CGContext(consumer: consumer, mediaBox: &mediaBox, nil) else {
-            throw NSError(domain: "PDFExportEngine", code: 1, userInfo: [NSLocalizedDescriptionKey: "PDF bağlamı oluşturulamadı."])
+            throw NSError(domain: "PDFExportEngine", code: 1, userInfo: [NSLocalizedDescriptionKey: L("PDF bağlamı oluşturulamadı.")])
         }
 
         let margin: CGFloat = 32
@@ -129,7 +129,7 @@ public enum PDFExportEngine {
             space: colorSpace,
             bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
         ) else {
-            throw NSError(domain: "PDFExportEngine", code: 2, userInfo: [NSLocalizedDescriptionKey: "PNG bağlamı oluşturulamadı."])
+            throw NSError(domain: "PDFExportEngine", code: 2, userInfo: [NSLocalizedDescriptionKey: L("PNG bağlamı oluşturulamadı.")])
         }
 
         ctx.scaleBy(x: scale, y: scale)
@@ -162,15 +162,15 @@ public enum PDFExportEngine {
         )
 
         guard let image = ctx.makeImage() else {
-            throw NSError(domain: "PDFExportEngine", code: 3, userInfo: [NSLocalizedDescriptionKey: "CGImage üretilemedi."])
+            throw NSError(domain: "PDFExportEngine", code: 3, userInfo: [NSLocalizedDescriptionKey: L("CGImage üretilemedi.")])
         }
         let outData = NSMutableData()
         guard let dest = CGImageDestinationCreateWithData(outData as CFMutableData, UTType.png.identifier as CFString, 1, nil) else {
-            throw NSError(domain: "PDFExportEngine", code: 4, userInfo: [NSLocalizedDescriptionKey: "PNG hedefi oluşturulamadı."])
+            throw NSError(domain: "PDFExportEngine", code: 4, userInfo: [NSLocalizedDescriptionKey: L("PNG hedefi oluşturulamadı.")])
         }
         CGImageDestinationAddImage(dest, image, nil)
         guard CGImageDestinationFinalize(dest) else {
-            throw NSError(domain: "PDFExportEngine", code: 5, userInfo: [NSLocalizedDescriptionKey: "PNG sonlandırılamadı."])
+            throw NSError(domain: "PDFExportEngine", code: 5, userInfo: [NSLocalizedDescriptionKey: L("PNG sonlandırılamadı.")])
         }
         return outData as Data
     }
@@ -200,7 +200,7 @@ public enum PDFExportEngine {
         )
         guard customerW > 0 else { return }
         let customerX = margin + width - customerW
-        drawText("Müşteri", in: ctx, x: customerX, baseline: margin + 12, maxWidth: customerW, size: 8, alignRight: true)
+        drawText(L("Müşteri"), in: ctx, x: customerX, baseline: margin + 12, maxWidth: customerW, size: 8, alignRight: true)
         drawText(letterhead.customerName, in: ctx, x: customerX, baseline: margin + 27, maxWidth: customerW, size: 12, bold: true, alignRight: true)
     }
 
@@ -232,28 +232,21 @@ public enum PDFExportEngine {
         ctx.setLineWidth(0.75)
         ctx.stroke(CGRect(x: margin, y: top, width: contentW, height: headerHeight - 8))
 
-        let dateFormatter = DateFormatter()
-        dateFormatter.dateFormat = "dd.MM.yy"
-        dateFormatter.timeZone = TimeZone(secondsFromGMT: 0)
-        func dateText(_ epoch: Int64) -> String {
-            dateFormatter.string(from: Date(timeIntervalSince1970: TimeInterval(epoch)))
-        }
-
         // Header: project name and date range, then column titles and timeline dates
         let titleBaseline = top + 14
         let columnBaseline = top + 31
         let columns = TableColumns(x: margin, width: tableW)
-        let rangeText = "\(dateText(minStart)) – \(dateText(minStart + Int64(totalSpan)))"
+        let rangeText = "\(DateText.formatShort(minStart)) – \(DateText.formatShort(minStart + Int64(totalSpan)))"
         drawText(project.name, in: ctx, x: margin + 6, baseline: titleBaseline, maxWidth: contentW - 130, size: 11, bold: true)
         drawText(rangeText, in: ctx, x: margin + contentW - 126, baseline: titleBaseline, maxWidth: 120, size: 8, alignRight: true)
         for (title, column, alignRight) in [
-            ("WBS", columns.wbs, false), ("Görev Adı", columns.name, false), ("Süre", columns.duration, true),
-            ("Başlangıç", columns.start, true), ("Bitiş", columns.end, true)
+            (L("WBS"), columns.wbs, false), (L("Görev Adı"), columns.name, false), (L("Süre"), columns.duration, true),
+            (L("Başlangıç"), columns.start, true), (L("Bitiş"), columns.end, true)
         ] {
             drawText(title, in: ctx, x: column.x, baseline: columnBaseline, maxWidth: column.width, size: 7, bold: true, alignRight: alignRight)
         }
         drawText(
-            "Sayfa \(pageIndex + 1) / \(totalPages)", in: ctx, x: margin + contentW - 100,
+            L("Sayfa \(pageIndex + 1) / \(totalPages)"), in: ctx, x: margin + contentW - 100,
             baseline: pageSize.height - margin - 4, maxWidth: 100, size: 8, alignRight: true
         )
 
@@ -273,7 +266,7 @@ public enum PDFExportEngine {
             // The first day is usually cut off by the project start, so its label can reach the next one.
             if x >= labelsEnd, x + 36 <= ganttX + ganttW {
                 labelsEnd = x + 36
-                drawText(dateText(tick), in: ctx, x: x + 2, baseline: columnBaseline, maxWidth: 40, size: 7)
+                drawText(DateText.formatShort(tick), in: ctx, x: x + 2, baseline: columnBaseline, maxWidth: 40, size: 7)
             }
             ctx.setStrokeColor(CGColor(red: 0.90, green: 0.91, blue: 0.93, alpha: 1))
             ctx.setLineWidth(0.5)
@@ -315,8 +308,8 @@ public enum PDFExportEngine {
                     DurationAndPredecessorParser.formatDuration(task.durationMinutes, hoursPerDay: project.hoursPerDay),
                     in: ctx, x: columns.duration.x, baseline: baseline, maxWidth: columns.duration.width, size: 7.5, alignRight: true
                 )
-                drawText(dateText(task.startDate), in: ctx, x: columns.start.x, baseline: baseline, maxWidth: columns.start.width, size: 7.5, alignRight: true)
-                drawText(dateText(task.endDate), in: ctx, x: columns.end.x, baseline: baseline, maxWidth: columns.end.width, size: 7.5, alignRight: true)
+                drawText(DateText.formatShort(task.startDate), in: ctx, x: columns.start.x, baseline: baseline, maxWidth: columns.start.width, size: 7.5, alignRight: true)
+                drawText(DateText.formatShort(task.endDate), in: ctx, x: columns.end.x, baseline: baseline, maxWidth: columns.end.width, size: 7.5, alignRight: true)
 
                 // Gantt bar
                 let startFrac = max(0, min(1, Double(task.startDate - minStart) / totalSpan))
@@ -366,7 +359,7 @@ public enum PDFExportEngine {
 
         init(x: CGFloat, width: CGFloat) {
             let dateW: CGFloat = 40
-            let durationW: CGFloat = 26
+            let durationW: CGFloat = 34
             let wbsW: CGFloat = 30
             let gap: CGFloat = 4
             end = (x + width - gap - dateW, dateW)

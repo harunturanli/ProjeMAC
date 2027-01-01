@@ -153,10 +153,10 @@ public actor SchedulingEngine {
                 if hasPred, task.percentComplete < 100, s < allowedByPreds, calendar.workingMinutesBetween(start: s, end: allowedByPreds) > 0 {
                     violations.append(ScheduleViolation(
                         kind: .constraintConflict,
-                        message: "'\(task.name)' elle planlandı ve öncüllerinin izin verdiğinden önce başlıyor.",
+                        message: L("'\(task.name)' elle planlandı ve öncüllerinin izin verdiğinden önce başlıyor."),
                         taskIds: [task.id],
                         resolutions: [
-                            ViolationResolution(title: "Otomatik planla", actionType: "schedule_automatically", targetId: task.id)
+                            ViolationResolution(title: L("Otomatik planla"), actionType: "schedule_automatically", targetId: task.id)
                         ]
                     ))
                 }

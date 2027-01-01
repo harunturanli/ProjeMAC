@@ -1,3 +1,4 @@
+import ProjeMACCore
 import SwiftUI
 
 struct SplitWBSGanttView: View {
@@ -9,13 +10,13 @@ struct SplitWBSGanttView: View {
                 .overlay {
                     if vm.tasks.isEmpty {
                         ContentUnavailableView {
-                            Label("Henüz görev yok", systemImage: "list.bullet.indent")
+                            Label(L("Henüz görev yok"), systemImage: "list.bullet.indent")
                         } description: {
-                            Text("İlk görevi ekleyin veya Proje sekmesinden bir dosya içe aktarın.")
+                            Text(L("İlk görevi ekleyin veya Proje sekmesinden bir dosya içe aktarın."))
                         } actions: {
-                            Button("Görev Ekle") { vm.addTask() }
+                            Button(L("Görev Ekle")) { vm.addTask() }
                                 .buttonStyle(.borderedProminent)
-                            Button("Örnek Projeyi Yükle") { vm.loadSampleProject() }
+                            Button(L("Örnek Projeyi Yükle")) { vm.loadSampleProject() }
                         }
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .background(Color(nsColor: .controlBackgroundColor))

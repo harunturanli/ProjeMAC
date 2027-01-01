@@ -35,17 +35,17 @@ struct CalendarSettingsView: View {
         if let index = days.firstIndex(where: { $0.problem != nil }) {
             return "\(DayDraft.names[index]): \(days[index].problem ?? "")"
         }
-        return days.contains(where: \.isWorking) ? nil : "En az bir çalışma günü seçin."
+        return days.contains(where: \.isWorking) ? nil : L("En az bir çalışma günü seçin.")
     }
 
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                Text("Çalışma Takvimi").font(.headline)
+                Text(L("Çalışma Takvimi")).font(.headline)
                 Spacer()
-                Picker("Bölüm", selection: $page) {
-                    Text("Çalışma Saatleri").tag(Page.hours)
-                    Text("Tatiller ve Özel Günler").tag(Page.holidays)
+                Picker(L("Bölüm"), selection: $page) {
+                    Text(L("Çalışma Saatleri")).tag(Page.hours)
+                    Text(L("Tatiller ve Özel Günler")).tag(Page.holidays)
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
@@ -64,9 +64,9 @@ struct CalendarSettingsView: View {
                     Label(problem, systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(.red)
                 }
                 Spacer()
-                Button("Vazgeç", role: .cancel) { dismiss() }
+                Button(L("Vazgeç"), role: .cancel) { dismiss() }
                     .keyboardShortcut(.cancelAction)
-                Button("Kaydet") {
+                Button(L("Kaydet")) {
                     vm.updateCalendar(week: week, exceptions: exceptions)
                     dismiss()
                 }
@@ -87,10 +87,10 @@ struct CalendarSettingsView: View {
         VStack(alignment: .leading, spacing: 12) {
             Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 9) {
                 GridRow {
-                    Text("Gün")
-                    Text("Çalışma")
-                    Text("Mola")
-                    Text("Toplam").gridColumnAlignment(.trailing)
+                    Text(L("Gün"))
+                    Text(L("Çalışma"))
+                    Text(L("Mola"))
+                    Text(L("Toplam")).gridColumnAlignment(.trailing)
                     Text("")
                 }
                 .font(.caption)
@@ -114,43 +114,43 @@ struct CalendarSettingsView: View {
                 .frame(width: 110, alignment: .leading)
             if days[i].isWorking {
                 HStack(spacing: 5) {
-                    TimeField("\(DayDraft.names[i]) başlangıç", minute: $days[i].start)
+                    TimeField(L("\(DayDraft.names[i]) başlangıç"), minute: $days[i].start)
                     Text("–")
-                    TimeField("\(DayDraft.names[i]) bitiş", minute: $days[i].end)
+                    TimeField(L("\(DayDraft.names[i]) bitiş"), minute: $days[i].end)
                 }
                 HStack(spacing: 5) {
-                    Toggle("\(DayDraft.names[i]) molası", isOn: $days[i].hasBreak).labelsHidden()
+                    Toggle(L("\(DayDraft.names[i]) molası"), isOn: $days[i].hasBreak).labelsHidden()
                     if days[i].hasBreak {
-                        TimeField("\(DayDraft.names[i]) mola başlangıcı", minute: $days[i].breakStart)
+                        TimeField(L("\(DayDraft.names[i]) mola başlangıcı"), minute: $days[i].breakStart)
                         Text("–")
-                        TimeField("\(DayDraft.names[i]) mola bitişi", minute: $days[i].breakEnd)
+                        TimeField(L("\(DayDraft.names[i]) mola bitişi"), minute: $days[i].breakEnd)
                     } else {
-                        Text("Mola yok").foregroundStyle(.secondary)
+                        Text(L("Mola yok")).foregroundStyle(.secondary)
                     }
                 }
                 Text(hours(WorkingWeek.minutes(in: days[i].intervals))).monospacedDigit()
-                Button("Diğer günlere uygula") {
+                Button(L("Diğer günlere uygula")) {
                     for other in days.indices where other != i && days[other].isWorking { days[other].copyHours(from: days[i]) }
                 }
                 .buttonStyle(.link)
                 .font(.caption)
             } else {
-                Text("Çalışılmıyor").foregroundStyle(.secondary).gridCellColumns(4)
+                Text(L("Çalışılmıyor")).foregroundStyle(.secondary).gridCellColumns(4)
             }
         }
         .frame(height: 24)
     }
 
     private func hours(_ minutes: Int) -> String {
-        minutes % 60 == 0 ? "\(minutes / 60) sa" : "\(minutes / 60) sa \(minutes % 60) dk"
+        minutes % 60 == 0 ? L("\(minutes / 60) sa") : L("\(minutes / 60) sa \(minutes % 60) dk")
     }
 
     private var summary: String {
         let total = days.reduce(0) { $0 + WorkingWeek.minutes(in: $1.intervals) }
         let day = week.typicalDayMinutes
-        var text = "Haftada \(hours(total)). Süre yazarken \"1g\", \(hours(day)) demektir."
+        var text = L("Haftada \(hours(total)). Süre yazarken \"1g\", \(hours(day)) demektir.")
         if day != vm.project.minutesPerDay {
-            text += " Gün olarak girilmiş süreler aynı kalır: 3 günlük görev yine 3 gün sürer, toplam saati değişir."
+            text += L(" Gün olarak girilmiş süreler aynı kalır: 3 günlük görev yine 3 gün sürer, toplam saati değişir.")
         }
         return text
     }
@@ -173,40 +173,40 @@ struct CalendarSettingsView: View {
     private var holidaysPage: some View {
         VStack(alignment: .leading, spacing: 10) {
             Table(shown, selection: $selection) {
-                TableColumn("Ad", value: \.name)
-                TableColumn("Tarih") { Text(SpecialDayDraft.dates($0)).monospacedDigit() }.width(165)
-                TableColumn("Tür") { Text(SpecialDayDraft($0).label()) }.width(170)
+                TableColumn(L("Ad"), value: \.name)
+                TableColumn(L("Tarih")) { Text(SpecialDayDraft.dates($0)).monospacedDigit() }.width(AppLanguage.current == .english ? 190 : 165)
+                TableColumn(L("Tür")) { Text(SpecialDayDraft($0).label()) }.width(AppLanguage.current == .french ? 195 : 170)
             }
             .contextMenu(forSelectionType: String.self) { ids in
-                Button("Düzenle…") { edit(ids) }.disabled(ids.count != 1)
-                Button("Sil") { remove(ids) }.disabled(ids.isEmpty)
+                Button(L("Düzenle…")) { edit(ids) }.disabled(ids.count != 1)
+                Button(L("Sil")) { remove(ids) }.disabled(ids.isEmpty)
             } primaryAction: { edit($0) }
             .onDeleteCommand { remove(selection) }
             .overlay {
                 if shown.isEmpty {
                     ContentUnavailableView(
-                        "Tatil Yok", systemImage: "calendar",
-                        description: Text("Türkiye tatillerini ekleyin ya da kendi gününüzü girin.")
+                        L("Tatil Yok"), systemImage: "calendar",
+                        description: Text(L("Türkiye tatillerini ekleyin ya da kendi gününüzü girin."))
                     )
                 }
             }
 
             HStack(spacing: 8) {
-                Button("Gün Ekle…") {
+                Button(L("Gün Ekle…")) {
                     edited = SpecialDayDraft(day: vm.project.startDate - vm.project.startDate % 86_400)
                 }
-                Button("Düzenle…") { edit(selection) }.disabled(selection.count != 1)
-                Button("Sil") { remove(selection) }.disabled(selection.isEmpty)
+                Button(L("Düzenle…")) { edit(selection) }.disabled(selection.count != 1)
+                Button(L("Sil")) { remove(selection) }.disabled(selection.isEmpty)
                 Divider().frame(height: 16)
-                Button("Türkiye Tatillerini Ekle", action: addTurkeyHolidays)
+                Button(L("Türkiye Tatillerini Ekle"), action: addTurkeyHolidays)
                 Spacer()
-                Picker("Yıl", selection: $year) {
-                    Text("Tüm Yıllar").tag(Int?.none)
+                Picker(L("Yıl"), selection: $year) {
+                    Text(L("Tüm Yıllar")).tag(Int?.none)
                     ForEach(years, id: \.self) { Text(String($0)).tag(Int?.some($0)) }
                 }
                 .fixedSize()
             }
-            Text(message ?? "Arifeler ve 28 Ekim 13:00'e kadar çalışılan yarım gündür. İleri yıllardaki dini bayramlar hesaplanmış tarihlerdir; resmi duyuruyla karşılaştırın.")
+            Text(message ?? L("Arifeler ve 28 Ekim 13:00'e kadar çalışılan yarım gündür. İleri yıllardaki dini bayramlar hesaplanmış tarihlerdir; resmi duyuruyla karşılaştırın."))
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -241,9 +241,9 @@ struct CalendarSettingsView: View {
         do {
             let missing = try vm.missingTurkeyHolidays(in: exceptions)
             exceptions += missing
-            message = missing.isEmpty ? "Türkiye tatilleri zaten ekli." : "2025-2035 için \(missing.count) kayıt eklendi."
+            message = missing.isEmpty ? L("Türkiye tatilleri zaten ekli.") : L("2025-2035 için \(missing.count) kayıt eklendi.")
         } catch {
-            message = "Türkiye tatilleri yüklenemedi: \(error.localizedDescription)"
+            message = L("Türkiye tatilleri yüklenemedi: \(error.localizedDescription)")
         }
     }
 }
@@ -265,7 +265,7 @@ private struct TimeField: View {
         ), displayedComponents: [.hourAndMinute])
         .labelsHidden()
         .environment(\.timeZone, TimeZone(secondsFromGMT: 0) ?? .current)
-        .environment(\.locale, Locale(identifier: "tr_TR"))
+        .environment(\.locale, AppLanguage.current.locale)
         .fixedSize()
     }
 }
@@ -293,22 +293,22 @@ struct SpecialDayEditor: View {
     var body: some View {
         VStack(spacing: 0) {
             Form {
-                TextField("Ad", text: $draft.name, prompt: Text(isLeave ? "Örn. Yıllık izin" : "Örn. Şirket tatili"))
-                Picker("Tür", selection: $draft.kind) {
+                TextField(L("Ad"), text: $draft.name, prompt: Text(isLeave ? L("Örn. Yıllık izin") : L("Örn. Şirket tatili")))
+                Picker(L("Tür"), selection: $draft.kind) {
                     if isLeave {
-                        Text("Tam Gün").tag(SpecialDayDraft.Kind.holiday)
-                        Text("Yarım Gün").tag(SpecialDayDraft.Kind.halfDay)
+                        Text(L("Tam Gün")).tag(SpecialDayDraft.Kind.holiday)
+                        Text(L("Yarım Gün")).tag(SpecialDayDraft.Kind.halfDay)
                     } else {
-                        ForEach(SpecialDayDraft.Kind.allCases) { Text($0.rawValue).tag($0) }
+                        ForEach(SpecialDayDraft.Kind.allCases) { Text($0.title).tag($0) }
                     }
                 }
-                DatePicker("İlk Gün", selection: day(\.firstDay), displayedComponents: [.date])
-                DatePicker("Son Gün", selection: day(\.lastDay), displayedComponents: [.date])
+                DatePicker(L("İlk Gün"), selection: day(\.firstDay), displayedComponents: [.date])
+                DatePicker(L("Son Gün"), selection: day(\.lastDay), displayedComponents: [.date])
                 if draft.kind == .halfDay {
-                    LabeledContent("Çalışma Bitişi") { TimeField("Çalışma Bitişi", minute: $draft.workUntil) }
+                    LabeledContent(L("Çalışma Bitişi")) { TimeField(L("Çalışma Bitişi"), minute: $draft.workUntil) }
                 }
                 if draft.kind == .working {
-                    Text("Hafta sonuna denk gelse de olağan saatlerle çalışılır.")
+                    Text(L("Hafta sonuna denk gelse de olağan saatlerle çalışılır."))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -321,9 +321,9 @@ struct SpecialDayEditor: View {
                     Text(problem).font(.caption).foregroundStyle(.red)
                 }
                 Spacer()
-                Button("Vazgeç", role: .cancel) { dismiss() }
+                Button(L("Vazgeç"), role: .cancel) { dismiss() }
                     .keyboardShortcut(.cancelAction)
-                Button(isNew ? "Ekle" : "Tamam") {
+                Button(isNew ? L("Ekle") : L("Tamam")) {
                     onSave(draft)
                     dismiss()
                 }

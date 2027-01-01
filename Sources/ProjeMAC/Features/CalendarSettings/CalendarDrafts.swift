@@ -3,7 +3,7 @@ import ProjeMACCore
 
 /// One weekday as edited in the calendar sheet: start, end and at most one break.
 struct DayDraft: Equatable {
-    static let names = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"]
+    static var names: [String] { [L("Pazartesi"), L("Salı"), L("Çarşamba"), L("Perşembe"), L("Cuma"), L("Cumartesi"), L("Pazar")] }
 
     var isWorking: Bool
     var start = 9 * 60
@@ -33,9 +33,9 @@ struct DayDraft: Equatable {
 
     var problem: String? {
         guard isWorking else { return nil }
-        if lastMinute <= start { return "Bitiş, başlangıçtan sonra olmalı." }
+        if lastMinute <= start { return L("Bitiş, başlangıçtan sonra olmalı.") }
         if hasBreak && !(start < breakStart && breakStart < breakEnd && breakEnd < lastMinute) {
-            return "Mola, çalışma saatlerinin içinde olmalı."
+            return L("Mola, çalışma saatlerinin içinde olmalı.")
         }
         return nil
     }
@@ -60,6 +60,7 @@ struct SpecialDayDraft: Identifiable, Equatable {
         case halfDay = "Yarım Gün Tatil"
         case working = "Çalışma Günü"
         var id: String { rawValue }
+        var title: String { L(key: rawValue) }
     }
 
     let id: String
@@ -100,17 +101,17 @@ struct SpecialDayDraft: Identifiable, Equatable {
     /// The kind as shown in a list, with the hour for half days.
     func label(isLeave: Bool = false) -> String {
         switch kind {
-        case .halfDay: return String(format: "Yarım gün (%02d:%02d'e kadar)", workUntil / 60, workUntil % 60)
-        case .holiday: return isLeave ? "Tam gün" : kind.rawValue
-        case .working: return kind.rawValue
+        case .halfDay: return L("Yarım gün (\(String(format: "%02d:%02d", workUntil / 60, workUntil % 60))'e kadar)")
+        case .holiday: return isLeave ? L("Tam gün") : kind.title
+        case .working: return kind.title
         }
     }
 
     var problem: String? {
-        if name.trimmingCharacters(in: .whitespaces).isEmpty { return "Bir ad yazın." }
-        if lastDay < firstDay { return "Son gün, ilk günden önce olamaz." }
-        if lastDay - firstDay > 366 * 86_400 { return "Bir kayıt en fazla bir yıl sürebilir." }
-        if kind == .halfDay && workUntil == 0 { return "Çalışmanın bittiği saati seçin." }
+        if name.trimmingCharacters(in: .whitespaces).isEmpty { return L("Bir ad yazın.") }
+        if lastDay < firstDay { return L("Son gün, ilk günden önce olamaz.") }
+        if lastDay - firstDay > 366 * 86_400 { return L("Bir kayıt en fazla bir yıl sürebilir.") }
+        if kind == .halfDay && workUntil == 0 { return L("Çalışmanın bittiği saati seçin.") }
         return nil
     }
 

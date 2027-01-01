@@ -15,7 +15,7 @@ struct GanttTimelineHeader: View {
         let f = DateFormatter(); f.dateFormat = "d"; f.timeZone = TimeZone(secondsFromGMT: 0); return f
     }()
     private static func formatter(_ format: String) -> DateFormatter {
-        let f = DateFormatter(); f.dateFormat = format; f.locale = Locale(identifier: "tr_TR"); f.timeZone = TimeZone(secondsFromGMT: 0); return f
+        let f = DateFormatter(); f.dateFormat = format; f.locale = AppLanguage.current.locale; f.timeZone = TimeZone(secondsFromGMT: 0); return f
     }
     private let monthFmt = Self.formatter("LLLL yyyy")
     private let shortMonthFmt = Self.formatter("LLL")

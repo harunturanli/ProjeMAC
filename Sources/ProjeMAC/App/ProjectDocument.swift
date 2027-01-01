@@ -30,7 +30,7 @@ public final class ProjectDocument: FileDocument, @unchecked Sendable {
             let project = try makeProject(database)
             self.projectId = project.id
         } catch {
-            fatalError("ProjeMAC başlangıç veritabanı oluşturulamadı: \(error)")
+            fatalError(L("ProjeMAC başlangıç veritabanı oluşturulamadı: \(error)"))
         }
     }
 

@@ -243,7 +243,7 @@ public struct CalendarCalculator: Sendable {
                 comps.year = year; comps.month = fh.month; comps.day = fh.day
                 if let d = cal.date(from: comps) {
                     let s = Int64(d.timeIntervalSince1970)
-                    var holiday = CalendarException(calendarId: calendarId, name: "\(fh.name) (\(year))", startDate: s, endDate: s + 86_399)
+                    var holiday = CalendarException(calendarId: calendarId, name: "\(L(key: fh.name)) (\(year))", startDate: s, endDate: s + 86_399)
                     holiday.intervals = fh.workUntil.map { [WorkingInterval(start: "00:00", end: $0)] }
                     out.append(holiday)
                 }
@@ -253,10 +253,13 @@ public struct CalendarCalculator: Sendable {
             if let sd = df.date(from: rh.start), let ed = df.date(from: rh.end) {
                 let s = Int64(sd.timeIntervalSince1970)
                 let e = Int64(ed.timeIntervalSince1970) + 86_399
-                var eve = CalendarException(calendarId: calendarId, name: "\(rh.name) Arifesi", startDate: s - 86_400, endDate: s - 1)
+                // "Ramazan Bayramı 2027": only the name is translated
+                let title = rh.name.prefix { !$0.isNumber }.trimmingCharacters(in: .whitespaces)
+                let name = L(key: title) + rh.name.dropFirst(title.count)
+                var eve = CalendarException(calendarId: calendarId, name: L("\(name) Arifesi"), startDate: s - 86_400, endDate: s - 1)
                 eve.intervals = [WorkingInterval(start: "00:00", end: payload.eveWorkUntil)]
                 out.append(eve)
-                out.append(CalendarException(calendarId: calendarId, name: rh.name, startDate: s, endDate: e, isWorking: false))
+                out.append(CalendarException(calendarId: calendarId, name: name, startDate: s, endDate: e, isWorking: false))
             }
         }
         return out

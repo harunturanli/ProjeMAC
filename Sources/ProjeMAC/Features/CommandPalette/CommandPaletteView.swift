@@ -16,59 +16,59 @@ struct CommandPaletteView: View {
 
     private var entries: [PaletteEntry] {
         var list: [PaletteEntry] = [
-            PaletteEntry(id: "cmd-new", title: "Yeni Görev Ekle", subtitle: "Komut • Görev", icon: "plus.rectangle") {
+            PaletteEntry(id: "cmd-new", title: L("Yeni Görev Ekle"), subtitle: L("Komut • Görev"), icon: "plus.rectangle") {
                 vm.addTask(type: .task)
             },
-            PaletteEntry(id: "cmd-ms", title: "Kilometre Taşı Ekle", subtitle: "Komut • Görev", icon: "diamond.fill") {
+            PaletteEntry(id: "cmd-ms", title: L("Kilometre Taşı Ekle"), subtitle: L("Komut • Görev"), icon: "diamond.fill") {
                 vm.addTask(type: .milestone)
             },
-            PaletteEntry(id: "cmd-settings", title: "Proje Ayarları (Ad, Başlangıç, Para Birimi)", subtitle: "Komut • Proje", icon: "gearshape") {
+            PaletteEntry(id: "cmd-settings", title: L("Proje Ayarları (Ad, Başlangıç, Para Birimi)"), subtitle: L("Komut • Proje"), icon: "gearshape") {
                 vm.projectSettingsOpen = true
             },
-            PaletteEntry(id: "cmd-calendar", title: "Çalışma Takvimi (Çalışma Saatleri, Tatiller)", subtitle: "Komut • Takvim", icon: "calendar") {
+            PaletteEntry(id: "cmd-calendar", title: L("Çalışma Takvimi (Çalışma Saatleri, Tatiller)"), subtitle: L("Komut • Takvim"), icon: "calendar") {
                 vm.calendarSettingsOpen = true
             },
-            PaletteEntry(id: "cmd-level", title: "Kaynakları Dengele (Aşırı Yükü Gider)", subtitle: "Komut • Kaynak", icon: "chart.bar.doc.horizontal") {
+            PaletteEntry(id: "cmd-level", title: L("Kaynakları Dengele (Aşırı Yükü Gider)"), subtitle: L("Komut • Kaynak"), icon: "chart.bar.doc.horizontal") {
                 Task { await vm.levelResources() }
             },
-            PaletteEntry(id: "cmd-b0", title: "Baseline Kaydet (Slot 0)", subtitle: "Komut • Proje", icon: "flag.checkered") {
+            PaletteEntry(id: "cmd-b0", title: L("Baseline Kaydet (Slot 0)"), subtitle: L("Komut • Proje"), icon: "flag.checkered") {
                 vm.captureBaseline0()
             },
-            PaletteEntry(id: "cmd-tr", title: "Türkiye Resmi Tatillerini Yükle (2025-2035)", subtitle: "Komut • Takvim", icon: "calendar.badge.plus") {
+            PaletteEntry(id: "cmd-tr", title: L("Türkiye Resmi Tatillerini Yükle (2025-2035)"), subtitle: L("Komut • Takvim"), icon: "calendar.badge.plus") {
                 vm.loadTurkeyHolidays()
             },
-            PaletteEntry(id: "cmd-crit", title: "Kritik Yolu Göster / Gizle", subtitle: "Biçim", icon: "flame") {
+            PaletteEntry(id: "cmd-crit", title: L("Kritik Yolu Göster / Gizle"), subtitle: L("Biçim"), icon: "flame") {
                 vm.highlightCriticalPath.toggle()
             },
-            PaletteEntry(id: "cmd-pdf", title: "PDF Dışa Aktar (Çok Sayfalı Vektör)", subtitle: "Baskı • PDF", icon: "doc.richtext") {
+            PaletteEntry(id: "cmd-pdf", title: L("PDF Dışa Aktar (Çok Sayfalı Vektör)"), subtitle: L("Baskı • PDF"), icon: "doc.richtext") {
                 vm.exportPDFDialog()
             },
-            PaletteEntry(id: "cmd-png", title: "PNG Dışa Aktar (Retina)", subtitle: "Baskı • PNG", icon: "photo") {
+            PaletteEntry(id: "cmd-png", title: L("PNG Dışa Aktar (Retina)"), subtitle: L("Baskı • PNG"), icon: "photo") {
                 vm.exportPNGDialog()
             },
-            PaletteEntry(id: "view-dashboard", title: "Görünüm: Dashboard", subtitle: "Görünüm", icon: "chart.pie") {
+            PaletteEntry(id: "view-dashboard", title: L("Görünüm: Dashboard"), subtitle: L("Görünüm"), icon: "chart.pie") {
                 vm.selectedRibbonTab = .dashboard
             },
-            PaletteEntry(id: "view-gantt", title: "Görünüm: Gantt Şeması", subtitle: "Görünüm", icon: "chart.bar.xaxis") {
+            PaletteEntry(id: "view-gantt", title: L("Görünüm: Gantt Şeması"), subtitle: L("Görünüm"), icon: "chart.bar.xaxis") {
                 vm.activeView = .gantt
             },
-            PaletteEntry(id: "view-track", title: "Görünüm: Tracking Gantt", subtitle: "Görünüm", icon: "chart.bar.doc.horizontal") {
+            PaletteEntry(id: "view-track", title: L("Görünüm: Tracking Gantt"), subtitle: L("Görünüm"), icon: "chart.bar.doc.horizontal") {
                 vm.activeView = .trackingGantt
             },
-            PaletteEntry(id: "view-res", title: "Görünüm: Kaynak Sayfası", subtitle: "Görünüm", icon: "person.3") {
+            PaletteEntry(id: "view-res", title: L("Görünüm: Kaynak Sayfası"), subtitle: L("Görünüm"), icon: "person.3") {
                 vm.activeView = .resourceSheet
             }
         ]
-        list.append(PaletteEntry(id: "cmd-customer-info", title: "Firma ve Müşteri Bilgileri (Logo)", subtitle: "Müşteri Çıktısı", icon: "building.2") {
+        list.append(PaletteEntry(id: "cmd-customer-info", title: L("Firma ve Müşteri Bilgileri (Logo)"), subtitle: L("Müşteri Çıktısı"), icon: "building.2") {
             vm.customerInfoOpen = true
         })
         list += CustomerExport.Format.allCases.map { format in
-            PaletteEntry(id: "cmd-customer-\(format.rawValue)", title: "Müşteri Çıktısı: \(format.title)", subtitle: "Maliyetsiz • Müşteri", icon: format.icon) {
+            PaletteEntry(id: "cmd-customer-\(format.rawValue)", title: L("Müşteri Çıktısı: \(format.title)"), subtitle: L("Maliyetsiz • Müşteri"), icon: format.icon) {
                 vm.exportForCustomerDialog(format)
             }
         }
         list += CustomerDashboardPage.formats.map { format in
-            PaletteEntry(id: "cmd-customer-dashboard-\(format.rawValue)", title: "Müşteri Durum Özeti: \(format.title)", subtitle: "Maliyetsiz • Müşteri", icon: "chart.pie") {
+            PaletteEntry(id: "cmd-customer-dashboard-\(format.rawValue)", title: L("Müşteri Durum Özeti: \(format.title)"), subtitle: L("Maliyetsiz • Müşteri"), icon: "chart.pie") {
                 vm.exportDashboardForCustomerDialog(format)
             }
         }
@@ -79,7 +79,7 @@ struct CommandPaletteView: View {
                 PaletteEntry(
                     id: "task-\(task.id)",
                     title: "\(task.wbsCode) \(task.name)",
-                    subtitle: "Görev • \(DurationAndPredecessorParser.formatDuration(task.durationMinutes, hoursPerDay: vm.project.hoursPerDay)) • %\(NumberText.format(task.percentComplete))",
+                    subtitle: L("Görev • \(DurationAndPredecessorParser.formatDuration(task.durationMinutes, hoursPerDay: vm.project.hoursPerDay)) • \(NumberText.percent(task.percentComplete))"),
                     icon: task.taskType == .milestone ? "diamond" : (task.taskType == .summary ? "folder" : "checklist")
                 ) {
                     vm.showTask(task.id)
@@ -104,7 +104,7 @@ struct CommandPaletteView: View {
                 HStack(spacing: 10) {
                     Image(systemName: "magnifyingglass")
                         .foregroundStyle(.secondary)
-                    TextField("Komut, görünüm veya görev ara...", text: $query)
+                    TextField(L("Komut, görünüm veya görev ara..."), text: $query)
                         .textFieldStyle(.plain)
                         .font(.system(size: 14))
                         .focused($isFocused)

@@ -20,36 +20,36 @@ struct ResourceLeaveView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Text("\(resource.name) – İzinler")
+            Text(L("\(resource.name) – İzinler"))
                 .font(.headline)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(20)
             VStack(alignment: .leading, spacing: 10) {
                 Table(shown, selection: $selection) {
-                    TableColumn("Ad", value: \.name)
-                    TableColumn("Tarih") { Text(SpecialDayDraft.dates($0)).monospacedDigit() }.width(165)
-                    TableColumn("Tür") { Text(SpecialDayDraft($0).label(isLeave: true)) }.width(150)
+                    TableColumn(L("Ad"), value: \.name)
+                    TableColumn(L("Tarih")) { Text(SpecialDayDraft.dates($0)).monospacedDigit() }.width(AppLanguage.current == .english ? 190 : 165)
+                    TableColumn(L("Tür")) { Text(SpecialDayDraft($0).label(isLeave: true)) }.width(AppLanguage.current == .french ? 195 : 150)
                 }
                 .contextMenu(forSelectionType: String.self) { ids in
-                    Button("Düzenle…") { edit(ids) }.disabled(ids.count != 1)
-                    Button("Sil") { remove(ids) }.disabled(ids.isEmpty)
+                    Button(L("Düzenle…")) { edit(ids) }.disabled(ids.count != 1)
+                    Button(L("Sil")) { remove(ids) }.disabled(ids.isEmpty)
                 } primaryAction: { edit($0) }
                 .onDeleteCommand { remove(selection) }
                 .overlay {
                     if leaves.isEmpty {
-                        ContentUnavailableView("İzin Yok", systemImage: "calendar", description: Text("Bu kaynağın çalışmayacağı günleri ekleyin."))
+                        ContentUnavailableView(L("İzin Yok"), systemImage: "calendar", description: Text(L("Bu kaynağın çalışmayacağı günleri ekleyin.")))
                     }
                 }
                 HStack(spacing: 8) {
-                    Button("İzin Ekle…") {
+                    Button(L("İzin Ekle…")) {
                         let today = Int64(Date().timeIntervalSince1970)
                         let day = max(vm.project.startDate, today)
-                        edited = SpecialDayDraft(day: day - day % 86_400, name: "Yıllık izin")
+                        edited = SpecialDayDraft(day: day - day % 86_400, name: L("Yıllık izin"))
                     }
-                    Button("Düzenle…") { edit(selection) }.disabled(selection.count != 1)
-                    Button("Sil") { remove(selection) }.disabled(selection.isEmpty)
+                    Button(L("Düzenle…")) { edit(selection) }.disabled(selection.count != 1)
+                    Button(L("Sil")) { remove(selection) }.disabled(selection.isEmpty)
                 }
-                Text("Bu günlere denk gelen görevler uyarılır. \"Kaynakları Dengele\" onları izin sonrasına erteler.")
+                Text(L("Bu günlere denk gelen görevler uyarılır. \"Kaynakları Dengele\" onları izin sonrasına erteler."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -58,9 +58,9 @@ struct ResourceLeaveView: View {
             Divider()
             HStack {
                 Spacer()
-                Button("Vazgeç", role: .cancel) { dismiss() }
+                Button(L("Vazgeç"), role: .cancel) { dismiss() }
                     .keyboardShortcut(.cancelAction)
-                Button("Kaydet") {
+                Button(L("Kaydet")) {
                     vm.updateLeaves(of: resource.id, leaves)
                     dismiss()
                 }

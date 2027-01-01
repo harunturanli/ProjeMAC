@@ -48,23 +48,24 @@ public enum SpreadsheetIO {
     public static func detectMapping(inCSV csvText: String) -> SpreadsheetColumnMapping? {
         guard let header = parseCSV(csvText).first else { return nil }
         let titles = header.map(SearchText.normalize)
-        func column(_ names: String...) -> Int? {
-            let wanted = names.map(SearchText.normalize)
+        // `key` is a title this app exports, in any language; the others come from other programs
+        func column(_ key: String, _ others: String...) -> Int? {
+            let wanted = (LocalizedText.allLanguages(key) + others).map(SearchText.normalize)
             return titles.firstIndex { wanted.contains($0) }
         }
 
-        guard let name = column("görev adı", "görev", "ad", "name", "task name", "task") else { return nil }
+        guard let name = column("Görev Adı", "görev", "ad", "name", "task", "vorgang", "aufgabe", "tâche", "nom") else { return nil }
         return SpreadsheetColumnMapping(
             nameColumn: name,
-            durationColumn: column("süre", "duration"),
-            wbsColumn: column("wbs"),
-            predecessorsColumn: column("öncüller", "öncül", "predecessors"),
-            percentColumn: column("% tamamlanma", "tamamlanma", "% complete"),
-            fixedCostColumn: column("sabit maliyet", "fixed cost"),
-            startColumn: column("başlangıç", "start"),
-            modeColumn: column("planlama"),
-            constraintColumn: column("kısıt", "constraint type"),
-            constraintDateColumn: column("kısıt tarihi", "constraint date")
+            durationColumn: column("Süre"),
+            wbsColumn: column("WBS"),
+            predecessorsColumn: column("Öncüller", "öncül"),
+            percentColumn: column("% Tamamlanma", "tamamlanma"),
+            fixedCostColumn: column("Sabit Maliyet"),
+            startColumn: column("Başlangıç"),
+            modeColumn: column("Planlama"),
+            constraintColumn: column("Kısıt", "constraint type"),
+            constraintDateColumn: column("Kısıt Tarihi")
         )
     }
 
@@ -162,11 +163,11 @@ public enum SpreadsheetIO {
             guard !name.isEmpty else { continue }
 
             func cell(_ column: Int?) -> String { column.flatMap { $0 < row.count ? row[$0] : nil } ?? "" }
-            func problem(_ text: String) { problems.append("\(tasks.count + 1). görev (\(name)): \(text)") }
+            func problem(_ text: String) { problems.append(L("\(tasks.count + 1). görev (\(name)): \(text)")) }
 
             let durText = cell(mapping.durationColumn)
             let parsedDuration = DurationAndPredecessorParser.parseDurationMinutes(durText, hoursPerDay: hoursPerDay).flatMap { $0 < 0 ? nil : $0 }
-            if parsedDuration == nil && !durText.isEmpty { problem("süre anlaşılamadı, 1 gün yazıldı: \(durText)") }
+            if parsedDuration == nil && !durText.isEmpty { problem(L("süre anlaşılamadı, 1 gün yazıldı: \(durText)")) }
             let durMin = parsedDuration ?? Int((hoursPerDay * 60).rounded())
 
             let wbs = mapping.wbsColumn.flatMap { $0 < row.count ? row[$0] : nil } ?? "\(idx + 1)"
@@ -174,11 +175,11 @@ public enum SpreadsheetIO {
 
             let pctText = cell(mapping.percentColumn)
             let pct = NumberText.parse(pctText)
-            if pct == nil && !pctText.isEmpty { problem("yüzde anlaşılamadı: \(pctText)") }
+            if pct == nil && !pctText.isEmpty { problem(L("yüzde anlaşılamadı: \(pctText)")) }
 
             let costText = cell(mapping.fixedCostColumn)
             let cost = NumberText.parse(costText)
-            if cost == nil && !costText.isEmpty { problem("sabit maliyet anlaşılamadı: \(costText)") }
+            if cost == nil && !costText.isEmpty { problem(L("sabit maliyet anlaşılamadı: \(costText)")) }
 
             let constraintText = cell(mapping.constraintColumn)
             let constraintDateText = cell(mapping.constraintDateColumn)
@@ -186,18 +187,18 @@ public enum SpreadsheetIO {
             let constraintDate = dateTime.date(from: constraintDateText).map { Int64($0.timeIntervalSince1970) }
                 ?? DateText.parse(constraintDateText, defaultYear: 2000)
             if !constraintText.isEmpty && ConstraintType(rawValue: constraintText.uppercased()) == nil {
-                problem("kısıt anlaşılamadı: \(constraintText)")
+                problem(L("kısıt anlaşılamadı: \(constraintText)"))
             } else if constraint != .ASAP && constraint != .ALAP && constraintDate == nil {
-                problem("kısıt tarihi anlaşılamadı: \(constraintDateText)")
+                problem(L("kısıt tarihi anlaşılamadı: \(constraintDateText)"))
                 constraint = .ASAP
             }
 
-            let isManual = SearchText.normalize(cell(mapping.modeColumn)) == SearchText.normalize("manuel")
+            let isManual = LocalizedText.allLanguages("Manuel").map(SearchText.normalize).contains(SearchText.normalize(cell(mapping.modeColumn)))
             let startText = cell(mapping.startColumn)
             let manualStart = isManual
                 ? dateTime.date(from: startText + " 00:00").map { Int64($0.timeIntervalSince1970) } ?? DateText.parse(startText, defaultYear: 2000)
                 : nil
-            if isManual && manualStart == nil { problem("başlangıç anlaşılamadı: \(startText)") }
+            if isManual && manualStart == nil { problem(L("başlangıç anlaşılamadı: \(startText)")) }
 
             predStrings.append(cell(mapping.predecessorsColumn))
 
@@ -234,15 +235,15 @@ public enum SpreadsheetIO {
         // Resolve dependencies
         var deps: [TaskDependency] = []
         for (i, predStr) in predStrings.enumerated() where i < tasks.count && !predStr.isEmpty {
-            func problem(_ text: String) { problems.append("\(i + 1). görev (\(tasks[i].name)): \(text)") }
+            func problem(_ text: String) { problems.append(L("\(i + 1). görev (\(tasks[i].name)): \(text)")) }
             let parsed = DurationAndPredecessorParser.parsePredecessors(predStr, hoursPerDay: hoursPerDay)
             if DurationAndPredecessorParser.parsePredecessorsStrictly(predStr, hoursPerDay: hoursPerDay) == nil {
-                problem("öncül anlaşılamadı: \(predStr)")
+                problem(L("öncül anlaşılamadı: \(predStr)"))
             }
             for item in parsed {
                 let pIdx = item.rowNumber - 1
                 guard pIdx >= 0 && pIdx < tasks.count && pIdx != i else {
-                    problem("öncül satırı kullanılamıyor: \(item.rowNumber)")
+                    problem(L("öncül satırı kullanılamıyor: \(item.rowNumber)"))
                     continue
                 }
                 deps.append(
@@ -268,7 +269,8 @@ public enum SpreadsheetIO {
         return f
     }
 
-    /// Exports tasks to UTF-8 BOM CSV (opens cleanly in Excel with Turkish characters).
+    /// Exports tasks to UTF-8 BOM CSV, which Excel opens with all letters intact. Excel expects commas in English and
+    /// semicolons in the languages that write decimals with a comma.
     public static func exportCSV(
         project: Project,
         tasks: [TaskItem],
@@ -279,15 +281,21 @@ public enum SpreadsheetIO {
         let dateTime = exportDateFormatter("yyyy-MM-dd HH:mm")
         let rowMap = Dictionary(uniqueKeysWithValues: tasks.enumerated().map { ($1.id, $0 + 1) })
 
+        let delimiter = AppLanguage.current == .english ? "," : ";"
         func csvCell(_ raw: String) -> String {
-            if raw.contains(";") || raw.contains("\"") || raw.contains("\n") {
+            if raw.contains(delimiter) || raw.contains("\"") || raw.contains("\n") {
                 return "\"\(raw.replacingOccurrences(of: "\"", with: "\"\""))\""
             }
             return raw
         }
 
-        var lines: [String] = ["ID;WBS;Görev Adı;Tür;Süre;Başlangıç;Bitiş;Öncüller;% Tamamlanma"
-            + (includesCosts ? ";Maliyet (\(project.currencyCode));Sabit Maliyet;Planlama;Kısıt;Kısıt Tarihi" : "")]
+        var titles = [
+            "ID", L("WBS"), L("Görev Adı"), L("Tür"), L("Süre"), L("Başlangıç"), L("Bitiş"), L("Öncüller"), L("% Tamamlanma")
+        ]
+        if includesCosts {
+            titles += [L("Maliyet (\(project.currencyCode))"), L("Sabit Maliyet"), L("Planlama"), L("Kısıt"), L("Kısıt Tarihi")]
+        }
+        var lines = [titles.map(csvCell).joined(separator: delimiter)]
         for (idx, t) in tasks.enumerated() {
             let dur = DurationAndPredecessorParser.formatDuration(t.durationMinutes, hoursPerDay: project.hoursPerDay)
             let start = df.string(from: Date(timeIntervalSince1970: TimeInterval(t.startDate)))
@@ -302,7 +310,7 @@ public enum SpreadsheetIO {
             let isPlain = t.constraintType == .ASAP || t.constraintType == .ALAP
             let internals = includesCosts ? [
                 String(format: "%.2f", t.fixedCost + t.calculatedCost), String(format: "%.2f", t.fixedCost),
-                t.schedulingMode == .manual ? "Manuel" : "",
+                t.schedulingMode == .manual ? L("Manuel") : "",
                 t.constraintType == .ASAP ? "" : t.constraintType.rawValue,
                 isPlain ? "" : t.constraintDate.map { dateTime.string(from: Date(timeIntervalSince1970: TimeInterval($0))) } ?? ""
             ] : []
@@ -315,8 +323,8 @@ public enum SpreadsheetIO {
                 start,
                 end,
                 csvCell(preds),
-                "\(NumberText.format(t.percentComplete))%"
-            ] + internals).joined(separator: ";"))
+                csvCell("\(NumberText.format(t.percentComplete))%")
+            ] + internals).joined(separator: delimiter))
         }
 
         var data = Data([0xEF, 0xBB, 0xBF])

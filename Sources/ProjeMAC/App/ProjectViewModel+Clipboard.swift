@@ -22,7 +22,7 @@ extension ProjectViewModel {
 
     public func cutSelectedTasks() {
         guard writeClip(isCut: true) else { return }
-        deleteSelectedTask(undoLabel: "Kes")
+        deleteSelectedTask(undoLabel: L("Kes"))
     }
 
     @discardableResult
@@ -48,7 +48,7 @@ extension ProjectViewModel {
     }
 
     /// Tab-separated rows for Excel, Numbers or a mail.
-    private func plainText(of tasks: [TaskItem]) -> String {
+    func plainText(of tasks: [TaskItem]) -> String {
         let rows = tasks.map { t in
             [
                 t.wbsCode, t.name.replacingOccurrences(of: "[\\t\\r\\n]+", with: " ", options: .regularExpression),
@@ -56,14 +56,14 @@ extension ProjectViewModel {
                 DateText.format(t.startDate), DateText.format(t.endDate), "\(NumberText.format(t.percentComplete))%"
             ].joined(separator: "\t")
         }
-        return (["WBS\tGörev Adı\tSüre\tBaşlangıç\tBitiş\t%"] + rows).joined(separator: "\n")
+        return ([L("WBS\tGörev Adı\tSüre\tBaşlangıç\tBitiş\t%")] + rows).joined(separator: "\n")
     }
 
     /// Inserts the copied tasks below the selection, on its level.
     public func pasteTasks() {
         guard let data = pasteboard.data(forType: Self.clipType),
               let clip = try? JSONDecoder().decode(TaskClip.self, from: data), !clip.tasks.isEmpty else { return }
-        recordUndo("Yapıştır")
+        recordUndo(L("Yapıştır"))
 
         // Cut tasks return as the same tasks. Pasted once more, or after undoing the cut, they are copies.
         let existing = Set(tasks.map(\.id))

@@ -8,7 +8,7 @@ struct InspectorView: View {
         let f = DateFormatter()
         f.dateStyle = .medium
         f.timeStyle = .short
-        f.locale = Locale(identifier: "tr_TR")
+        f.locale = AppLanguage.current.locale
         f.timeZone = TimeZone(secondsFromGMT: 0)
         return f
     }()
@@ -16,7 +16,7 @@ struct InspectorView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                Label(vm.selectedTask.map { "\($0.wbsCode) \($0.name)" } ?? "Görev Detayı", systemImage: "slider.horizontal.3")
+                Label(vm.selectedTask.map { "\($0.wbsCode) \($0.name)" } ?? L("Görev Detayı"), systemImage: "slider.horizontal.3")
                     .font(.system(size: 13, weight: .semibold))
                     .lineLimit(1)
                 Spacer()
@@ -35,43 +35,43 @@ struct InspectorView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 10) {
                         if vm.selectedTaskIds.count > 1 {
-                            Text("\(vm.selectedTaskIds.count) görev seçili. Buradaki alanlar yalnızca \(task.wbsCode) numaralı görevi değiştirir.")
+                            Text(L("\(vm.selectedTaskIds.count) görev seçili. Buradaki alanlar yalnızca \(task.wbsCode) numaralı görevi değiştirir."))
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
-                        card("Görev Adı") {
-                            CommitField("Görev Adı", value: task.name) { vm.updateTaskName(id: task.id, name: $0) }
+                        card(L("Görev Adı")) {
+                            CommitField(L("Görev Adı"), value: task.name) { vm.updateTaskName(id: task.id, name: $0) }
                                 .id("name-\(task.id)")
                         }
 
                         HStack(spacing: 10) {
-                            card("Süre") {
+                            card(L("Süre")) {
                                 CommitField("5g", value: durationText(task)) { vm.updateTaskDuration(id: task.id, text: $0) }
                                     .disabled(task.taskType == .summary)
                                     .id("duration-\(task.id)")
                             }
-                            card("Öncüller") {
-                                CommitField("2FS+1g", value: predecessorsText(task)) { vm.updatePredecessors(for: task.id, text: $0) }
+                            card(L("Öncüller")) {
+                                CommitField(L("2FS+1g"), value: predecessorsText(task)) { vm.updatePredecessors(for: task.id, text: $0) }
                                     .disabled(task.taskType == .summary)
                                     .id("predecessors-\(task.id)")
                             }
                         }
 
-                        card("Çizelge") {
-                            infoRow("Başlangıç", dateFmt.string(from: Date(timeIntervalSince1970: TimeInterval(task.startDate))))
-                            infoRow("Bitiş", dateFmt.string(from: Date(timeIntervalSince1970: TimeInterval(task.endDate))))
-                            infoRow("Toplam Bolluk", DurationAndPredecessorParser.formatDuration(task.totalSlackMinutes, hoursPerDay: vm.project.hoursPerDay))
+                        card(L("Çizelge")) {
+                            infoRow(L("Başlangıç"), dateFmt.string(from: Date(timeIntervalSince1970: TimeInterval(task.startDate))))
+                            infoRow(L("Bitiş"), dateFmt.string(from: Date(timeIntervalSince1970: TimeInterval(task.endDate))))
+                            infoRow(L("Toplam Bolluk"), DurationAndPredecessorParser.formatDuration(task.totalSlackMinutes, hoursPerDay: vm.project.hoursPerDay))
                             if task.isCritical {
-                                Text("Kritik Yol")
+                                Text(L("Kritik Yol"))
                                     .font(.caption.weight(.medium))
                                     .foregroundStyle(.red)
                                     .chipBackground(.red)
                             }
                         }
 
-                        card("Kısıt") {
-                            Picker("Kısıt", selection: Binding(
+                        card(L("Kısıt")) {
+                            Picker(L("Kısıt"), selection: Binding(
                                 get: { task.constraintType },
                                 set: { newType in
                                     vm.updateTaskField(id: task.id) { t in
@@ -93,7 +93,7 @@ struct InspectorView: View {
 
                             if task.constraintType != .ASAP && task.constraintType != .ALAP {
                                 DatePicker(
-                                    "Kısıt Tarihi",
+                                    L("Kısıt Tarihi"),
                                     selection: Binding(
                                         get: { Date(timeIntervalSince1970: TimeInterval(task.constraintDate ?? task.startDate)) },
                                         set: { d in
@@ -108,16 +108,16 @@ struct InspectorView: View {
                         }
 
                         if task.taskType != .summary {
-                            card("Kaynak Atamaları") {
+                            card(L("Kaynak Atamaları")) {
                                 ForEach(vm.assignments.filter { $0.taskId == task.id }) { asg in
                                     if let res = vm.resources.first(where: { $0.id == asg.resourceId }) {
                                         let isWork = res.resourceType == .work
                                         HStack(spacing: 5) {
                                             Text(res.name).font(.caption).lineLimit(1)
                                             Spacer(minLength: 4)
-                                            CommitField("Miktar", value: NumberText.format(isWork ? asg.units * 100 : asg.units)) { text in
+                                            CommitField(L("Miktar"), value: NumberText.format(isWork ? asg.units * 100 : asg.units)) { text in
                                                 guard let v = NumberText.parse(text), v > 0, v <= 1_000_000_000 else {
-                                                    vm.showToast("Miktar anlaşılamadı: \(text)")
+                                                    vm.showToast(L("Miktar anlaşılamadı: \(text)"))
                                                     return
                                                 }
                                                 vm.setAssignmentUnits(id: asg.id, units: isWork ? v / 100 : v)
@@ -126,27 +126,27 @@ struct InspectorView: View {
                                             .controlSize(.small)
                                             .multilineTextAlignment(.trailing)
                                             .frame(width: 52)
-                                            .help(isWork ? "Çalışma süresinin yüzdesi" : "Kullanılan miktar")
-                                            Text(isWork ? "%" : "birim").font(.caption).foregroundStyle(.secondary)
+                                            .help(isWork ? L("Çalışma süresinin yüzdesi") : L("Kullanılan miktar"))
+                                            Text(isWork ? "%" : L("birim")).font(.caption).foregroundStyle(.secondary)
                                             Button(role: .destructive) {
                                                 vm.removeAssignment(id: asg.id)
                                             } label: { Image(systemName: "xmark").font(.system(size: 8, weight: .bold)) }
                                             .buttonStyle(.plain)
-                                            .help("Atamayı Kaldır")
+                                            .help(L("Atamayı Kaldır"))
                                         }
                                         .id(asg.id)
                                         .chipBackground(.secondary)
                                         ForEach(vm.overloads.filter { $0.resourceId == res.id && $0.taskIds.contains(task.id) }) { overload in
-                                            Text("\(overload.isLeave ? "İzin çakışması" : "Aşırı yük"), \(vm.describe(overload))")
+                                            Text("\(overload.isLeave ? L("İzin çakışması") : L("Aşırı yük")), \(vm.describe(overload))")
                                                 .font(.caption)
                                                 .foregroundStyle(.red)
                                                 .fixedSize(horizontal: false, vertical: true)
                                         }
                                     }
                                 }
-                                Menu("Kaynak Ata") {
+                                Menu(L("Kaynak Ata")) {
                                     ForEach(vm.resources) { res in
-                                        Button("\(res.name) (\(CurrencyText.format(res.standardRate, currencyCode: vm.project.currencyCode))/\(res.resourceType == .work ? "s" : "birim"))") {
+                                        Button("\(res.name) (\(CurrencyText.format(res.standardRate, currencyCode: vm.project.currencyCode))\(res.resourceType == .work ? L("/sa") : L("/birim")))") {
                                             vm.assignResource(resourceId: res.id, to: task.id, units: 1.0)
                                         }
                                     }
@@ -157,10 +157,10 @@ struct InspectorView: View {
                             }
                         }
 
-                        card("Maliyet") {
+                        card(L("Maliyet")) {
                             Text(CurrencyText.format(task.fixedCost + task.calculatedCost, currencyCode: vm.project.currencyCode))
                             HStack {
-                                Text("Sabit Maliyet").font(.caption).foregroundStyle(.secondary)
+                                Text(L("Sabit Maliyet")).font(.caption).foregroundStyle(.secondary)
                                 CommitField("0", value: NumberText.format(task.fixedCost)) { vm.updateFixedCost(id: task.id, text: $0) }
                                     .textFieldStyle(.roundedBorder)
                                     .multilineTextAlignment(.trailing)
@@ -168,7 +168,7 @@ struct InspectorView: View {
                             }
                         }
 
-                        card("İlerleme") {
+                        card(L("İlerleme")) {
                             HStack {
                                 Slider(
                                     value: Binding(
@@ -185,7 +185,7 @@ struct InspectorView: View {
                             }
                         }
 
-                        card("Notlar") {
+                        card(L("Notlar")) {
                             CommitEditor(value: task.notes ?? "") { text in
                                 vm.updateTaskField(id: task.id) { $0.notes = text.isEmpty ? nil : text }
                             }
@@ -203,7 +203,7 @@ struct InspectorView: View {
             } else {
                 VStack {
                     Spacer()
-                    Text("Düzenlemek için bir görev seçin.")
+                    Text(L("Düzenlemek için bir görev seçin."))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     Spacer()

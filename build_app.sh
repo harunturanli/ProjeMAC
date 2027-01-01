@@ -34,6 +34,15 @@ cat > "${DIST_DIR}/${APP_BUNDLE}/Contents/Info.plist" << 'PLIST'
   <string>ProjeMAC</string>
   <key>CFBundleDisplayName</key>
   <string>ProjeMAC</string>
+  <key>CFBundleDevelopmentRegion</key>
+  <string>en</string>
+  <key>CFBundleLocalizations</key>
+  <array>
+    <string>tr</string>
+    <string>en</string>
+    <string>de</string>
+    <string>fr</string>
+  </array>
   <key>CFBundlePackageType</key>
   <string>APPL</string>
   <key>CFBundleShortVersionString</key>

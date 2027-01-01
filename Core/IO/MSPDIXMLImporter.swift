@@ -23,8 +23,8 @@ public enum MSPDIXMLImporter {
             NSError(domain: "MSPDIXMLImporter", code: 1, userInfo: [NSLocalizedDescriptionKey: text])
         }
         let isReadable = parser.parse()
-        guard delegate.isProjectFile != false else { throw failure("Bu dosya bir MS Project XML dosyası değil.") }
-        guard isReadable else { throw failure("Dosya bozuk ya da XML değil.") }
+        guard delegate.isProjectFile != false else { throw failure(L("Bu dosya bir MS Project XML dosyası değil.")) }
+        guard isReadable else { throw failure(L("Dosya bozuk ya da XML değil.")) }
         return delegate.buildBundle()
     }
 
@@ -34,7 +34,7 @@ public enum MSPDIXMLImporter {
         private var stack: [String] = []
         private var textBuffer = ""
 
-        private var projectName = "İçe Aktarılan Proje"
+        private var projectName = L("İçe Aktarılan Proje")
         private var projectStart: Int64 = Int64(Date().timeIntervalSince1970)
         private var currencyCode = "TRY"
         private var hoursPerDay = 8.0
@@ -149,7 +149,7 @@ public enum MSPDIXMLImporter {
                 switch elementName {
                 case "UID": curTask?.uid = Int(val) ?? 0
                 case "Name": curTask?.name = val
-                case "WBS": curTask?.wbs = val
+                case L("WBS"): curTask?.wbs = val
                 case "OutlineLevel": curTask?.outlineLevel = Int(val) ?? 1
                 case "Start": curTask?.start = parseDate(val) ?? projectStart
                 case "Finish": curTask?.finish = parseDate(val) ?? projectStart
@@ -165,7 +165,7 @@ public enum MSPDIXMLImporter {
                 case "Notes": curTask?.notes = val
                 case "Task":
                     if var t = curTask, t.uid > 0, !t.isBlankRow {
-                        if t.name.isEmpty { t.name = "Adsız görev" }
+                        if t.name.isEmpty { t.name = L("Adsız görev") }
                         tasks.append(t)
                     }
                     curTask = nil

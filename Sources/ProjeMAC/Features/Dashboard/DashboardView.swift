@@ -23,8 +23,8 @@ struct DashboardView: View {
                 }
             } else {
                 ContentUnavailableView(
-                    "Gösterilecek veri yok", systemImage: "chart.bar.xaxis",
-                    description: Text("Görev ekledikçe projenin durumu burada özetlenir.")
+                    L("Gösterilecek veri yok"), systemImage: "chart.bar.xaxis",
+                    description: Text(L("Görev ekledikçe projenin durumu burada özetlenir."))
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -34,8 +34,8 @@ struct DashboardView: View {
 
     private func money(_ amount: Double) -> String { CurrencyText.format(amount, currencyCode: vm.project.currencyCode) }
 
-    private var baselineName: String { isForCustomer ? "İlk plan" : "Baseline" }
-    private var comparedToBaseline: String { isForCustomer ? "İlk plana göre" : "Baseline'a göre" }
+    private var baselineName: String { isForCustomer ? L("İlk plan") : L("Baseline") }
+    private var comparedToBaseline: String { isForCustomer ? L("İlk plana göre") : L("Baseline'a göre") }
 
     /// What a customer may see of the page.
     func customerPage(_ s: DashboardSummary, width: CGFloat) -> some View {
@@ -45,12 +45,12 @@ struct DashboardView: View {
                 grid([
                     finishTile(s), remainingTile(s),
                     DashboardTile(
-                        icon: "checklist", title: "Tamamlanan İş", value: "\(s.counts[.done] ?? 0) / \(s.taskCount + s.milestoneCount)",
-                        note: "Kilometre taşları dahil"
+                        icon: "checklist", title: L("Tamamlanan İş"), value: "\(s.counts[.done] ?? 0) / \(s.taskCount + s.milestoneCount)",
+                        note: L("Kilometre taşları dahil")
                     ),
                     DashboardTile(
-                        icon: "flag", title: "Sıradaki Kilometre Taşı", value: next.map { DateText.format($0.date) } ?? "–",
-                        note: next?.name ?? (s.milestones.isEmpty ? "Kilometre taşı yok" : "Hepsi tamamlandı")
+                        icon: "flag", title: L("Sıradaki Kilometre Taşı"), value: next.map { DateText.format($0.date) } ?? "–",
+                        note: next?.name ?? (s.milestones.isEmpty ? L("Kilometre taşı yok") : L("Hepsi tamamlandı"))
                     )
                 ], columns: 2)
             }
@@ -62,7 +62,7 @@ struct DashboardView: View {
     }
 
     private func curveCard(_ s: DashboardSummary) -> some View {
-        DashboardCard(title: "İlerleme Eğrisi", subtitle: "Takvime göre bitmiş olması gereken iş oranı") {
+        DashboardCard(title: L("İlerleme Eğrisi"), subtitle: L("Takvime göre bitmiş olması gereken iş oranı")) {
             ProgressCurveView(summary: s, baselineName: baselineName)
         }
     }
@@ -102,20 +102,26 @@ struct DashboardView: View {
 
     private func verdict(_ s: DashboardSummary) -> (icon: String, color: Color, text: String) {
         let difference = Int(s.percent.rounded()) - Int(s.plannedPercent.rounded())
-        if s.percent >= 100 { return ("checkmark.circle.fill", DashboardColor.good, "Proje tamamlandı") }
-        if s.now < s.start, s.percent == 0 { return ("calendar", DashboardColor.neutral, "\(DateText.format(s.start)) tarihinde başlıyor") }
-        if difference < -1 { return ("exclamationmark.triangle.fill", DashboardColor.critical, "Planın \(-difference) puan gerisinde") }
-        if difference > 1 { return ("arrow.up.circle.fill", DashboardColor.good, "Planın \(difference) puan önünde") }
-        return ("checkmark.circle.fill", DashboardColor.good, "Plana uygun ilerliyor")
+        if s.percent >= 100 { return ("checkmark.circle.fill", DashboardColor.good, L("Proje tamamlandı")) }
+        if s.now < s.start, s.percent == 0 { return ("calendar", DashboardColor.neutral, L("\(DateText.format(s.start)) tarihinde başlıyor")) }
+        if difference < -1 { return ("exclamationmark.triangle.fill", DashboardColor.critical, L("Planın \(-difference) puan gerisinde")) }
+        if difference > 1 { return ("arrow.up.circle.fill", DashboardColor.good, L("Planın \(difference) puan önünde")) }
+        return ("checkmark.circle.fill", DashboardColor.good, L("Plana uygun ilerliyor"))
+    }
+
+    private func expected(_ s: DashboardSummary) -> String {
+        let percent = DashboardText.percent(s.plannedPercent)
+        if !s.hasBaseline { return L("Beklenen: \(percent) (takvime göre)") }
+        return isForCustomer ? L("Beklenen: \(percent) (ilk plana göre)") : L("Beklenen: \(percent) (baseline'a göre)")
     }
 
     private func hero(_ s: DashboardSummary) -> some View {
         let state = verdict(s)
-        return DashboardCard(title: "Tamamlanma", subtitle: "\(DateText.format(s.now)) itibarıyla") {
+        return DashboardCard(title: L("Tamamlanma"), subtitle: L("\(DateText.format(s.now)) itibarıyla")) {
             VStack(alignment: .leading, spacing: 12) {
                 Text(DashboardText.percent(s.percent)).font(.system(size: 60, weight: .bold)).lineLimit(1)
                 DashboardMeter(value: s.percent / 100, height: 12, mark: s.plannedPercent / 100)
-                Text("Beklenen: \(DashboardText.percent(s.plannedPercent)) (\(s.hasBaseline ? (isForCustomer ? "ilk plana" : "baseline'a") : "takvime") göre)")
+                Text(expected(s))
                     .font(.system(size: 11)).foregroundStyle(.secondary)
                 Label { Text(state.text) } icon: { Image(systemName: state.icon).foregroundStyle(state.color) }
                     .font(.system(size: 13, weight: .medium))
@@ -126,8 +132,8 @@ struct DashboardView: View {
     private func finishTile(_ s: DashboardSummary) -> DashboardTile {
         let moved = s.finishVarianceMinutes.map { DashboardText.days($0, perDay: vm.project.minutesPerDay) }
         return DashboardTile(
-            icon: "flag.checkered", title: "Bitiş", value: DateText.format(s.finish),
-            note: moved.map { $0.map { "\(comparedToBaseline) \($0)" } ?? "\(baselineName) ile aynı" } ?? "Başlangıç: \(DateText.format(s.start))",
+            icon: "flag.checkered", title: L("Bitiş"), value: DateText.format(s.finish),
+            note: moved.map { $0.map { "\(comparedToBaseline) \($0)" } ?? (isForCustomer ? L("İlk plan ile aynı") : L("Baseline ile aynı")) } ?? L("Başlangıç: \(DateText.format(s.start))"),
             alert: (s.finishVarianceMinutes ?? 0) > 0 ? .warning : nil
         )
     }
@@ -135,31 +141,31 @@ struct DashboardView: View {
     private func remainingTile(_ s: DashboardSummary) -> DashboardTile {
         let isOver = s.now > s.finish && s.percent < 100
         return DashboardTile(
-            icon: "hourglass", title: "Kalan Süre", value: s.percent >= 100 ? "Bitti" : isOver ? "Süre doldu" : "\(s.remainingDays) iş günü",
-            note: isOver ? "Bitiş tarihi geçti, açık işler var" : "Bitişe kadarki çalışma günleri", alert: isOver ? .critical : nil
+            icon: "hourglass", title: L("Kalan Süre"), value: s.percent >= 100 ? L("Bitti") : isOver ? L("Süre doldu") : L("\(s.remainingDays) iş günü"),
+            note: isOver ? L("Bitiş tarihi geçti, açık işler var") : L("Bitişe kadarki çalışma günleri"), alert: isOver ? .critical : nil
         )
     }
 
     private func tiles(_ s: DashboardSummary, isWide: Bool) -> some View {
         let late = s.counts[.late] ?? 0
-        let costMoved = s.costVariance.map { abs($0) < 0.5 ? "Baseline ile aynı" : "Baseline'a göre \($0 > 0 ? "+" : "−")\(money(abs($0)))" }
+        let costMoved = s.costVariance.map { abs($0) < 0.5 ? L("Baseline ile aynı") : L("Baseline'a göre \($0 > 0 ? "+" : "−")\(money(abs($0)))") }
         return grid([
             finishTile(s), remainingTile(s),
             DashboardTile(
-                icon: "banknote", title: "Toplam Maliyet", value: money(s.cost), note: costMoved ?? "Biten işin payı: \(money(s.earnedCost))",
+                icon: "banknote", title: L("Toplam Maliyet"), value: money(s.cost), note: costMoved ?? L("Biten işin payı: \(money(s.earnedCost))"),
                 alert: (s.costVariance ?? 0) >= 0.5 ? .warning : nil
             ),
             DashboardTile(
-                icon: "checklist", title: "Görevler", value: "\(s.taskCount)",
-                note: s.milestoneCount == 0 ? "Kilometre taşı yok" : "ve \(s.milestoneCount) kilometre taşı"
+                icon: "checklist", title: L("Görevler"), value: "\(s.taskCount)",
+                note: s.milestoneCount == 0 ? L("Kilometre taşı yok") : L("ve \(s.milestoneCount) kilometre taşı")
             ),
             DashboardTile(
-                icon: "clock.badge.exclamationmark", title: "Geciken", value: "\(late)",
-                note: late == 0 ? "Bitiş tarihi geçen iş yok" : "Bitiş tarihi geçti, tamamlanmadı", alert: late > 0 ? .critical : nil
+                icon: "clock.badge.exclamationmark", title: L("Geciken"), value: "\(late)",
+                note: late == 0 ? L("Bitiş tarihi geçen iş yok") : L("Bitiş tarihi geçti, tamamlanmadı"), alert: late > 0 ? .critical : nil
             ),
             DashboardTile(
-                icon: "flame", title: "Açık Kritik İş", value: "\(s.openCriticalCount)",
-                note: s.openCriticalCount == 0 ? "Kritik yolda açık iş yok" : "Gecikirse bitiş tarihi kayar"
+                icon: "flame", title: L("Açık Kritik İş"), value: "\(s.openCriticalCount)",
+                note: s.openCriticalCount == 0 ? L("Kritik yolda açık iş yok") : L("Gecikirse bitiş tarihi kayar")
             )
         ], columns: isWide ? 3 : 2)
     }
@@ -177,7 +183,7 @@ struct DashboardView: View {
     private func statusCard(_ s: DashboardSummary) -> some View {
         let total = max(1, s.counts.values.reduce(0, +))
         let shown = DashboardSummary.Status.allCases.filter { (s.counts[$0] ?? 0) > 0 }
-        return DashboardCard(title: "Görev Durumu", subtitle: "Kilometre taşları dahil, özet görevler hariç") {
+        return DashboardCard(title: L("Görev Durumu"), subtitle: L("Kilometre taşları dahil, özet görevler hariç")) {
             GeometryReader { geo in
                 let usable = geo.size.width - CGFloat(max(0, shown.count - 1)) * 2
                 HStack(spacing: 2) {
@@ -194,7 +200,7 @@ struct DashboardView: View {
                     let count = s.counts[status] ?? 0
                     HStack(spacing: 8) {
                         Image(systemName: status.icon).foregroundStyle(status.color).frame(width: 18)
-                        Text(status.rawValue)
+                        Text(status.title)
                         Spacer()
                         Text("\(count)").fontWeight(.semibold).monospacedDigit()
                         Text(DashboardText.percent(Double(count) / Double(total) * 100))
@@ -210,10 +216,10 @@ struct DashboardView: View {
     private func milestoneCard(_ s: DashboardSummary, count: Int) -> some View {
         let shown = s.milestoneWindow(count)
         let hidden = s.milestones.count - shown.count
-        return DashboardCard(title: "Kilometre Taşları", subtitle: hidden > 0 ? "\(s.milestones.count) taştan sıradaki \(shown.count) tanesi" : nil) {
+        return DashboardCard(title: L("Kilometre Taşları"), subtitle: hidden > 0 ? L("\(s.milestones.count) taştan sıradaki \(shown.count) tanesi") : nil) {
             HStack(alignment: .top, spacing: 0) {
                 ForEach(shown) { stone in
-                    DashboardLink(help: "Gantt'ta göster", action: { vm.showTask(stone.id) }) {
+                    DashboardLink(help: L("Gantt'ta göster"), action: { vm.showTask(stone.id) }) {
                         VStack(spacing: 6) {
                             ZStack {
                                 HStack(spacing: 0) {
@@ -227,7 +233,7 @@ struct DashboardView: View {
                                     .padding(3).background(DashboardColor.card, in: Circle())
                             }
                             Text(stone.name).font(.system(size: 12, weight: .medium)).lineLimit(2).multilineTextAlignment(.center)
-                            Text("\(DateText.format(stone.date)) · \(stone.status == .notStarted ? "Bekliyor" : stone.status.rawValue)")
+                            Text("\(DateText.format(stone.date)) · \(stone.status == .notStarted ? L("Bekliyor") : stone.status.title)")
                                 .font(.system(size: 11)).foregroundStyle(.secondary)
                         }
                         .frame(maxWidth: .infinity)
@@ -239,16 +245,16 @@ struct DashboardView: View {
     }
 
     private func phaseCard(_ s: DashboardSummary) -> some View {
-        DashboardCard(title: "Aşamalar", subtitle: "Süreye göre ağırlıklı tamamlanma") {
-            if s.phases.isEmpty { note("Görevleri özet görevler altında topladığınızda aşamalar burada görünür.") }
+        DashboardCard(title: L("Aşamalar"), subtitle: L("Süreye göre ağırlıklı tamamlanma")) {
+            if s.phases.isEmpty { note(L("Görevleri özet görevler altında topladığınızda aşamalar burada görünür.")) }
             VStack(spacing: 6) {
                 ForEach(s.phases.prefix(8)) { phase in
-                    DashboardLink(help: "Gantt'ta göster", action: { vm.showTask(phase.id) }) {
+                    DashboardLink(help: L("Gantt'ta göster"), action: { vm.showTask(phase.id) }) {
                         VStack(spacing: 6) {
                             HStack(spacing: 8) {
                                 Text(phase.name).fontWeight(.medium).lineLimit(1)
                                 if phase.lateTasks > 0 {
-                                    Label("\(phase.lateTasks) geciken", systemImage: "exclamationmark.circle.fill")
+                                    Label(L("\(phase.lateTasks) geciken"), systemImage: "exclamationmark.circle.fill")
                                         .labelStyle(DashboardBadgeStyle(color: DashboardColor.critical))
                                 }
                                 Spacer()
@@ -263,7 +269,7 @@ struct DashboardView: View {
                     }
                 }
             }
-            more(s.phases.count - 8, "aşama")
+            more(s.phases.count - 8) { L("ve \($0) aşama daha") }
         }
     }
 
@@ -272,11 +278,11 @@ struct DashboardView: View {
         var shares = s.costShares
         if shares.count > limit {
             let tail = shares[(limit - 1)...]
-            shares = shares.prefix(limit - 1) + [.init(id: "tail", name: "Kalan \(tail.count) kalem", cost: tail.reduce(0) { $0 + $1.cost })]
+            shares = shares.prefix(limit - 1) + [.init(id: "tail", name: L("Kalan \(tail.count) kalem"), cost: tail.reduce(0) { $0 + $1.cost })]
         }
         let largest = shares.map(\.cost).max() ?? 1
-        return DashboardCard(title: "Maliyet Dağılımı", subtitle: s.sharesAreByResource ? "Kaynaklara göre" : "Aşamalara göre") {
-            if shares.isEmpty { note("Kaynak ücretleri veya sabit maliyet girildiğinde dağılım burada görünür.") }
+        return DashboardCard(title: L("Maliyet Dağılımı"), subtitle: s.sharesAreByResource ? L("Kaynaklara göre") : L("Aşamalara göre")) {
+            if shares.isEmpty { note(L("Kaynak ücretleri veya sabit maliyet girildiğinde dağılım burada görünür.")) }
             VStack(spacing: 14) {
                 ForEach(shares) { share in
                     VStack(spacing: 6) {
@@ -305,13 +311,13 @@ struct DashboardView: View {
     private func workloadCard(_ s: DashboardSummary) -> some View {
         let largest = s.workloads.map(\.totalMinutes).max() ?? 1
         let hours = { (minutes: Double) in NumberText.format((minutes / 60).rounded()) }
-        return DashboardCard(title: "Kaynak İş Yükü", subtitle: "Atanan çalışma saatleri") {
+        return DashboardCard(title: L("Kaynak İş Yükü"), subtitle: L("Atanan çalışma saatleri")) {
             if s.workloads.isEmpty {
-                note("Görevlere işgücü atandığında iş yükü burada görünür.")
+                note(L("Görevlere işgücü atandığında iş yükü burada görünür."))
             } else {
                 HStack(spacing: 14) {
-                    swatch("Tamamlanan", DashboardColor.series)
-                    swatch("Kalan", DashboardColor.seriesSoft)
+                    swatch(L("Tamamlanan"), DashboardColor.series)
+                    swatch(L("Kalan"), DashboardColor.seriesSoft)
                 }
                 .font(.system(size: 11)).foregroundStyle(.secondary)
             }
@@ -321,11 +327,11 @@ struct DashboardView: View {
                         HStack(spacing: 8) {
                             Text(load.name).fontWeight(.medium).lineLimit(1)
                             if vm.overloads.contains(where: { $0.resourceId == load.id }) {
-                                Label("Çakışma var", systemImage: "exclamationmark.triangle.fill")
+                                Label(L("Çakışma var"), systemImage: "exclamationmark.triangle.fill")
                                     .labelStyle(DashboardBadgeStyle(color: DashboardColor.warning))
                             }
                             Spacer()
-                            Text("\(hours(load.doneMinutes)) / \(hours(load.totalMinutes)) sa").fontWeight(.semibold).monospacedDigit()
+                            Text(L("\(hours(load.doneMinutes)) / \(hours(load.totalMinutes)) sa")).fontWeight(.semibold).monospacedDigit()
                         }
                         .font(.system(size: 13))
                         GeometryReader { geo in
@@ -343,7 +349,7 @@ struct DashboardView: View {
                     .accessibilityElement(children: .combine)
                 }
             }
-            more(s.workloads.count - 8, "kaynak")
+            more(s.workloads.count - 8) { L("ve \($0) kaynak daha") }
         }
     }
 
@@ -352,27 +358,27 @@ struct DashboardView: View {
             Attention(
                 id: task.id, icon: task.isStartMissed ? "clock.fill" : "exclamationmark.circle.fill",
                 color: task.isStartMissed ? DashboardColor.warning : DashboardColor.critical, title: task.name,
-                text: task.isStartMissed ? "\(task.days) iş günü önce başlamalıydı"
-                    : task.days > 0 ? "\(task.days) iş günü gecikti" : "Bitiş tarihi geçti"
+                text: task.isStartMissed ? L("\(task.days) iş günü önce başlamalıydı")
+                    : task.days > 0 ? L("\(task.days) iş günü gecikti") : L("Bitiş tarihi geçti")
             ) { vm.showTask(task.id) }
         }
         let overloads = vm.overloads.map { overload in
             Attention(
                 id: overload.id, icon: "exclamationmark.triangle.fill", color: DashboardColor.warning,
-                title: vm.resources.first { $0.id == overload.resourceId }?.name ?? "Kaynak", text: vm.describe(overload)
+                title: vm.resources.first { $0.id == overload.resourceId }?.name ?? L("Kaynak"), text: vm.describe(overload)
             ) { vm.showTasks(of: overload) }
         }
         let all = late + overloads
-        return DashboardCard(title: "Dikkat Gerektirenler", subtitle: all.isEmpty ? nil : "Gantt'ta görmek için tıklayın") {
+        return DashboardCard(title: L("Dikkat Gerektirenler"), subtitle: all.isEmpty ? nil : L("Gantt'ta görmek için tıklayın")) {
             if all.isEmpty {
-                Label { Text("Geciken iş veya kaynak çakışması yok.") } icon: {
+                Label { Text(L("Geciken iş veya kaynak çakışması yok.")) } icon: {
                     Image(systemName: "checkmark.circle.fill").foregroundStyle(DashboardColor.good)
                 }
                 .font(.system(size: 13))
             }
             VStack(spacing: 4) {
                 ForEach(all.prefix(7)) { item in
-                    DashboardLink(help: "Gantt'ta göster", action: item.action) {
+                    DashboardLink(help: L("Gantt'ta göster"), action: item.action) {
                         HStack(alignment: .firstTextBaseline, spacing: 8) {
                             Image(systemName: item.icon).foregroundStyle(item.color).frame(width: 18)
                             VStack(alignment: .leading, spacing: 2) {
@@ -385,7 +391,7 @@ struct DashboardView: View {
                     }
                 }
             }
-            more(all.count - 7, "uyarı")
+            more(all.count - 7) { L("ve \($0) uyarı daha") }
         }
     }
 
@@ -412,8 +418,8 @@ struct DashboardView: View {
     }
 
     @ViewBuilder
-    private func more(_ count: Int, _ noun: String) -> some View {
-        if count > 0 { Text("ve \(count) \(noun) daha").font(.system(size: 11)).foregroundStyle(.secondary) }
+    private func more(_ count: Int, _ text: (Int) -> String) -> some View {
+        if count > 0 { Text(text(count)).font(.system(size: 11)).foregroundStyle(.secondary) }
     }
 }
 

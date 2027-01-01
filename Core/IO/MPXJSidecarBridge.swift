@@ -8,11 +8,11 @@ public enum MPXJBridgeError: LocalizedError, Sendable {
     public var errorDescription: String? {
         switch self {
         case .sidecarNotInstalled(let path):
-            return "Gömülü mpxj-bridge aracı bulunamadı (\(path)). .mpp içe aktarmak için Tools/mpxj-bridge ile derleyip .app/Contents/Helpers/mpxj-bridge yoluna yerleştirin veya MS Project dosyanızı .xml (MSPDI) olarak kaydedip doğrudan içe aktarın."
+            return L("Gömülü mpxj-bridge aracı bulunamadı (\(path)). .mpp içe aktarmak için Tools/mpxj-bridge ile derleyip .app/Contents/Helpers/mpxj-bridge yoluna yerleştirin veya MS Project dosyanızı .xml (MSPDI) olarak kaydedip doğrudan içe aktarın.")
         case .processFailed(let code, let stderr):
-            return "mpxj-bridge hatası (kod \(code)): \(stderr)"
+            return L("mpxj-bridge hatası (kod \(code)): \(stderr)")
         case .invalidJSONOutput:
-            return "mpxj-bridge geçersiz JSON çıktısı üretti."
+            return L("mpxj-bridge geçersiz JSON çıktısı üretti.")
         }
     }
 }
@@ -68,7 +68,7 @@ public struct MPXJSidecarBridge: Sendable {
         let errData = errBuffer.data
 
         guard process.terminationStatus == 0 else {
-            let errText = String(data: errData, encoding: .utf8) ?? "Bilinmeyen hata"
+            let errText = String(data: errData, encoding: .utf8) ?? L("Bilinmeyen hata")
             throw MPXJBridgeError.processFailed(exitCode: process.terminationStatus, stderr: errText)
         }
 

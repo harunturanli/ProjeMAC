@@ -1,7 +1,10 @@
 import Foundation
 
 public enum ProjectTemplateFactory {
-    public static let defaultName = "Yeni Proje"
+    public static var defaultName: String { L("Yeni Proje") }
+
+    /// True for a project that still has the name it was created with, in any language.
+    public static func isDefaultName(_ name: String) -> Bool { LocalizedText.allLanguages("Yeni Proje").contains(name) }
 
     /// Creates a project without tasks or resources, as a new user should see it.
     public static func createEmptyProject(in db: DatabaseManager, name: String = defaultName) throws -> Project {
@@ -17,7 +20,7 @@ public enum ProjectTemplateFactory {
         let project = Project(
             id: projectId,
             name: name,
-            description: "ProjeMAC yerel proje dosyası (.mproj)",
+            description: L("ProjeMAC yerel proje dosyası (.mproj)"),
             startDate: startEpoch,
             defaultCalendarId: calendarId,
             currencyCode: "TRY"
@@ -26,7 +29,7 @@ public enum ProjectTemplateFactory {
         let stdCalendar = WorkCalendar(
             id: calendarId,
             projectId: projectId,
-            name: "Standart (TR)",
+            name: L("Standart (TR)"),
             isBaseCalendar: true,
             workingWeek: .standard
         )

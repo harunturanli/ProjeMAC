@@ -109,17 +109,23 @@ struct WBSTableView: NSViewRepresentable {
         table.columnAutoresizingStyle = .noColumnAutoresizing
         table.headerView?.frame.size.height = GanttTimelineHeader.height
 
+        let (durationWidth, dateWidth, predecessorsWidth): (CGFloat, CGFloat, CGFloat) = switch AppLanguage.current {
+        case .turkish: (44, 76, 60)
+        case .english: (54, 82, 84)
+        case .german: (44, 76, 64)
+        case .french: (44, 76, 86)
+        }
         let columns: [(String, String, CGFloat)] = [
             ("id", "#", 28),
             ("info", "!", 24),
-            ("wbs", "WBS", 42),
-            ("name", "Görev Adı", 196),
-            ("duration", "Süre", 44),
-            ("start", "Başlangıç", 76),
-            ("end", "Bitiş", 76),
-            ("preds", "Öncüller", 60),
+            ("wbs", L("WBS"), 42),
+            ("name", L("Görev Adı"), 196),
+            ("duration", L("Süre"), durationWidth),
+            ("start", L("Başlangıç"), dateWidth),
+            ("end", L("Bitiş"), dateWidth),
+            ("preds", L("Öncüller"), predecessorsWidth),
             ("pct", "%", 42),
-            ("cost", "Maliyet", 78)
+            ("cost", L("Maliyet"), 78)
         ]
 
         for (cid, title, width) in columns {
@@ -328,13 +334,6 @@ struct WBSTableView: NSViewRepresentable {
             return true
         }
 
-        private let dateFormatter: DateFormatter = {
-            let f = DateFormatter()
-            f.dateFormat = "dd.MM.yyyy"
-            f.timeZone = TimeZone(secondsFromGMT: 0)
-            return f
-        }()
-
         init(vm: ProjectViewModel) { self.vm = vm }
 
         @objc func scrollDidChange(_ notification: Notification) {
@@ -403,9 +402,9 @@ struct WBSTableView: NSViewRepresentable {
                 let hasViolation = vm.violations.contains { $0.taskIds.contains(task.id) }
                 let hasConstraint = task.constraintType != .ASAP
                 let overload = vm.overloads.first { $0.taskIds.contains(task.id) }
-                tf.toolTip = hasViolation ? "Çizelge çakışması" : overload.map { o in
-                    "\(o.isLeave ? "İzin çakışması" : "Aşırı yük"), \(vm.resources.first { $0.id == o.resourceId }?.name ?? ""): \(vm.describe(o))"
-                } ?? (hasConstraint ? "Kısıt: \(task.constraintType.title)\(task.constraintDate.map { " " + DateText.format($0) } ?? "")" : nil)
+                tf.toolTip = hasViolation ? L("Çizelge çakışması") : overload.map { o in
+                    "\(o.isLeave ? L("İzin çakışması") : L("Aşırı yük")), \(vm.resources.first { $0.id == o.resourceId }?.name ?? ""): \(vm.describe(o))"
+                } ?? (hasConstraint ? L("Kısıt: \(task.constraintType.title)\(task.constraintDate.map { " " + DateText.format($0) } ?? "")") : nil)
                 tf.stringValue = hasViolation ? "⚠️" : overload != nil ? (overload?.isLeave == true ? "🌴" : "👥") : (hasConstraint ? "📌" : (task.notes?.isEmpty == false ? "📝" : ""))
                 tf.alignment = .center
             case "wbs":
@@ -433,11 +432,11 @@ struct WBSTableView: NSViewRepresentable {
                 tf.alignment = .right
                 tf.isEditable = !isSummary
             case "start":
-                tf.stringValue = dateFormatter.string(from: Date(timeIntervalSince1970: TimeInterval(task.startDate)))
+                tf.stringValue = DateText.format(task.startDate)
                 tf.isEditable = !isSummary
                 tf.font = NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .regular)
             case "end":
-                tf.stringValue = dateFormatter.string(from: Date(timeIntervalSince1970: TimeInterval(task.endDate)))
+                tf.stringValue = DateText.format(task.endDate)
                 tf.isEditable = !isSummary
                 tf.font = NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .regular)
             case "preds":

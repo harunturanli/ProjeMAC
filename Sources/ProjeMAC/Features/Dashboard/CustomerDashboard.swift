@@ -18,7 +18,7 @@ struct CustomerDashboardPage: View {
             if !letterhead.isEmpty { header }
             VStack(alignment: .leading, spacing: 3) {
                 Text(vm.project.name).font(.system(size: 26, weight: .bold)).lineLimit(2)
-                Text("Proje Durum Özeti · \(DateText.format(summary.now))").font(.system(size: 13)).foregroundStyle(.secondary)
+                Text(L("Proje Durum Özeti · \(DateText.format(summary.now))")).font(.system(size: 13)).foregroundStyle(.secondary)
             }
             DashboardView(vm: vm, now: summary.now, isForCustomer: true).customerPage(summary, width: Self.width - Self.margin * 2)
         }
@@ -42,7 +42,7 @@ struct CustomerDashboardPage: View {
                 Spacer(minLength: 20)
                 if !letterhead.customerName.isEmpty {
                     VStack(alignment: .trailing, spacing: 2) {
-                        Text("Müşteri").font(.system(size: 11)).foregroundStyle(.secondary)
+                        Text(L("Müşteri")).font(.system(size: 11)).foregroundStyle(.secondary)
                         Text(letterhead.customerName).font(.system(size: 15, weight: .semibold)).lineLimit(2).multilineTextAlignment(.trailing)
                     }
                     .frame(maxWidth: 260, alignment: .trailing)
@@ -54,7 +54,7 @@ struct CustomerDashboardPage: View {
 
     enum ExportError: LocalizedError {
         case failed
-        var errorDescription: String? { "Sayfa çizilemedi." }
+        var errorDescription: String? { L("Sayfa çizilemedi.") }
     }
 
     /// A4 upright for PDF; a longer page is made smaller to fit. PNG has twice the resolution and the height it needs.

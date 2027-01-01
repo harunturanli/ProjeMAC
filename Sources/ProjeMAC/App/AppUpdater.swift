@@ -66,7 +66,7 @@ final class AppUpdater {
                   )
             else {
                 if userInitiated {
-                    showMessage("ProjeMAC güncel", "En yeni sürümü kullanıyorsunuz: \(currentVersion?.description ?? "bilinmiyor").")
+                    showMessage(L("ProjeMAC güncel"), L("En yeni sürümü kullanıyorsunuz: \(currentVersion?.description ?? L("bilinmiyor"))."))
                 }
                 return
             }
@@ -74,7 +74,7 @@ final class AppUpdater {
             if !userInitiated && NSApp.modalWindow != nil { return }
             offer(release, current: currentVersion)
         } catch {
-            if userInitiated { showMessage("Güncelleme denetlenemedi", error.localizedDescription) }
+            if userInitiated { showMessage(L("Güncelleme denetlenemedi"), error.localizedDescription) }
         }
     }
 
@@ -95,11 +95,11 @@ final class AppUpdater {
 
     static func offerAlert(for release: AppRelease, current: AppVersion) -> NSAlert {
         let alert = NSAlert()
-        alert.messageText = "ProjeMAC \(release.version) hazır"
-        alert.informativeText = "Kullandığınız sürüm: \(current). Güncelleme indirilir, doğrulanır ve ProjeMAC yeniden açılır."
-        alert.addButton(withTitle: "Güncelle")
-        alert.addButton(withTitle: "Daha Sonra").keyEquivalent = "\u{1b}"
-        alert.addButton(withTitle: "Bu Sürümü Atla")
+        alert.messageText = L("ProjeMAC \(release.version) hazır")
+        alert.informativeText = L("Kullandığınız sürüm: \(current). Güncelleme indirilir, doğrulanır ve ProjeMAC yeniden açılır.")
+        alert.addButton(withTitle: L("Güncelle"))
+        alert.addButton(withTitle: L("Daha Sonra")).keyEquivalent = "\u{1b}"
+        alert.addButton(withTitle: L("Bu Sürümü Atla"))
         if !release.notes.isEmpty {
             let scroll = NSTextView.scrollableTextView()
             scroll.frame = NSRect(x: 0, y: 0, width: 360, height: 150)
@@ -132,7 +132,7 @@ final class AppUpdater {
     func download(_ release: AppRelease) async {
         let target = Bundle.main.bundleURL
         guard UpdateInstaller.canReplace(target) else {
-            return showMessage("Güncelleme kurulamıyor", UpdateError.notWritable.localizedDescription, page: release.pageURL)
+            return showMessage(L("Güncelleme kurulamıyor"), UpdateError.notWritable.localizedDescription, page: release.pageURL)
         }
         isBusy = true
         showProgress(for: release.version)
@@ -159,7 +159,7 @@ final class AppUpdater {
         } catch {
             if Task.isCancelled { return }
             progressPanel?.close()
-            return showMessage("Güncelleme yapılamadı", error.localizedDescription, page: release.pageURL)
+            return showMessage(L("Güncelleme yapılamadı"), error.localizedDescription, page: release.pageURL)
         }
         // Quitting lets every document save itself or ask; cancelling there leaves the update for the next quit.
         quit()
@@ -173,10 +173,10 @@ final class AppUpdater {
 
     private func askToRestart() {
         let alert = NSAlert()
-        alert.messageText = "Güncelleme kurulmaya hazır"
-        alert.informativeText = "ProjeMAC kapandığında yeni sürüm kurulur ve uygulama yeniden açılır."
-        alert.addButton(withTitle: "Yeniden Başlat")
-        alert.addButton(withTitle: "Daha Sonra")
+        alert.messageText = L("Güncelleme kurulmaya hazır")
+        alert.informativeText = L("ProjeMAC kapandığında yeni sürüm kurulur ve uygulama yeniden açılır.")
+        alert.addButton(withTitle: L("Yeniden Başlat"))
+        alert.addButton(withTitle: L("Daha Sonra"))
         if alert.runModal() == .alertFirstButtonReturn { quit() }
     }
 
@@ -191,8 +191,8 @@ final class AppUpdater {
         defaults.removeObject(forKey: Self.installingKey)
         guard current < wanted else { return }
         showMessage(
-            "Güncelleme tamamlanamadı",
-            "ProjeMAC \(wanted) kurulamadı, önceki sürüm duruyor. Yeni sürümü indirme sayfasından kurabilirsiniz.",
+            L("Güncelleme tamamlanamadı"),
+            L("ProjeMAC \(wanted) kurulamadı, önceki sürüm duruyor. Yeni sürümü indirme sayfasından kurabilirsiniz."),
             page: Self.releasesPage
         )
     }
@@ -203,24 +203,24 @@ final class AppUpdater {
         let alert = NSAlert()
         alert.messageText = title
         alert.informativeText = text
-        alert.addButton(withTitle: "Tamam")
-        if page != nil { alert.addButton(withTitle: "İndirme Sayfasını Aç") }
+        alert.addButton(withTitle: L("Tamam"))
+        if page != nil { alert.addButton(withTitle: L("İndirme Sayfasını Aç")) }
         if alert.runModal() == .alertSecondButtonReturn, let page { NSWorkspace.shared.open(page) }
     }
 
     private func showProgress(for version: AppVersion) {
         let view = HStack(spacing: 12) {
             ProgressView().controlSize(.small)
-            Text("ProjeMAC \(version.description) indiriliyor…")
+            Text(L("ProjeMAC \(version.description) indiriliyor…"))
             Spacer()
-            Button("Vazgeç") { [weak self] in self?.work?.cancel() }
+            Button(L("Vazgeç")) { [weak self] in self?.work?.cancel() }
                 .keyboardShortcut(.cancelAction)
         }
         .padding(16)
         .frame(width: 340)
         let panel = NSPanel(contentViewController: NSHostingController(rootView: view))
         panel.styleMask = [.titled]
-        panel.title = "Güncelleme"
+        panel.title = L("Güncelleme")
         panel.isReleasedWhenClosed = false
         panel.center()
         panel.makeKeyAndOrderFront(nil)
@@ -230,12 +230,14 @@ final class AppUpdater {
 
 /// ProjeMAC > Güncellemeleri Denetle…
 struct UpdateCommands: Commands {
+    /// Rebuilds the menus when it changes
+    let language: AppLanguage
     @AppStorage(AppUpdater.automaticKey) private var automatic = true
 
     var body: some Commands {
         CommandGroup(after: .appInfo) {
-            Button("Güncellemeleri Denetle…") { Task { await AppUpdater.shared.check(userInitiated: true) } }
-            Toggle("Güncellemeleri Otomatik Denetle", isOn: $automatic)
+            Button(L("Güncellemeleri Denetle…")) { Task { await AppUpdater.shared.check(userInitiated: true) } }
+            Toggle(L("Güncellemeleri Otomatik Denetle"), isOn: $automatic)
         }
     }
 }

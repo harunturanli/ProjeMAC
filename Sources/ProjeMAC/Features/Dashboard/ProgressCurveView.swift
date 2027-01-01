@@ -5,7 +5,7 @@ import SwiftUI
 /// Expected progress over time with the real progress of today.
 struct ProgressCurveView: View {
     let summary: DashboardSummary
-    var baselineName = "Baseline"
+    var baselineName = L("Baseline")
     @State private var hoveredTime: Int64?
 
     private var hovered: DashboardSummary.CurvePoint? {
@@ -19,7 +19,7 @@ struct ProgressCurveView: View {
 
     private var axisFormat: Date.FormatStyle {
         let days = ((summary.curve.last?.date ?? 0) - (summary.curve.first?.date ?? 0)) / 86_400
-        var style = Date.FormatStyle(locale: Locale(identifier: "tr_TR"), timeZone: Self.gmt)
+        var style = Date.FormatStyle(locale: AppLanguage.current.locale, timeZone: Self.gmt)
         style = days > 400 ? style.month(.abbreviated).year() : style.day().month(.abbreviated)
         return style
     }
@@ -27,12 +27,12 @@ struct ProgressCurveView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 16) {
-                legend("Güncel takvim", DashboardColor.series)
+                legend(L("Güncel takvim"), DashboardColor.series)
                 if summary.hasBaseline { legend(baselineName, DashboardColor.baseline) }
                 if showsToday {
                     HStack(spacing: 5) {
                         Circle().fill(DashboardColor.good).frame(width: 9, height: 9)
-                        Text("Gerçekleşen (bugün)")
+                        Text(L("Gerçekleşen (bugün)"))
                     }
                 }
             }
@@ -52,26 +52,26 @@ struct ProgressCurveView: View {
     private var chart: some View {
         Chart {
             ForEach(summary.curve) { point in
-                AreaMark(x: .value("Tarih", date(point.date)), y: .value("Beklenen", point.scheduled))
+                AreaMark(x: .value(L("Tarih"), date(point.date)), y: .value(L("Beklenen"), point.scheduled))
                     .foregroundStyle(DashboardColor.series.opacity(0.10))
             }
             if summary.hasBaseline {
                 ForEach(summary.curve) { point in
-                    LineMark(x: .value("Tarih", date(point.date)), y: .value("Beklenen", point.baseline ?? 0), series: .value("Seri", "Baseline"))
+                    LineMark(x: .value(L("Tarih"), date(point.date)), y: .value(L("Beklenen"), point.baseline ?? 0), series: .value(L("Seri"), L("Baseline")))
                         .foregroundStyle(DashboardColor.baseline)
                         .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
                 }
             }
             ForEach(summary.curve) { point in
-                LineMark(x: .value("Tarih", date(point.date)), y: .value("Beklenen", point.scheduled), series: .value("Seri", "Güncel"))
+                LineMark(x: .value(L("Tarih"), date(point.date)), y: .value(L("Beklenen"), point.scheduled), series: .value(L("Seri"), L("Güncel")))
                     .foregroundStyle(DashboardColor.series)
                     .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
             }
             if showsToday {
-                RuleMark(x: .value("Bugün", date(summary.now)))
+                RuleMark(x: .value(L("Bugün"), date(summary.now)))
                     .foregroundStyle(Color.secondary.opacity(0.5))
                     .lineStyle(StrokeStyle(lineWidth: 1))
-                PointMark(x: .value("Bugün", date(summary.now)), y: .value("Gerçekleşen", summary.percent))
+                PointMark(x: .value(L("Bugün"), date(summary.now)), y: .value(L("Gerçekleşen"), summary.percent))
                     .symbol {
                         Circle().fill(DashboardColor.good).frame(width: 11, height: 11)
                             .overlay(Circle().stroke(DashboardColor.card, lineWidth: 2))
@@ -85,7 +85,7 @@ struct ProgressCurveView: View {
                     }
             }
             if let hovered {
-                RuleMark(x: .value("Seçilen", date(hovered.date)))
+                RuleMark(x: .value(L("Seçilen"), date(hovered.date)))
                     .foregroundStyle(Color.primary.opacity(0.35))
                     .lineStyle(StrokeStyle(lineWidth: 1))
                     .annotation(position: .top, spacing: 0, overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))) {
@@ -97,7 +97,7 @@ struct ProgressCurveView: View {
         .chartYAxis {
             AxisMarks(position: .leading, values: [0, 25, 50, 75, 100]) { value in
                 AxisGridLine().foregroundStyle(DashboardColor.grid)
-                AxisValueLabel { Text("%\(value.as(Int.self) ?? 0)").monospacedDigit() }
+                AxisValueLabel { Text(DashboardText.percent(value.as(Double.self) ?? 0)).monospacedDigit() }
             }
         }
         .chartXAxis {
@@ -120,13 +120,13 @@ struct ProgressCurveView: View {
         }
         .frame(minHeight: 200)
         .environment(\.timeZone, Self.gmt)
-        .accessibilityLabel("Zamana göre beklenen ilerleme. Bugün beklenen \(DashboardText.percent(summary.plannedPercent)), gerçekleşen \(DashboardText.percent(summary.percent)).")
+        .accessibilityLabel(L("Zamana göre beklenen ilerleme. Bugün beklenen \(DashboardText.percent(summary.plannedPercent)), gerçekleşen \(DashboardText.percent(summary.percent))."))
     }
 
     private func tooltip(_ point: DashboardSummary.CurvePoint) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(DateText.format(point.date)).foregroundStyle(.secondary)
-            Text("Güncel takvim: \(DashboardText.percent(point.scheduled))").fontWeight(.semibold)
+            Text(L("Güncel takvim: \(DashboardText.percent(point.scheduled))")).fontWeight(.semibold)
             if let baseline = point.baseline { Text("\(baselineName): \(DashboardText.percent(baseline))") }
         }
         .font(.system(size: 11))

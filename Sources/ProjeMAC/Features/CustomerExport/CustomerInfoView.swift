@@ -17,14 +17,14 @@ struct CustomerInfoView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Text("Firma ve Müşteri Bilgileri")
+            Text(L("Firma ve Müşteri Bilgileri"))
                 .font(.headline)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding([.horizontal, .top], 20)
             Form {
                 Section {
-                    TextField("Firma Adı", text: $company.name)
-                    LabeledContent("Logo") {
+                    TextField(L("Firma Adı"), text: $company.name)
+                    LabeledContent(L("Logo")) {
                         HStack(spacing: 10) {
                             if let image = company.logo.flatMap(NSImage.init(data:)) {
                                 // White like the paper, so that a white logo is noticed here
@@ -34,27 +34,27 @@ struct CustomerInfoView: View {
                                     .frame(maxWidth: 130, maxHeight: 40)
                                     .padding(4)
                                     .background(.white, in: RoundedRectangle(cornerRadius: 4))
-                                    .accessibilityLabel("Seçili logo")
+                                    .accessibilityLabel(L("Seçili logo"))
                             }
-                            Button(company.logo == nil ? "Seç…" : "Değiştir…", action: chooseLogo)
+                            Button(company.logo == nil ? L("Seç…") : L("Değiştir…"), action: chooseLogo)
                             if company.logo != nil {
-                                Button("Kaldır") { company.logo = nil }
+                                Button(L("Kaldır")) { company.logo = nil }
                             }
                         }
                     }
                 } header: {
-                    Text("Firmanız")
+                    Text(L("Firmanız"))
                 } footer: {
-                    Text(problem ?? "Bu Mac'teki bütün projelerde kullanılır. Logoda firma adı yazıyorsa adı boş bırakabilirsiniz.")
+                    Text(problem ?? L("Bu Mac'teki bütün projelerde kullanılır. Logoda firma adı yazıyorsa adı boş bırakabilirsiniz."))
                         .font(.caption)
                         .foregroundStyle(problem == nil ? Color.secondary : Color.red)
                 }
                 Section {
-                    TextField("Müşteri Adı", text: $customer)
+                    TextField(L("Müşteri Adı"), text: $customer)
                 } header: {
-                    Text("Müşteri")
+                    Text(L("Müşteri"))
                 } footer: {
-                    Text("Yalnızca bu projede kullanılır.")
+                    Text(L("Yalnızca bu projede kullanılır."))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -62,17 +62,17 @@ struct CustomerInfoView: View {
             .formStyle(.grouped)
             Divider()
             HStack {
-                Text("Müşteri PDF ve PNG'sinin üstünde görünür.")
+                Text(L("Müşteri PDF ve PNG'sinin üstünde görünür."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 Spacer()
-                Button("Vazgeç", role: .cancel) { dismiss() }
+                Button(L("Vazgeç"), role: .cancel) { dismiss() }
                     .keyboardShortcut(.cancelAction)
-                Button("Kaydet") {
+                Button(L("Kaydet")) {
                     if vm.updateCustomerInfo(company: company, customerName: customer) {
                         dismiss()
                     } else {
-                        problem = "Logo bu Mac'e kaydedilemedi."
+                        problem = L("Logo bu Mac'e kaydedilemedi.")
                     }
                 }
                 .keyboardShortcut(.defaultAction)
@@ -90,7 +90,7 @@ struct CustomerInfoView: View {
             company.logo = logo
             problem = nil
         } else {
-            problem = "Bu dosya resim olarak okunamadı."
+            problem = L("Bu dosya resim olarak okunamadı.")
         }
     }
 }

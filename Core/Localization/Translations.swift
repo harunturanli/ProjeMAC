@@ -4382,5 +4382,27 @@ tr: Bu proje dosyası açılamıyor: içinde beklenmeyen içerik ya da geçersiz
 en: This project file cannot be opened: it has unexpected content or invalid values.
 de: Diese Projektdatei kann nicht geöffnet werden: Sie enthält unerwartete Inhalte oder ungültige Werte.
 fr: Ce fichier de projet ne peut pas être ouvert : il contient des éléments inattendus ou des valeurs non valides.
+
+# Protection of backups
+
+tr: Şifrelenmemiş yedeği eline geçiren herkes bütün projelerinizi okuyabilir.
+en: Anyone who gets hold of an unencrypted backup can read all your projects.
+de: Wer ein unverschlüsseltes Backup in die Hände bekommt, kann alle Ihre Projekte lesen.
+fr: Toute personne qui met la main sur une sauvegarde non chiffrée peut lire tous vos projets.
+
+tr: Bu yedekte otomatik güncelleme denetimi kapalı; ayarlar geri yüklenince bu Mac'te de kapanır.
+en: Automatic update checks are off in this backup; restoring the settings turns them off on this Mac too.
+de: In diesem Backup ist die automatische Updateprüfung ausgeschaltet; mit den Einstellungen wird sie auch auf diesem Mac ausgeschaltet.
+fr: La recherche automatique de mises à jour est désactivée dans cette sauvegarde ; la restauration des réglages la désactivera aussi sur ce Mac.
+
+tr: Güvenlik yedeği şifrelenmez; yalnızca bu Mac'teki hesabınız okuyabilir.
+en: The safety copy is not encrypted; only your account on this Mac can read it.
+de: Die Sicherheitskopie wird nicht verschlüsselt; nur Ihr Benutzerkonto auf diesem Mac kann sie lesen.
+fr: La copie de sécurité n'est pas chiffrée ; seul votre compte sur ce Mac peut la lire.
+
+tr: Güvenlik yedeği, bu yedeğin parolasıyla şifrelenir.
+en: The safety copy is encrypted with the password of this backup.
+de: Die Sicherheitskopie wird mit dem Passwort dieses Backups verschlüsselt.
+fr: La copie de sécurité est chiffrée avec le mot de passe de cette sauvegarde.
 """#
 }

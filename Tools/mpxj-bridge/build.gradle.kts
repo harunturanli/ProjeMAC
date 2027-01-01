@@ -8,7 +8,8 @@ repositories {
 }
 
 dependencies {
-    implementation("net.sf.mpxj:mpxj:13.2.0")
+    // Older than 16.5.0 has known vulnerabilities in reading files
+    implementation("org.mpxj:mpxj:16.12.2")
 }
 
 application {

@@ -175,4 +175,18 @@ struct SecurityTests {
         let imported = SpreadsheetIO.importTasks(fromCSV: text, projectId: "p", projectStart: Fixture.monday, mapping: mapping)
         #expect(imported.tasks.map(\.name) == names)
     }
+
+    // MARK: SEC-08
+
+    @Test("Bitmeyen ya da çok büyük çıktılı .mpp dönüştürücüsü durdurulur", arguments: ["exec sleep 30", "exec cat /dev/zero"])
+    func endlessConverter(command: String) throws {
+        try withTemporaryFile(Data("#!/bin/sh\n\(command)\n".utf8), ext: "sh") { url in
+            try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path)
+            let start = Date()
+            #expect(throws: MPXJBridgeError.self) {
+                try MPXJSidecarBridge(helperURL: url, timeLimit: 1, outputLimit: 1_000_000).importMPP(fileURL: url)
+            }
+            #expect(Date().timeIntervalSince(start) < 15)
+        }
+    }
 }

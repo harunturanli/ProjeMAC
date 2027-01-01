@@ -15,6 +15,7 @@ public enum ImportLimits {
 
     public static let maxTextFile = 200 * 1024 * 1024
     public static let maxProjectFile = 1024 * 1024 * 1024
+    public static let maxBackupFile = 4 * 1024 * 1024 * 1024
 }
 
 /// Looks at a project file before the app works with it. Everybody can have written the file.

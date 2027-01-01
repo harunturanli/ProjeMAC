@@ -112,19 +112,22 @@ enum BackupData {
 
     private static var safetyFolder: URL { CompanyProfileStore().folder.appending(path: "Backups") }
 
-    /// A backup of this Mac before something is restored. The last five are kept.
-    static func makeSafetyCopy(progress: @escaping @Sendable (Double) -> Void) async throws -> URL {
+    /// A backup of this Mac before something is restored. The last five are kept. Who restores an encrypted backup
+    /// knows its password, so the copy gets the same one.
+    static func makeSafetyCopy(password: String?, progress: @escaping @Sendable (Double) -> Void) async throws -> URL {
         let projects = await findProjects()
         let sources = try Self.sources(projects, skipsUnreadable: true)
         let (settings, app, folder) = (Self.settings, Self.appVersion, Self.safetyFolder)
         return try await Task.detached {
             let output = try BackupArchive.make(
-                sources, settings: settings, appVersion: app.version, appBuild: app.build, skipsUnreadable: true, progress: progress
+                sources, settings: settings, appVersion: app.version, appBuild: app.build, password: password,
+                skipsUnreadable: true, progress: progress
             )
             let fm = FileManager.default
             try fm.createDirectory(at: folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
             let url = folder.appending(path: fileName(prefix: "ProjeMAC-Safety"))
             try output.data.write(to: url, options: .atomic)
+            try fm.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
             let all = try fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
                 .filter { $0.pathExtension == BackupArchive.fileExtension }
                 .sorted { $0.lastPathComponent < $1.lastPathComponent }

@@ -117,7 +117,7 @@ private struct BackupView: View {
     @State private var projects: [BackupProject] = []
     @State private var excluded = Set<String>()
     @State private var isSearching = true
-    @State private var isEncrypted = false
+    @State private var isEncrypted = true
     @State private var password = ""
     @State private var repeated = ""
     @State private var saved: (url: URL, count: Int)?
@@ -197,6 +197,11 @@ private struct BackupView: View {
                 Text(!repeated.isEmpty && password != repeated ? L("Parolalar aynı değil.") : L("Parola hiçbir yerde saklanmaz. Unutursanız yedek açılamaz."))
                     .font(.caption)
                     .foregroundStyle(!repeated.isEmpty && password != repeated ? Color.red : Color.secondary)
+            } else {
+                Label(L("Şifrelenmemiş yedeği eline geçiren herkes bütün projelerinizi okuyabilir."), systemImage: "exclamationmark.triangle")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .textFieldStyle(.roundedBorder)
@@ -257,6 +262,8 @@ private struct RestoreView: View {
     @StateObject private var work = BackupWork()
     @State private var needsPassword = false
     @State private var password = ""
+    /// Of the opened backup, for the safety copy; forgotten after that
+    @State private var backupPassword: String?
     @State private var contents: BackupArchive.Contents?
     @State private var folder = URL.documentsDirectory.appending(path: "ProjeMAC")
     @State private var includesSettings = true
@@ -321,6 +328,16 @@ private struct RestoreView: View {
                 }
             }
             Toggle(L("Ayarları da geri yükle: firma adı ve logosu, dil ve biçimler, görünüm, güncelleme tercihi"), isOn: $includesSettings)
+            if includesSettings && contents.manifest.settings.checksForUpdates == false && BackupData.settings.checksForUpdates == true {
+                Label(L("Bu yedekte otomatik güncelleme denetimi kapalı; ayarlar geri yüklenince bu Mac'te de kapanır."), systemImage: "exclamationmark.triangle.fill")
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Text(backupPassword == nil ? L("Güvenlik yedeği şifrelenmez; yalnızca bu Mac'teki hesabınız okuyabilir.") : L("Güvenlik yedeği, bu yedeğin parolasıyla şifrelenir."))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
             Text(L("Önce bu Mac'teki verilerin güvenlik yedeği alınır. Var olan hiçbir proje dosyası değiştirilmez; aynı adlı farklı bir dosya varsa yeni dosyanın adına numara eklenir. Bir sorun çıkarsa yapılanlar geri alınır."))
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -366,8 +383,9 @@ private struct RestoreView: View {
             work.step(L("Yedek denetleniyor…"))
             do {
                 contents = try await work.inBackground { [work] in
-                    try BackupArchive.read(try Data(contentsOf: file, options: .mappedIfSafe), password: secret, progress: work.report)
+                    try BackupArchive.read(try ImportFile.read(file, limit: ImportLimits.maxBackupFile, options: .mappedIfSafe), password: secret, progress: work.report)
                 }
+                backupPassword = secret
                 password = ""
             } catch BackupError.needsPassword {
                 needsPassword = true
@@ -376,16 +394,17 @@ private struct RestoreView: View {
     }
 
     private func restore(_ contents: BackupArchive.Contents) {
-        let folder = self.folder, includesSettings = self.includesSettings
+        let folder = self.folder, includesSettings = self.includesSettings, secret = backupPassword
         work.start {
             work.step(L("Mevcut veriler yedekleniyor…"))
-            let safetyCopy = try await BackupData.makeSafetyCopy(progress: work.report)
+            let safetyCopy = try await BackupData.makeSafetyCopy(password: secret, progress: work.report)
             try Task.checkCancellation()
             work.step(L("Projeler geri yükleniyor…"))
             let result = try await BackupRestore.restore(contents, to: folder, progress: work.report) {
                 if includesSettings { try BackupData.apply(contents.manifest.settings, companyLogo: contents.companyLogo) }
             }
             done = (result, safetyCopy)
+            backupPassword = nil
         }
     }
 }

@@ -22,6 +22,11 @@
 - Güncelleme denetimi artık her açılışta arka planda yapılıyor ve çalışmanızı bölmüyor; internet yoksa sessizce geçiliyor. Yeni sürüm ayrı bir pencerede yenilikleriyle gösteriliyor; indirme ve kurulum için ayrı ayrı onay isteniyor. Taslak ve ön sürümler önerilmiyor. "Güncellemeleri Kontrol Et…" Yardım menüsünde de var.
 - Yardım menüsüne "Hata Bildir" ve "Öneride Bulun" eklendi; e-posta uygulamanızda hazır bir taslak açılıyor.
 - Dar pencerede üst şeritteki düğmeler sekmelerin üstüne binmiyor.
+- Güvenlik: bozuk ya da kötü niyetle hazırlanmış XML, CSV, proje ve tatil dosyaları uygulamayı artık kapatamıyor; geçersiz değer ya da yabancı SQL içeren proje dosyaları açılmıyor.
+- Açık projelerin geçici kopyalarını yalnızca kullanıcı okuyabiliyor; kopyalar proje kapanınca ve uygulamadan çıkınca siliniyor.
+- CSV'de formül gibi başlayan görev adları Excel'de metin olarak kalıyor.
+- Tam yedekte şifreleme seçili geliyor; şifreli bir yedek geri yüklenirken alınan güvenlik yedeği de şifreleniyor.
+- Güncelleyici, yayıncının imzasını denetleyebiliyor.
 
 ## 1.2.2
 

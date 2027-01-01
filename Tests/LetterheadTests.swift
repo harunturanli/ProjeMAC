@@ -116,7 +116,7 @@ struct LetterheadTests {
         let vm = ProjectViewModel(document: document)
         vm.companyStore = store
         await settle(vm)
-        vm.loadSampleProject()
+        vm.loadSmallProject()
         await settle(vm)
         let image = try logo(300, 100)
         #expect(vm.updateCustomerInfo(company: CompanyProfile(name: "  Işık A.Ş. ", logo: image), customerName: " Deniz Ltd. "))
@@ -127,7 +127,7 @@ struct LetterheadTests {
         for (model, hasCustomer) in [(vm, true), (ProjectViewModel(document: ProjectDocument()), false)] {
             model.companyStore = store
             await settle(model)
-            if model.tasks.isEmpty { model.loadSampleProject(); await settle(model) }
+            if model.tasks.isEmpty { model.loadSmallProject(); await settle(model) }
             try withTemporaryFile(Data(), ext: "pdf") { url in
                 try withSavePanelReturning(url) { model.exportForCustomerDialog(.pdf) }
                 let text = try #require(PDFDocument(url: url)?.string)

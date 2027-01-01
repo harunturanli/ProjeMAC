@@ -13,7 +13,7 @@ struct ClipboardTests {
         let vm = ProjectViewModel(document: ProjectDocument())
         vm.pasteboard = NSPasteboard(name: .init("projemac-test-\(UUID().uuidString)")) // kullanıcının panosuna dokunma
         await settle(vm)
-        vm.loadSampleProject()
+        vm.loadSmallProject()
         await settle(vm)
         return vm
     }

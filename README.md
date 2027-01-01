@@ -32,7 +32,7 @@ Swift 6 + SwiftUI + AppKit (`NSTableView` & `CoreGraphics`) + SQLite (`GRDB.swif
 
 <div align="center">
   <img src="docs/assets/screenshot-gantt-dark.png" alt="ProjeMAC Dark Mode WBS & Gantt" width="880" />
-  <p><em>Karanlık Mod — Görev sekmesi: WBS tablosu, Gantt, Kritik Yol ve görev paneli (örnek proje)</em></p>
+  <p><em>Karanlık Mod — Görev sekmesi: WBS tablosu, Gantt ve görev paneli (örnek proje)</em></p>
 </div>
 
 <div align="center">

@@ -88,7 +88,7 @@ struct ResourceLeaveTests {
         let document = ProjectDocument()
         let vm = ProjectViewModel(document: document)
         await settle(vm)
-        vm.loadSampleProject()
+        vm.loadSmallProject()
         vm.loadTurkeyHolidays()
         await settle(vm)
         let resource = try #require(vm.resources.first { r in vm.assignments.contains { $0.resourceId == r.id } })

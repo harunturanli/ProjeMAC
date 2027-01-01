@@ -14,7 +14,7 @@ struct OutlineEditingTests {
         let vm = ProjectViewModel(document: ProjectDocument())
         await settle(vm)
         vm.updateProjectSettings(name: "Deneme", startDate: day("2027-01-04") + 9 * 3_600, currencyCode: "TRY")
-        vm.loadSampleProject()
+        vm.loadSmallProject()
         await settle(vm)
         return vm
     }

@@ -112,7 +112,7 @@ struct LeaveXMLTests {
     func inApp() async throws {
         let source = ProjectViewModel(document: ProjectDocument())
         await settle(source)
-        source.loadSampleProject()
+        source.loadSmallProject()
         await settle(source)
         let used = try #require(source.assignments.first { a in source.tasks.contains { $0.id == a.taskId && $0.percentComplete == 0 } })
         let task = try #require(source.tasks.first { $0.id == used.taskId })

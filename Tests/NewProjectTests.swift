@@ -42,25 +42,22 @@ struct NewProjectTests {
         vm.loadSampleProject()
         await settle(vm)
 
-        #expect(vm.project.name == "Örnek Proje")
-        #expect(vm.tasks.count == 12 && vm.assignments.count == 7)
-        #expect(vm.tasks.first { $0.name == "Yayın" }?.wbsCode == "3.2")
+        #expect(vm.project.name == "ERP Geçişi ve Ofis Taşınması")
+        #expect(vm.tasks.count == 46 && vm.dependencies.count == 44 && vm.assignments.count == 19)
+        #expect(vm.tasks.first { $0.name == "Proje kapanışı" }?.wbsCode == "7.7")
         #expect(vm.violations.isEmpty)
         #expect(vm.resources.contains { $0.name == "Benim Ekibim" })
         #expect(vm.tasks.contains { $0.isCritical } && vm.tasks.contains { !$0.isCritical && $0.taskType == .task })
-        #expect(vm.tasks.allSatisfy { $0.taskType == .milestone || $0.calculatedCost > 0 })
-        let starts = Dictionary(uniqueKeysWithValues: vm.tasks.map { ($0.id, $0) })
-        for d in vm.dependencies {
-            #expect(try #require(starts[d.successorId]).startDate >= #require(starts[d.predecessorId]).endDate)
-        }
+        #expect(Set(vm.tasks.map(\.constraintType)) == Set(ConstraintType.allCases) && Set(vm.dependencies.map(\.type)).count == 4)
+        #expect(!vm.calendarExceptions.isEmpty)
         let saved = try reopen(vm)
-        #expect(saved.tasks.count == 12 && saved.dependencies.count == vm.dependencies.count && saved.assignments.count == 7)
+        #expect(saved.tasks.count == 46 && saved.dependencies.count == 44 && saved.assignments.count == 19)
 
         vm.performUndo()
         await settle(vm)
         #expect(vm.tasks.isEmpty && vm.dependencies.isEmpty && vm.assignments.isEmpty)
         #expect(vm.resources.map(\.name) == ["Benim Ekibim"])
-        #expect(vm.project.name == "Yeni Proje")
+        #expect(vm.project.name == "Yeni Proje" && vm.calendarExceptions.isEmpty)
         #expect(try reopen(vm).tasks.isEmpty)
     }
 
@@ -79,7 +76,26 @@ struct NewProjectTests {
         await settle(vm)
         vm.loadSampleProject()
         await settle(vm)
-        #expect(vm.tasks.count == 12)
+        #expect(vm.tasks.count == 46)
         #expect(vm.project.name == "Köprü" && vm.project.currencyCode == "EUR")
+    }
+
+    @Test("Örnek proje hangi gün başlarsa başlasın uyarısız çizelgelenir")
+    func sampleFitsAnyStart() throws {
+        let calendar = WorkCalendar(projectId: "p", name: "TR")
+        let json = try Data(contentsOf: #require(Bundle.module.url(forResource: "TurkeyHolidays", withExtension: "json")))
+        let holidays = try CalendarCalculator.loadTurkeyHolidays(from: json, calendarId: calendar.id)
+        for exceptions in [holidays, []] {
+            let calculator = CalendarCalculator(workingWeek: .standard, exceptions: exceptions)
+            for day in stride(from: 0, to: 3 * 365, by: 11) {
+                let start = calculator.nextWorkingStart(from: Fixture.monday + Int64(day) * Fixture.day)
+                let sample = SampleProject(projectId: "p", startDate: start, calendar: calculator)
+                let result = SchedulingEngine.compute(
+                    project: Project(id: "p", name: "P", startDate: start, defaultCalendarId: calendar.id),
+                    tasks: sample.tasks, dependencies: sample.dependencies, calendar: calculator
+                )
+                #expect(result.violations.isEmpty, "\(DateText.format(start)): \(result.violations.map(\.message))")
+            }
+        }
     }
 }

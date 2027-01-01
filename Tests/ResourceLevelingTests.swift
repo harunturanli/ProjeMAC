@@ -107,7 +107,7 @@ struct ResourceLevelingTests {
     func command() async throws {
         let vm = ProjectViewModel(document: ProjectDocument())
         await settle(vm)
-        vm.loadSampleProject()
+        vm.loadSmallProject()
         await settle(vm)
         await vm.levelResources()
         #expect(vm.toastMessage == "Aşırı yük ya da izin çakışması yok.")

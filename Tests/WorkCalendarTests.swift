@@ -15,7 +15,7 @@ struct WorkCalendarTests {
         let vm = ProjectViewModel(document: ProjectDocument())
         await settle(vm)
         vm.updateProjectSettings(name: "Takvim", startDate: at("04.01", 9), currencyCode: "TRY")
-        vm.loadSampleProject()
+        vm.loadSmallProject()
         await settle(vm)
         return vm
     }

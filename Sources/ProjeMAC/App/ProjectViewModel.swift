@@ -657,11 +657,14 @@ public final class ProjectViewModel: ObservableObject {
 
     // MARK: Task Mutations
 
-    /// Fills an empty project with example content. Resources the user already added stay.
+    /// Fills an empty project with example content. Resources and holidays the user already added stay.
     public func loadSampleProject() {
         guard tasks.isEmpty else { return }
         recordUndo("Örnek Projeyi Yükle")
-        let sample = SampleProject(projectId: project.id, startDate: project.startDate)
+        if calendarExceptions.isEmpty, let holidays = try? missingTurkeyHolidays(in: []) {
+            calendarExceptions = holidays.sorted { ($0.startDate, $0.name) < ($1.startDate, $1.name) }
+        }
+        let sample = SampleProject(projectId: project.id, startDate: project.startDate, calendar: activeCalendarCalculator)
         tasks = sample.tasks
         dependencies = sample.dependencies
         resources += sample.resources

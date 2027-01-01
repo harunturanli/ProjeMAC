@@ -11,7 +11,7 @@ struct CustomerExportTests {
     private func project() async throws -> ProjectViewModel {
         let vm = ProjectViewModel(document: ProjectDocument())
         await settle(vm)
-        vm.loadSampleProject()
+        vm.loadSmallProject()
         await settle(vm)
         for i in vm.tasks.indices { vm.tasks[i].notes = "GİZLİNOT" }
         vm.tasks[1].fixedCost = 98_765.43

@@ -1,5 +1,9 @@
 # Sürüm Notları
 
+## 1.2.2
+
+- "Örnek Projeyi Yükle" artık 46 satırlık "ERP Geçişi ve Ofis Taşınması" projesini getiriyor: dört bağ türü, tüm kısıtlar, manuel görev, iş, malzeme ve maliyet kaynakları, ilerleme ve Türkiye tatilleri örnekleriyle. Tarihler projenizin başlangıcına göre hesaplanıyor.
+
 ## 1.2.1
 
 - Birbirine bağlı yüzlerce görevden oluşan zincirler ve aşırı büyük sayılar uygulamayı artık kapatmıyor.

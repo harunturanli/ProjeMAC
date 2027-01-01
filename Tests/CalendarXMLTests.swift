@@ -113,7 +113,7 @@ struct CalendarXMLTests {
         let source = ProjectViewModel(document: ProjectDocument())
         await settle(source)
         source.updateProjectSettings(name: "Kaynak", startDate: day("04.01") + 32_400, currencyCode: "TRY")
-        source.loadSampleProject()
+        source.loadSmallProject()
         await settle(source)
         let hours = [iv("08:00", "12:00"), iv("13:00", "16:30")]
         let calendar = try #require(source.activeCalendar)

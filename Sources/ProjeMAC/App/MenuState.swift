@@ -1,4 +1,5 @@
 import AppKit
+import Carbon
 import Combine
 import ProjeMACCore
 import SwiftUI
@@ -26,6 +27,7 @@ struct MenuSnapshot: Equatable {
     var isRibbonCollapsed = false
     var view = ActiveWorkspaceView.gantt
     var zoom = GanttZoomLevel.day
+    var zoomInKey: KeyEquivalent = "+"
     var filter = TaskFilterMode.all
     var showsCriticalPath = false
     var showsSlack = false
@@ -74,6 +76,7 @@ final class MenuState: NSObject, ObservableObject {
     @Published private(set) var now = MenuSnapshot()
     private weak var vm: ProjectViewModel?
     private var changes: AnyCancellable?
+    private var isTranslating = false
     private var isWaiting = false
 
     private override init() {
@@ -81,6 +84,26 @@ final class MenuState: NSObject, ObservableObject {
         for name in [NSWindow.didBecomeKeyNotification, NSWindow.didResignKeyNotification, NSWindow.willCloseNotification,
                      NSText.didChangeNotification, NSText.didEndEditingNotification] {
             NotificationCenter.default.addObserver(self, selector: #selector(somethingChanged(_:)), name: name, object: nil)
+        }
+        for name in [NSMenu.didAddItemNotification, NSMenu.didChangeItemNotification] {
+            NotificationCenter.default.addObserver(self, selector: #selector(menuChanged(_:)), name: name, object: nil)
+        }
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(somethingChanged(_:)), name: NSTextInputContext.keyboardSelectionDidChangeNotification, object: nil
+        )
+    }
+
+    /// Opening a menu lets SwiftUI and macOS fill it again, with the titles of the language the app was started in.
+    @objc private func menuChanged(_ note: Notification) {
+        guard !isTranslating, let menu = note.object as? NSMenu, let main = NSApp.mainMenu,
+              menu.supermenu === main || menu.supermenu?.supermenu === main else { return }
+        isTranslating = true
+        // Also runs while a menu is open
+        RunLoop.main.perform(inModes: [.common, .eventTracking]) { [weak self] in
+            MainActor.assumeIsolated {
+                SystemMenus.translate()
+                self?.isTranslating = false
+            }
         }
     }
 
@@ -109,8 +132,39 @@ final class MenuState: NSObject, ObservableObject {
             new.canUndo = true
             new.canRedo = true
         }
+        if KeyboardLayout.typesPlusWithScreenshotKeys { new.zoomInKey = "=" }
         if new != now { now = new }
         SystemMenus.translate()
+    }
+}
+
+/// The keyboard the user types on.
+@MainActor
+enum KeyboardLayout {
+    /// On a Turkish keyboard "+" is Shift and 4, and with the command key that is the shortcut of macOS for a picture of
+    /// the screen. Shift with 3, 4 and 5 is taken on every Mac.
+    static var typesPlusWithScreenshotKeys: Bool {
+        TISCopyCurrentKeyboardLayoutInputSource().map { typesPlusWithScreenshotKeys($0.takeRetainedValue()) } ?? false
+    }
+
+    static func typesPlusWithScreenshotKeys(_ source: TISInputSource) -> Bool {
+        [kVK_ANSI_3, kVK_ANSI_4, kVK_ANSI_5].contains { text(UInt16($0), shift: true, in: source) == "+" }
+    }
+
+    private static func text(_ key: UInt16, shift: Bool, in source: TISInputSource) -> String? {
+        guard let property = TISGetInputSourceProperty(source, kTISPropertyUnicodeKeyLayoutData) else { return nil }
+        let data = Unmanaged<CFData>.fromOpaque(property).takeUnretainedValue() as Data
+        return data.withUnsafeBytes { bytes -> String? in
+            guard let layout = bytes.bindMemory(to: UCKeyboardLayout.self).baseAddress else { return nil }
+            var deadKeys: UInt32 = 0
+            var length = 0
+            var characters = [UniChar](repeating: 0, count: 4)
+            let status = UCKeyTranslate(
+                layout, key, UInt16(kUCKeyActionDown), shift ? UInt32(shiftKey >> 8) : 0, UInt32(LMGetKbdType()),
+                OptionBits(kUCKeyTranslateNoDeadKeysMask), &deadKeys, characters.count, &length, &characters
+            )
+            return status == noErr ? String(utf16CodeUnits: characters, count: length) : nil
+        }
     }
 }
 
@@ -125,6 +179,12 @@ enum SystemMenus {
         (["Help", "Yardım", "Hilfe", "Aide"], { L("Yardım") })
     ]
 
+    /// Items whose action does not tell what they are
+    private static let itemTitles: [(names: Set<String>, title: () -> String)] = [
+        (["Ayarlar…", "Settings…", "Preferences…", "Einstellungen …", "Einstellungen…", "Réglages…"], { L("Ayarlar…") }),
+        (["Geri Dön", "Revert To", "Zurücksetzen auf", "Revenir à"], { L("Geri Dön") })
+    ]
+
     private static func itemTitle(_ action: String) -> String? {
         switch action {
         case "orderFrontStandardAboutPanel:": return L("ProjeMAC Hakkında")
@@ -137,8 +197,11 @@ enum SystemMenus {
         case "openDocument:": return L("Aç…")
         case "clearRecentDocuments:": return L("Menüyü Temizle")
         case "performClose:", "closeFromMenu:": return L("Kapat")
+        case "closeAll:": return L("Tümünü Kapat")
         case "saveDocument:": return L("Kaydet")
+        case "saveDocumentAs:": return L("Farklı Kaydet…")
         case "duplicateDocument:": return L("Çoğalt")
+        case "revertDocumentToSaved:": return L("Kaydedilene Dön")
         case "renameDocument:": return L("Yeniden Adlandır…")
         case "moveDocument:": return L("Taşı…")
         case "cut:": return L("Kes")
@@ -153,17 +216,28 @@ enum SystemMenus {
         }
     }
 
-    static func translate() {
-        guard let main = NSApp.mainMenu else { return }
+    static func translate(_ menu: NSMenu? = NSApp.mainMenu) {
+        guard let main = menu else { return }
         for item in main.items {
             guard let menu = item.submenu else { continue }
             if let title = menuTitles.first(where: { $0.names.contains(menu.title) })?.title(), menu.title != title {
                 menu.title = title
                 item.title = title
             }
-            for entry in menu.items {
+            for (previous, entry) in zip([nil] + menu.items, menu.items) {
+                if let submenu = entry.submenu,
+                   let clear = submenu.items.first(where: { $0.action == #selector(NSDocumentController.clearRecentDocuments(_:)) }) {
+                    let title = L("Son Kullanılanı Aç")
+                    if entry.title != title { entry.title = title }
+                    if submenu.title != title { submenu.title = title }
+                    if clear.title != L("Menüyü Temizle") { clear.title = L("Menüyü Temizle") }
+                }
+                if let title = itemTitles.first(where: { $0.names.contains(entry.title) })?.title() {
+                    if entry.title != title { entry.title = title }
+                    continue
+                }
                 // The option key turns some items into another command with the same action
-                guard !entry.isAlternate, let action = entry.action, let title = itemTitle(NSStringFromSelector(action)),
+                guard !entry.isAlternate || entry.action != previous?.action, let action = entry.action, let title = itemTitle(NSStringFromSelector(action)),
                       entry.title != title else { continue }
                 entry.title = title
             }

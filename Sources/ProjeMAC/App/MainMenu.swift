@@ -118,7 +118,8 @@ struct MainMenuCommands: Commands {
                     }
                 }
                 Button(L("Zaman Ölçeğini Yakınlaştır")) { stepZoom(-1) }
-                    .keyboardShortcut("+", modifiers: .command)
+                    // Otherwise macOS moves it to another key on some keyboards, on a Turkish one to ⌘.
+                    .keyboardShortcut(KeyboardShortcut(state.zoomInKey, modifiers: .command, localization: .custom))
                     .disabled(state.zoom == GanttZoomLevel.allCases.first)
                 Button(L("Zaman Ölçeğini Uzaklaştır")) { stepZoom(1) }
                     .keyboardShortcut("-", modifiers: .command)

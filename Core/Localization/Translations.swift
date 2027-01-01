@@ -3634,6 +3634,31 @@ en: Clear Menu
 de: Einträge löschen
 fr: Effacer le menu
 
+tr: Tümünü Kapat
+en: Close All
+de: Alle schließen
+fr: Tout fermer
+
+tr: Farklı Kaydet…
+en: Save As…
+de: Sichern unter …
+fr: Enregistrer sous…
+
+tr: Geri Dön
+en: Revert To
+de: Zurücksetzen auf
+fr: Revenir à
+
+tr: Kaydedilene Dön
+en: Revert to Saved
+de: Zurücksetzen auf gesicherte Version
+fr: Revenir à la version enregistrée
+
+tr: Son Kullanılanı Aç
+en: Open Recent
+de: Benutzte Dokumente
+fr: Ouvrir l’élément récent
+
 tr: Kapat
 en: Close
 de: Schließen

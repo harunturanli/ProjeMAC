@@ -151,7 +151,7 @@ struct ProjectSettingsView: View {
     }
 
     private static let exampleTime: Int64 = 1_830_263_400
-    private static let countries = Locale.Region.isoRegions.filter { $0.isISORegion && $0.subRegions.isEmpty && $0.identifier.count == 2 }.map(\.identifier)
+    static let countries = Locale.Region.isoRegions.filter { $0.isISORegion && $0.subRegions.isEmpty && $0.identifier.count == 2 }.map(\.identifier)
 
     private func example<T>(_ value: T?, _ path: WritableKeyPath<RegionalSettings, T?>) -> RegionalFormat {
         var copy = region

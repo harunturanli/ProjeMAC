@@ -4314,6 +4314,11 @@ en: Already in the calendar
 de: Bereits im Kalender
 fr: Déjà dans le calendrier
 
+tr: Bu ülke için tatil verisi yok. Tatilleri çalışma takvimine kendiniz ekleyin.
+en: There is no holiday data for this country. Add the holidays to the working calendar yourself.
+de: Für dieses Land gibt es keine Feiertagsdaten. Tragen Sie die Feiertage selbst im Arbeitskalender ein.
+fr: Il n'y a pas de données de jours fériés pour ce pays. Ajoutez-les vous-même au calendrier de travail.
+
 tr: Bu yıllar için tatil bulunamadı.
 en: No holidays found for these years.
 de: Für diese Jahre wurden keine Feiertage gefunden.

@@ -72,7 +72,7 @@ struct HolidayPicker: View {
             }
             .padding(20)
             HStack(alignment: .top, spacing: 16) {
-                CountryList(codes: catalog?.countries ?? [], selection: $country).frame(width: 220)
+                CountryList(codes: catalog == nil ? [] : ProjectSettingsView.countries, selection: $country).frame(width: 220)
                 VStack(alignment: .leading, spacing: 10) {
                     yearPickers
                     list(rows)
@@ -177,7 +177,13 @@ struct HolidayPicker: View {
             .disabled(row.missing.isEmpty)
         }
         .overlay {
-            if catalog == nil, message == nil { ProgressView() } else if rows.isEmpty { Text(L("Bu yıllar için tatil bulunamadı.")).foregroundStyle(.secondary) }
+            if catalog == nil, message == nil { ProgressView() } else if rows.isEmpty {
+                Text(catalog.map { $0.countries.contains(code) } == false
+                    ? L("Bu ülke için tatil verisi yok. Tatilleri çalışma takvimine kendiniz ekleyin.") : L("Bu yıllar için tatil bulunamadı."))
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .padding()
+            }
         }
     }
 

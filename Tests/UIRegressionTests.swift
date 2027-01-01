@@ -44,7 +44,7 @@ struct UIRegressionTests {
 
     @Test("50 görevli projede tablo pencerenin içinde kalır")
     func manyTasksStayInsideWindow() async throws {
-        let document = ProjectDocument()
+        let document = sampleDocument()
         try addTasks(46, to: document)
         let window = try await host(MainWorkspaceShellView(document: document))
         defer { window.close() }
@@ -56,7 +56,7 @@ struct UIRegressionTests {
 
     @Test("Tablonun ilk satırı başlığın altında kalmaz")
     func firstRowIsBelowHeader() async throws {
-        let window = try await host(MainWorkspaceShellView(document: ProjectDocument()))
+        let window = try await host(MainWorkspaceShellView(document: sampleDocument()))
         defer { window.close() }
         let table = try #require(table(in: window.contentView))
         let header = try #require(table.headerView)

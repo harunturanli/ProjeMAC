@@ -21,7 +21,7 @@ struct ReopenedProject {
 
 @MainActor
 func makeViewModel() async -> ProjectViewModel {
-    let vm = ProjectViewModel(document: ProjectDocument())
+    let vm = ProjectViewModel(document: sampleDocument())
     await settle(vm)
     return vm
 }
@@ -70,4 +70,8 @@ func withTemporaryFile(_ data: Data, ext: String, _ body: (URL) throws -> Void) 
     defer { try? FileManager.default.removeItem(at: url) }
     try data.write(to: url)
     try body(url)
+}
+
+func sampleDocument() -> ProjectDocument {
+    ProjectDocument(creating: { try ProjectTemplateFactory.seedStarterProject(in: $0) })
 }

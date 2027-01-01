@@ -1,5 +1,9 @@
 # Sürüm Notları
 
+## 1.0.5
+
+- Yeni projeler artık örnek görev ve kaynak olmadan, boş açılıyor. Boş tabloda ilk görevi eklemek veya isteğe bağlı örnek projeyi yüklemek için düğmeler var.
+
 ## 1.0.4
 
 - ProjeMAC menüsüne "Güncellemeleri Denetle…" eklendi. Yeni sürüm varsa yenilikleri gösterir; onaylarsanız indirir, doğrular, kurar ve uygulamayı yeniden açar.

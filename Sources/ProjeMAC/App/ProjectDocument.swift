@@ -16,14 +16,18 @@ public final class ProjectDocument: FileDocument, @unchecked Sendable {
     public let database: DatabaseManager
     public var projectId: String
 
-    public init() {
+    public convenience init() {
+        self.init(creating: { try ProjectTemplateFactory.createEmptyProject(in: $0) })
+    }
+
+    init(creating makeProject: (DatabaseManager) throws -> Project) {
         let tmpDir = FileManager.default.temporaryDirectory
             .appendingPathComponent("ProjeMAC-\(UUID().uuidString)", isDirectory: true)
         let dbURL = tmpDir.appendingPathComponent("project.mproj")
         self.tempDatabaseURL = dbURL
         do {
             self.database = try DatabaseManager(fileURL: dbURL)
-            let project = try ProjectTemplateFactory.seedStarterProject(in: database)
+            let project = try makeProject(database)
             self.projectId = project.id
         } catch {
             fatalError("ProjeMAC başlangıç veritabanı oluşturulamadı: \(error)")
@@ -46,8 +50,7 @@ public final class ProjectDocument: FileDocument, @unchecked Sendable {
         if let existing = try repo.fetchProject() {
             self.projectId = existing.id
         } else {
-            let seeded = try ProjectTemplateFactory.seedStarterProject(in: database)
-            self.projectId = seeded.id
+            self.projectId = try ProjectTemplateFactory.createEmptyProject(in: database).id
         }
     }
 

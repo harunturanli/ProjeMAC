@@ -207,7 +207,7 @@ struct DataPersistenceTests {
 
     @Test("Tam okunamayan dosyanın üzerine eksik veri yazılmaz")
     func unreadableProjectIsNotOverwritten() async throws {
-        let document = ProjectDocument()
+        let document = sampleDocument()
         try document.database.write { db in
             try db.execute(sql: "ALTER TABLE dependencies RENAME COLUMN lag_minutes TO lag_broken")
         }

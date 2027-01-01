@@ -5,7 +5,7 @@ struct ResourceSheetView: View {
     @ObservedObject var vm: ProjectViewModel
     @State private var newName = ""
     @State private var newType: ResourceType = .work
-    @State private var newRate = "850"
+    @State private var newRate = ""
     @State private var newCostPerUse = "0"
     @State private var newMaxUnits = "100"
 
@@ -27,8 +27,9 @@ struct ResourceSheetView: View {
                 }
                 .labelsHidden()
                 .frame(width: 96)
-                TextField("Saat/Birim Ücret", text: $newRate)
+                TextField("Ücret", text: $newRate)
                     .textFieldStyle(.roundedBorder)
+                    .help("Saat veya birim başına ücret")
                     .frame(width: 96)
                 TextField("Kullanım Başına", text: $newCostPerUse)
                     .textFieldStyle(.roundedBorder)

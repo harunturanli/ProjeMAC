@@ -506,6 +506,21 @@ public final class ProjectViewModel: ObservableObject {
 
     // MARK: Task Mutations
 
+    /// Fills an empty project with example content. Resources the user already added stay.
+    public func loadSampleProject() {
+        guard tasks.isEmpty else { return }
+        recordUndo("Örnek Projeyi Yükle")
+        let sample = SampleProject(projectId: project.id, startDate: project.startDate)
+        tasks = sample.tasks
+        dependencies = sample.dependencies
+        resources += sample.resources
+        assignments = sample.assignments
+        if project.name == ProjectTemplateFactory.defaultName { project.name = SampleProject.name }
+        selectedTaskId = tasks.first?.id
+        Task { await rescheduleAndPersist() }
+        showToast("Örnek proje yüklendi. Kaldırmak için ⌘Z.")
+    }
+
     public func addTask(type: TaskType = .task) {
         recordUndo("Görev Ekle")
         let insertIndex: Int

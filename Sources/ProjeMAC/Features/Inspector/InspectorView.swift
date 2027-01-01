@@ -39,6 +39,12 @@ struct InspectorView: View {
             if let task = vm.selectedTask {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 10) {
+                        if vm.selectedTaskIds.count > 1 {
+                            Text("\(vm.selectedTaskIds.count) görev seçili. Buradaki alanlar yalnızca \(task.wbsCode) numaralı görevi değiştirir.")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                         card("Görev Adı") {
                             TextField("Görev Adı", text: $nameDraft)
                                 .onSubmit { vm.updateTaskName(id: task.id, name: nameDraft) }

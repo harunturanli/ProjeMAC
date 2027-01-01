@@ -51,6 +51,7 @@ Swift 6 + SwiftUI + AppKit (`NSTableView` & `CoreGraphics`) + SQLite (`GRDB.swif
 ### 📊 Alışkanlık Koruyan Modern Apple Arayüzü
 - **Modern Apple Ribbon:** `.ultraThinMaterial` arka plan, SF Symbols, daraltılabilir *Görev*, *Kaynak*, *Proje*, *Görünüm* ve *Biçim* sekmeleri; Komut Paleti'nin yanından seçilebilen **Sistem / Açık / Karanlık** görünüm.
 - **Excel Hızında WBS Tablosu (`NSTableView`):** Hücre içi düzenleme, `Tab` / `Shift+Tab` ile anında girintileme/çıkıntılama, otomatik WBS kodlama (`1`, `1.1`, `1.1.1`) ve özet görev yuvarlama.
+- **Satır Düzenleme:** Çoklu seçim, projeler arasında kes/kopyala/yapıştır, özet görevleri daraltma, sürükleyerek taşıma, alt görevleriyle çoğaltma, sağ tık menüsü ve Başlangıç/Bitiş hücresine tarih yazma.
 - **Hızlı Süre & Öncül Girişi:** `5g` / `5d`, `4s` / `4h`, `2hf`, `0g` (otomatik Kilometre Taşı) ve `2, 3SS+2g, 4FF-1g` sözdizimi.
 - **Uygulama içinden güncelleme:** Yeni sürüm çıkınca haber verir; onaylarsanız indirir, doğrular ve kurar. Bunun için günde en fazla bir kez GitHub'daki sürüm bilgisine bakar, proje verisi göndermez; ProjeMAC menüsünden kapatılabilir.
 - **Etkileşimli Gantt & Tracking Gantt:** Çubuk sürükleyerek tarih kaydırma, sağ uçtan süre uzatma/kısaltma, ortogonal bağımlılık okları, bolluk çizgisi, Baseline gri çubuğu ve gecikme sapması (`+1.0g`).
@@ -74,6 +75,11 @@ Swift 6 + SwiftUI + AppKit (`NSTableView` & `CoreGraphics`) + SQLite (`GRDB.swif
 | `⌘I` | Sağ Detay Paneli (Inspector) |
 | `Tab` / `⇧Tab` | Görevi Girintile (Indent) / Çıkıntıla (Outdent) |
 | `⌘L` | Üstteki Görevle Bağla (FS) |
+| `⌘X` / `⌘C` / `⌘V` | Görevleri Kes / Kopyala / Yapıştır |
+| `⇧` / `⌘` + tıklama | Birden Çok Görev Seç |
+| `⌘D` | Görevi Alt Görevleriyle Çoğalt |
+| `⌃⌘↑` / `⌃⌘↓` | Görevi Yukarı / Aşağı Taşı |
+| `←` / `→` | Özet Görevi Daralt / Genişlet |
 | `⌘Z` / `⌘⇧Z` | Geri Al / Yinele |
 | `⌘S` | `.mproj` Projesini Kaydet |
 | `Delete` | Seçili Görevi Sil |

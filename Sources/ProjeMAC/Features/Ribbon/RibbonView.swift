@@ -180,6 +180,18 @@ struct RibbonView: View {
             iconBtn("folder.badge.plus", "Özet Görev Ekle") { vm.addTask(type: .summary) }
             iconBtn("trash", "Görevi Sil") { vm.deleteSelectedTask() }
         }
+        ribbonGroup("Pano") {
+            iconBtn("scissors", "Kes (⌘X)") { vm.cutSelectedTasks() }
+            iconBtn("doc.on.doc", "Kopyala (⌘C)") { vm.copySelectedTasks() }
+            iconBtn("doc.on.clipboard", "Yapıştır (⌘V)") { vm.pasteTasks() }
+        }
+        ribbonGroup("Düzen") {
+            iconBtn("arrow.up", "Yukarı Taşı (⌃⌘↑)") { vm.moveSelectedTask(up: true) }
+            iconBtn("arrow.down", "Aşağı Taşı (⌃⌘↓)") { vm.moveSelectedTask(up: false) }
+            iconBtn("plus.square.on.square", "Çoğalt (⌘D)") { vm.duplicateSelectedTask() }
+            iconBtn("rectangle.compress.vertical", "Tümünü Daralt") { vm.setAllCollapsed(true) }
+            iconBtn("rectangle.expand.vertical", "Tümünü Genişlet") { vm.setAllCollapsed(false) }
+        }
         ribbonGroup("Hiyerarşi & Bağ") {
             iconBtn("increase.indent", "Girintile (Tab)") { vm.indentSelectedTask() }
             iconBtn("decrease.indent", "Çıkıntıla (⇧Tab)") { vm.outdentSelectedTask() }
@@ -189,7 +201,7 @@ struct RibbonView: View {
         ribbonGroup("İlerleme") {
             ForEach([0, 25, 50, 75, 100], id: \.self) { pct in
                 Button("\(pct)%") {
-                    if let id = vm.selectedTaskId { vm.setPercentComplete(id: id, percent: Double(pct)) }
+                    vm.setPercentOfSelection(Double(pct))
                 }
                 .controlSize(.small)
             }
@@ -199,7 +211,7 @@ struct RibbonView: View {
                 vm.selectedTask?.schedulingMode == .manual ? "hand.raised" : "bolt.fill",
                 vm.selectedTask?.schedulingMode == .manual ? "Planlama: Manuel" : "Planlama: Otomatik"
             ) {
-                if let id = vm.selectedTaskId { vm.toggleSchedulingMode(id: id) }
+                vm.toggleSchedulingModeOfSelection()
             }
             iconBtn("info.circle", "Görev Bilgisi") { vm.inspectorOpen = true }
         }

@@ -13,6 +13,7 @@ struct ProjeMACApp: App {
         .defaultSize(width: 1400, height: 860)
         .commands {
             UndoCommands()
+            TaskCommands()
             UpdateCommands()
         }
     }

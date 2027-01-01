@@ -76,7 +76,13 @@ public final class ProjectViewModel: ObservableObject {
     @Published public var activeView: ActiveWorkspaceView = .gantt
     @Published public var zoomLevel: GanttZoomLevel = .day
     @Published public var filterMode: TaskFilterMode = .all
-    @Published public var selectedTaskId: String?
+    /// The task shown in the inspector. Setting it selects only this task; see `select(_:primary:)`.
+    @Published public var selectedTaskId: String? {
+        didSet { selectedTaskIds = selectedTaskId.map { [$0] } ?? [] }
+    }
+    @Published public internal(set) var selectedTaskIds: Set<String> = []
+    /// Replaced in tests, which must not touch the user's clipboard.
+    var pasteboard: NSPasteboard = .general
     @Published public var inspectorOpen: Bool = true
     @Published public var commandPaletteOpen: Bool = false
     @Published public var projectSettingsOpen: Bool = false
@@ -119,7 +125,11 @@ public final class ProjectViewModel: ObservableObject {
         Task { await rescheduleAndPersist() }
     }
 
-    public var visibleTasks: [TaskItem] {
+    /// The rows on screen: the filter applied, without what is below collapsed summary tasks.
+    public var visibleTasks: [TaskItem] { Self.withoutCollapsedRows(filteredTasks) }
+
+    /// Used for exports, which should not lose tasks because a summary is collapsed.
+    public var filteredTasks: [TaskItem] {
         switch filterMode {
         case .all: return tasks
         case .critical: return tasks.filter { $0.isCritical || $0.taskType == .summary }
@@ -183,7 +193,9 @@ public final class ProjectViewModel: ObservableObject {
         }
     }
 
-    private func recordUndo(_ label: String) {
+    func markUserChange() { hasUnreportedUserChange = true }
+
+    func recordUndo(_ label: String) {
         undoManager.pushUndo(snapshot: currentSnapshot(label))
         hasUnreportedUserChange = true
     }
@@ -200,12 +212,17 @@ public final class ProjectViewModel: ObservableObject {
     }
 
     private func restore(_ snapshot: ProjectSnapshot) {
+        // Collapsing is not an undo step, so undoing something else must not change it
+        let collapsed = Dictionary(uniqueKeysWithValues: tasks.map { ($0.id, $0.isCollapsed) })
         tasks = snapshot.tasks
+        for i in tasks.indices { if let c = collapsed[tasks[i].id] { tasks[i].isCollapsed = c } }
         dependencies = snapshot.dependencies
         resources = snapshot.resources
         assignments = snapshot.assignments
         if let p = snapshot.project { project = p }
-        if !tasks.contains(where: { $0.id == selectedTaskId }) { selectedTaskId = tasks.first?.id }
+        let kept = selectedTaskIds.intersection(tasks.map(\.id))
+        if kept.isEmpty { selectedTaskId = tasks.first?.id } else { select(kept, primary: selectedTaskId) }
+        selectVisibleAncestor()
         hasUnreportedUserChange = true
     }
 
@@ -427,7 +444,7 @@ public final class ProjectViewModel: ObservableObject {
             do {
                 let data = try PDFExportEngine.exportPDF(
                     project: project,
-                    tasks: visibleTasks,
+                    tasks: filteredTasks,
                     options: PDFExportOptions(paperSize: .a4, landscape: true, highlightCritical: highlightCriticalPath)
                 )
                 try data.write(to: url, options: .atomic)
@@ -445,7 +462,7 @@ public final class ProjectViewModel: ObservableObject {
             do {
                 let data = try PDFExportEngine.exportPNG(
                     project: project,
-                    tasks: visibleTasks,
+                    tasks: filteredTasks,
                     highlightCritical: highlightCriticalPath
                 )
                 try data.write(to: url, options: .atomic)
@@ -529,6 +546,7 @@ public final class ProjectViewModel: ObservableObject {
 
         if let selId = selectedTaskId, let idx = tasks.firstIndex(where: { $0.id == selId }) {
             insertIndex = idx + 1
+            if tasks[idx].isCollapsed { tasks[idx].isCollapsed = false }
             outline = tasks[idx].taskType == .summary ? tasks[idx].outlineLevel + 1 : tasks[idx].outlineLevel
             parentId = tasks[idx].taskType == .summary ? tasks[idx].id : tasks[idx].parentId
         } else {
@@ -561,45 +579,48 @@ public final class ProjectViewModel: ObservableObject {
         Task { await rescheduleAndPersist() }
     }
 
-    public func deleteSelectedTask() {
-        guard let selId = selectedTaskId, let idx = tasks.firstIndex(where: { $0.id == selId }) else { return }
-        recordUndo("Görev Sil")
-        // Deleting a summary task deletes everything below it, as the database schema does.
-        var removed: Set<String> = [selId]
-        var previousCount = 0
-        while removed.count != previousCount {
-            previousCount = removed.count
-            for t in tasks { if let pid = t.parentId, removed.contains(pid) { removed.insert(t.id) } }
-        }
+    public func deleteSelectedTask() { deleteSelectedTask(undoLabel: "Görev Sil") }
+
+    /// Deleting a summary task deletes everything below it, as the database schema does.
+    func deleteSelectedTask(undoLabel: String) {
+        let roots = selectedRootIndices
+        guard let first = roots.first else { return }
+        recordUndo(undoLabel)
+        let removed = Set(roots.flatMap { tasks[subtreeRange(at: $0)].map(\.id) })
         tasks.removeAll { removed.contains($0.id) }
         dependencies.removeAll { removed.contains($0.predecessorId) || removed.contains($0.successorId) }
         assignments.removeAll { removed.contains($0.taskId) }
-        selectedTaskId = tasks.isEmpty ? nil : tasks[min(idx, tasks.count - 1)].id
+        selectedTaskId = first < tasks.count ? tasks[first].id : Self.withoutCollapsedRows(tasks).last?.id
         Task { await rescheduleAndPersist() }
     }
 
     public func indentSelectedTask() {
-        guard let selId = selectedTaskId, let idx = tasks.firstIndex(where: { $0.id == selId }), idx > 0 else { return }
-        let prev = tasks[idx - 1]
-        guard tasks[idx].outlineLevel <= prev.outlineLevel else { return }
-        recordUndo("Girintile")
-        shiftOutline(at: idx, by: 1)
-        Task { await rescheduleAndPersist() }
+        var levels = tasks.map(\.outlineLevel)
+        for idx in selectedRootIndices where idx > 0 && levels[idx] <= levels[idx - 1] {
+            for i in subtreeRange(at: idx) { levels[i] += 1 }
+        }
+        applyLevels(levels, undoLabel: "Girintile")
     }
 
     public func outdentSelectedTask() {
-        guard let selId = selectedTaskId, let idx = tasks.firstIndex(where: { $0.id == selId }), tasks[idx].outlineLevel > 0 else { return }
-        recordUndo("Çıkıntıla")
-        shiftOutline(at: idx, by: -1)
+        var levels = tasks.map(\.outlineLevel)
+        for idx in selectedRootIndices where levels[idx] > 0 {
+            for i in subtreeRange(at: idx) { levels[i] -= 1 }
+        }
+        applyLevels(levels, undoLabel: "Çıkıntıla")
+    }
+
+    private func applyLevels(_ levels: [Int], undoLabel: String) {
+        guard levels != tasks.map(\.outlineLevel) else { return }
+        recordUndo(undoLabel)
+        for i in tasks.indices { tasks[i].outlineLevel = levels[i] }
+        rebuildHierarchy()
+        for id in selectedTaskIds { reveal(id) }
         Task { await rescheduleAndPersist() }
     }
 
-    /// Moves a task and everything below it by `delta` levels, then derives all parents from the outline order.
-    private func shiftOutline(at idx: Int, by delta: Int) {
-        let level = tasks[idx].outlineLevel
-        let end = tasks[(idx + 1)...].firstIndex { $0.outlineLevel <= level } ?? tasks.endIndex
-        for i in idx..<end { tasks[i].outlineLevel += delta }
-
+    /// Derives parents and summary types from the order and levels of the rows.
+    func rebuildHierarchy() {
         let oldParents = Set(tasks.compactMap(\.parentId))
         var path: [(level: Int, id: String)] = []
         for i in tasks.indices {
@@ -614,6 +635,7 @@ public final class ProjectViewModel: ObservableObject {
             } else if oldParents.contains(tasks[i].id) {
                 // A former summary that lost its last child becomes a normal task again
                 tasks[i].taskType = tasks[i].durationMinutes == 0 ? .milestone : .task
+                tasks[i].isCollapsed = false
             }
         }
     }
@@ -664,6 +686,26 @@ public final class ProjectViewModel: ObservableObject {
               tasks[idx].percentComplete != min(100, max(0, percent)) else { return }
         recordUndo("İlerleme Güncelle")
         tasks[idx].percentComplete = min(100, max(0, percent))
+        Task { await rescheduleAndPersist() }
+    }
+
+    public func setPercentOfSelection(_ percent: Double) {
+        let affected = tasks.indices.filter {
+            selectedTaskIds.contains(tasks[$0].id) && tasks[$0].taskType != .summary && tasks[$0].percentComplete != percent
+        }
+        guard !affected.isEmpty else { return }
+        recordUndo("İlerleme Güncelle")
+        for i in affected { tasks[i].percentComplete = percent }
+        Task { await rescheduleAndPersist() }
+    }
+
+    /// Gives all selected tasks the mode the inspected task does not have now.
+    public func toggleSchedulingModeOfSelection() {
+        guard let current = selectedTask?.schedulingMode else { return }
+        recordUndo("Planlama Modu")
+        for i in tasks.indices where selectedTaskIds.contains(tasks[i].id) {
+            tasks[i].schedulingMode = current == .auto ? .manual : .auto
+        }
         Task { await rescheduleAndPersist() }
     }
 
@@ -718,21 +760,33 @@ public final class ProjectViewModel: ObservableObject {
         Task { await rescheduleAndPersist() }
     }
 
+    /// Links the task to the row above it, or several selected tasks to each other in row order.
     public func linkWithPreviousTask() {
-        guard let selId = selectedTaskId, let idx = tasks.firstIndex(where: { $0.id == selId }), idx > 0 else { return }
-        let pred = tasks[idx - 1]
-        guard pred.taskType != .summary && tasks[idx].taskType != .summary else { return }
-        guard !dependencies.contains(where: { $0.predecessorId == pred.id && $0.successorId == selId }) else { return }
+        // The rows on screen, not ones hidden by a filter or a collapsed summary
+        let rows = visibleTasks
+        var chain: [TaskItem]
+        if selectedTaskIds.count > 1 {
+            chain = rows.filter { selectedTaskIds.contains($0.id) && $0.taskType != .summary }
+        } else {
+            guard let row = rows.firstIndex(where: { $0.id == selectedTaskId }), row > 0 else { return }
+            chain = [rows[row - 1], rows[row]]
+            guard chain.allSatisfy({ $0.taskType != .summary }) else { return }
+        }
+        let missing = zip(chain, chain.dropFirst()).filter { pred, succ in
+            !dependencies.contains { $0.predecessorId == pred.id && $0.successorId == succ.id }
+        }
+        guard !missing.isEmpty else { return }
         recordUndo("Görev Bağla")
-        let dep = TaskDependency(projectId: project.id, predecessorId: pred.id, successorId: selId, type: .FS, lagMinutes: 0)
-        dependencies.append(dep)
+        dependencies += missing.map {
+            TaskDependency(projectId: project.id, predecessorId: $0.id, successorId: $1.id, type: .FS, lagMinutes: 0)
+        }
         Task { await rescheduleAndPersist() }
     }
 
     public func unlinkSelectedTask() {
-        guard let selId = selectedTaskId else { return }
+        guard dependencies.contains(where: { selectedTaskIds.contains($0.successorId) }) else { return }
         recordUndo("Bağı Kaldır")
-        dependencies.removeAll { $0.successorId == selId }
+        dependencies.removeAll { selectedTaskIds.contains($0.successorId) }
         Task { await rescheduleAndPersist() }
     }
 

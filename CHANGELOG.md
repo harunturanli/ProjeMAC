@@ -1,5 +1,15 @@
 # Sürüm Notları
 
+## Yayınlanmadı
+
+- Özet görevler ▾ işaretine tıklayarak veya sol/sağ ok tuşuyla daraltılıp genişletilebiliyor. Durum projeyle saklanır; PDF, PNG ve CSV çıktıları tüm görevleri içermeye devam eder.
+- Görevler sürükleyerek veya `⌃⌘↑` / `⌃⌘↓` ile taşınabiliyor; alt görevler birlikte gider.
+- `⌘D` seçili görevi alt görevleri, iç bağları ve kaynaklarıyla çoğaltır. İlerleme sıfırdan başlar.
+- Birden çok görev `⇧` veya `⌘` ile seçilebiliyor; silme, taşıma, çoğaltma, girintileme, bağlama ve ilerleme seçimin tamamına uygulanır.
+- Görevler `⌘X`, `⌘C`, `⌘V` ile kesilip kopyalanıyor ve açık projeler arasında yapıştırılabiliyor. Kesilen görev ilerlemesini ve bağlarını korur, kopya sıfırdan başlar. Kopyalananlar Excel'e tablo olarak yapışır.
+- Görev tablosuna sağ tık menüsü, menü çubuğuna "Görev" menüsü eklendi.
+- Başlangıç ve Bitiş tabloda yazılarak değiştirilebiliyor (`15.01.2027`, `15.1`). Bitişi değiştirmek süreyi değiştirir.
+
 ## 1.0.5
 
 - Yeni projeler artık örnek görev ve kaynak olmadan, boş açılıyor. Boş tabloda ilk görevi eklemek veya isteğe bağlı örnek projeyi yüklemek için düğmeler var.

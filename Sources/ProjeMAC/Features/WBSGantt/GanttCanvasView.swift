@@ -85,7 +85,7 @@ struct GanttCanvasView: View {
                         // 2. Horizontal row dividers & selection highlight
                         for (i, t) in tasks.enumerated() {
                             let y = CGFloat(i) * rowHeight
-                            if t.id == vm.selectedTaskId {
+                            if vm.selectedTaskIds.contains(t.id) {
                                 ctx.fill(Path(CGRect(x: 0, y: y, width: size.width, height: rowHeight)), with: .color(Color.accentColor.opacity(0.18)))
                             } else if vm.showsAsCritical(t) {
                                 ctx.fill(Path(CGRect(x: 0, y: y, width: size.width, height: rowHeight)), with: .color(Color.red.opacity(0.10)))

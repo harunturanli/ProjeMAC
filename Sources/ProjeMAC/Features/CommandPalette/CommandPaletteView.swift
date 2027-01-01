@@ -60,6 +60,7 @@ struct CommandPaletteView: View {
                     subtitle: "Görev • \(DurationAndPredecessorParser.formatDuration(task.durationMinutes)) • %\(Int(task.percentComplete))",
                     icon: task.taskType == .milestone ? "diamond" : (task.taskType == .summary ? "folder" : "checklist")
                 ) {
+                    vm.reveal(task.id)
                     if !vm.visibleTasks.contains(where: { $0.id == task.id }) { vm.filterMode = .all }
                     vm.selectedTaskId = task.id
                     vm.activeView = .gantt

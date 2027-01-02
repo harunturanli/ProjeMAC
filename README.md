@@ -15,7 +15,7 @@ Built with Swift 6 + SwiftUI + AppKit (`NSTableView` & `CoreGraphics`) + SQLite 
 [![Release](https://img.shields.io/github/v/release/harunturanli/projemac?label=Release&color=2563eb)](https://github.com/harunturanli/projemac/releases/latest)
 [![Swift](https://img.shields.io/badge/Swift-6.0-F05138?logo=swift&logoColor=white)](https://swift.org)
 [![Downloads](https://img.shields.io/github/downloads/harunturanli/projemac/total?color=16a34a&logo=github&label=Downloads)](https://github.com/harunturanli/projemac/releases)
-[![Size](https://img.shields.io/badge/DMG-~11%20MB-16a34a)](https://github.com/harunturanli/projemac/releases/latest)
+[![Size](https://img.shields.io/badge/DMG-~8%20MB-16a34a)](https://github.com/harunturanli/projemac/releases/latest)
 [![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/License-PolyForm%20Noncommercial%201.0.0-blue.svg)](LICENSE)
 
 ### [⬇️ Download the Latest ProjeMAC (.dmg) — Apple Silicon & Intel](https://github.com/harunturanli/projemac/releases/latest/download/ProjeMAC_aarch64.dmg)
@@ -111,7 +111,7 @@ The screenshots show the Turkish interface; the app is also available in English
 ## System Requirements
 
 - macOS 14.0 or later
-- A Mac with Apple silicon or an Intel processor; the same download runs on both (from the version after 1.3.2)
+- A Mac with Apple silicon or an Intel processor; the same download runs on both (from version 2.0.0)
 
 ---
 

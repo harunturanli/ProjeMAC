@@ -57,7 +57,7 @@ notarize() {
 
 # make_image <folder> <volume name> <file>
 make_image() {
-  hdiutil create -volname "$2" -srcfolder "$1" -ov -format UDZO "$3" >/dev/null
+  hdiutil create -volname "$2" -srcfolder "$1" -ov -format ULMO "$3" >/dev/null
   if [ -n "$SIGN_IDENTITY" ]; then codesign --force --sign "$SIGN_IDENTITY" --timestamp "$3"; fi
   notarize "$3"
 }
@@ -88,7 +88,7 @@ set_flag BundleIsRelocatable false
 # The chosen version is installed, also over a newer one
 set_flag BundleIsVersionChecked false
 pkgbuild --root "$work/root" --component-plist "$work/component.plist" --scripts "$here/scripts" \
-  --install-location /Applications --identifier com.projemac.app.pkg --version "$version" \
+  --install-location /Applications --compression latest --min-os-version 14.0 --identifier com.projemac.app.pkg --version "$version" \
   "$work/packages/component.pkg"
 
 cp -R "$here/resources" "$work/resources"

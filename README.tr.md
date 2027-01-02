@@ -15,7 +15,7 @@ Swift 6 + SwiftUI + AppKit (`NSTableView` & `CoreGraphics`) + SQLite (`GRDB.swif
 [![Sürüm](https://img.shields.io/github/v/release/harunturanli/projemac?label=S%C3%BCr%C3%BCm&color=2563eb)](https://github.com/harunturanli/projemac/releases/latest)
 [![Swift](https://img.shields.io/badge/Swift-6.0-F05138?logo=swift&logoColor=white)](https://swift.org)
 [![Downloads](https://img.shields.io/github/downloads/harunturanli/projemac/total?color=16a34a&logo=github&label=Downloads)](https://github.com/harunturanli/projemac/releases)
-[![Size](https://img.shields.io/badge/DMG-~11%20MB-16a34a)](https://github.com/harunturanli/projemac/releases/latest)
+[![Size](https://img.shields.io/badge/DMG-~8%20MB-16a34a)](https://github.com/harunturanli/projemac/releases/latest)
 [![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/License-PolyForm%20Noncommercial%201.0.0-blue.svg)](LICENSE)
 
 ### [⬇️ ProjeMAC Son Sürümü (.dmg) İndir — Apple Silicon ve Intel](https://github.com/harunturanli/projemac/releases/latest/download/ProjeMAC_aarch64.dmg)
@@ -109,7 +109,7 @@ ProjeMAC, proje planlarını Mac'inizde hazırlamak ve izlemek için yerel bir u
 ## Sistem Gereksinimleri
 
 - macOS 14.0 veya üstü
-- Apple Silicon ya da Intel işlemcili Mac; aynı indirme ikisinde de çalışır (1.3.2'den sonraki sürümle)
+- Apple Silicon ya da Intel işlemcili Mac; aynı indirme ikisinde de çalışır (2.0.0 ve sonrası)
 
 ---
 

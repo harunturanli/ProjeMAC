@@ -1,5 +1,10 @@
 # Sürüm Notları
 
+## 2.0.0
+
+- ProjeMAC artık Intel işlemcili Mac'lerde de çalışıyor. Aynı indirme hem Apple Silicon hem Intel içindir; en düşük sürüm macOS 14 olarak kaldı.
+- Kullananlar uygulama içinden güncelleyebilir; proje dosyalarının biçimi değişmedi.
+
 ## 1.3.2
 
 - Büyük XML ve CSV dosyaları arka planda okunuyor; okuma sırasında pencere donmuyor.

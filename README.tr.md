@@ -11,13 +11,14 @@
 Swift 6 + SwiftUI + AppKit (`NSTableView` & `CoreGraphics`) + SQLite (`GRDB.swift`) ile geliştirilmiştir. Her proje taşınabilir tek bir `.mproj` dosyasında saklanır.
 
 [![macOS](https://img.shields.io/badge/macOS-14.0%2B-000000?logo=apple&logoColor=white)](https://github.com/harunturanli/projemac/releases)
+[![Apple Silicon ve Intel](https://img.shields.io/badge/Mac-Apple%20Silicon%20%7C%20Intel-2563eb)](https://github.com/harunturanli/projemac/releases/latest)
 [![Sürüm](https://img.shields.io/github/v/release/harunturanli/projemac?label=S%C3%BCr%C3%BCm&color=2563eb)](https://github.com/harunturanli/projemac/releases/latest)
 [![Swift](https://img.shields.io/badge/Swift-6.0-F05138?logo=swift&logoColor=white)](https://swift.org)
 [![Downloads](https://img.shields.io/github/downloads/harunturanli/projemac/total?color=16a34a&logo=github&label=Downloads)](https://github.com/harunturanli/projemac/releases)
-[![Size](https://img.shields.io/badge/DMG-~5.7%20MB-16a34a)](https://github.com/harunturanli/projemac/releases/latest)
+[![Size](https://img.shields.io/badge/DMG-~11%20MB-16a34a)](https://github.com/harunturanli/projemac/releases/latest)
 [![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/License-PolyForm%20Noncommercial%201.0.0-blue.svg)](LICENSE)
 
-### [⬇️ ProjeMAC Son Sürümü (.dmg) İndir — Apple Silicon](https://github.com/harunturanli/projemac/releases/latest/download/ProjeMAC_aarch64.dmg)
+### [⬇️ ProjeMAC Son Sürümü (.dmg) İndir — Apple Silicon ve Intel](https://github.com/harunturanli/projemac/releases/latest/download/ProjeMAC_aarch64.dmg)
 
 [Sürüm notları](CHANGELOG.md)
 
@@ -108,7 +109,7 @@ ProjeMAC, proje planlarını Mac'inizde hazırlamak ve izlemek için yerel bir u
 ## Sistem Gereksinimleri
 
 - macOS 14.0 veya üstü
-- Apple Silicon işlemcili Mac (hazır indirme yalnızca Apple Silicon içindir)
+- Apple Silicon ya da Intel işlemcili Mac; aynı indirme ikisinde de çalışır (1.3.2'den sonraki sürümle)
 
 ---
 
@@ -191,7 +192,7 @@ open dist/ProjeMAC.app
 | `Tests/` | Testler |
 | `Tools/` | Kurulum paketi ve isteğe bağlı `.mpp` köprüsü |
 
-Kurulum paketi (PKG içeren DMG) `Tools/installer/build_installer.sh` ile hazırlanır. Betik yayın yapmaz; imzalama, noter onayı ve Intel dâhil evrensel derleme seçenekleri dosyanın başında açıklanır. Uygulama dili kurulumda değil, her kullanıcının ilk açılışında seçilir.
+Kurulum paketi (PKG içeren DMG) `Tools/installer/build_installer.sh` ile hazırlanır. Betik yayın yapmaz; imzalama, noter onayı ve tek işlemci için derleme seçenekleri dosyanın başında açıklanır. Uygulama dili kurulumda değil, her kullanıcının ilk açılışında seçilir.
 
 ---
 

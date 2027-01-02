@@ -11,13 +11,14 @@
 Built with Swift 6 + SwiftUI + AppKit (`NSTableView` & `CoreGraphics`) + SQLite (`GRDB.swift`). Every project is kept in a single portable `.mproj` file.
 
 [![macOS](https://img.shields.io/badge/macOS-14.0%2B-000000?logo=apple&logoColor=white)](https://github.com/harunturanli/projemac/releases)
+[![Apple Silicon and Intel](https://img.shields.io/badge/Mac-Apple%20Silicon%20%7C%20Intel-2563eb)](https://github.com/harunturanli/projemac/releases/latest)
 [![Release](https://img.shields.io/github/v/release/harunturanli/projemac?label=Release&color=2563eb)](https://github.com/harunturanli/projemac/releases/latest)
 [![Swift](https://img.shields.io/badge/Swift-6.0-F05138?logo=swift&logoColor=white)](https://swift.org)
 [![Downloads](https://img.shields.io/github/downloads/harunturanli/projemac/total?color=16a34a&logo=github&label=Downloads)](https://github.com/harunturanli/projemac/releases)
-[![Size](https://img.shields.io/badge/DMG-~5.7%20MB-16a34a)](https://github.com/harunturanli/projemac/releases/latest)
+[![Size](https://img.shields.io/badge/DMG-~11%20MB-16a34a)](https://github.com/harunturanli/projemac/releases/latest)
 [![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/License-PolyForm%20Noncommercial%201.0.0-blue.svg)](LICENSE)
 
-### [⬇️ Download the Latest ProjeMAC (.dmg) — Apple Silicon](https://github.com/harunturanli/projemac/releases/latest/download/ProjeMAC_aarch64.dmg)
+### [⬇️ Download the Latest ProjeMAC (.dmg) — Apple Silicon & Intel](https://github.com/harunturanli/projemac/releases/latest/download/ProjeMAC_aarch64.dmg)
 
 [Release notes (Turkish)](CHANGELOG.md)
 
@@ -31,7 +32,7 @@ ProjeMAC is a native app for preparing and tracking project plans on your Mac. T
 
 ## Screenshots
 
-The screenshots show the Turkish interface; the app is also available in English.
+The screenshots show the Turkish interface; the app is also available in English, German and French.
 
 <div align="center">
   <img src="docs/assets/screenshot-dashboard.png" alt="ProjeMAC Dashboard" width="880" />
@@ -110,7 +111,7 @@ The screenshots show the Turkish interface; the app is also available in English
 ## System Requirements
 
 - macOS 14.0 or later
-- A Mac with Apple silicon (the ready-made download is for Apple silicon only)
+- A Mac with Apple silicon or an Intel processor; the same download runs on both (from the version after 1.3.2)
 
 ---
 
@@ -193,7 +194,7 @@ open dist/ProjeMAC.app
 | `Tests/` | Tests |
 | `Tools/` | Installer package and the optional `.mpp` bridge |
 
-`Tools/installer/build_installer.sh` prepares the installer (a DMG with a PKG). It publishes nothing; the options for signing, notarization and a universal build that includes Intel are explained at the top of the file. The app language is not chosen during installation but by each user on first launch.
+`Tools/installer/build_installer.sh` prepares the installer (a DMG with a PKG). It publishes nothing; the options for signing, notarization and a build for a single processor type are explained at the top of the file. The app language is not chosen during installation but by each user on first launch.
 
 ---
 

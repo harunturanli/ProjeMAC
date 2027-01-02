@@ -4,12 +4,12 @@
 #   Tools/installer/build_installer.sh
 #
 # Result, in OUT_DIR (default .build/installer, so that an app running from dist/ is left alone):
-#   ProjeMAC_aarch64.dmg            the bare app; the updater of installed versions expects this name and content
+#   ProjeMAC_aarch64.dmg            the bare app, also for Intel; the updater of installed versions expects this name
 #   ProjeMAC_aarch64.dmg.sig        its signature, once there is an update key (see update_key.swift); publish both
-#   ProjeMAC_Installer_aarch64.dmg  the installer package for new users
+#   ProjeMAC_Installer_universal.dmg  the installer package for new users
 #
 # Optional environment:
-#   ARCHS               "arm64" (default) or "arm64 x86_64" for a universal app, which needs Xcode
+#   ARCHS               "arm64 x86_64" (default) for Apple silicon and Intel, which needs Xcode; or "arm64" alone
 #   SIGN_IDENTITY       "Developer ID Application: Name (TEAMID)"; without it the app is signed ad hoc
 #   INSTALLER_IDENTITY  "Developer ID Installer: Name (TEAMID)"; without it the package is unsigned
 #   NOTARY_PROFILE      keychain profile from `xcrun notarytool store-credentials`; needs both identities
@@ -19,7 +19,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 here="Tools/installer"
 
-ARCHS="${ARCHS:-arm64}"
+ARCHS="${ARCHS:-arm64 x86_64}"
 SIGN_IDENTITY="${SIGN_IDENTITY:-}"
 INSTALLER_IDENTITY="${INSTALLER_IDENTITY:-}"
 NOTARY_PROFILE="${NOTARY_PROFILE:-}"

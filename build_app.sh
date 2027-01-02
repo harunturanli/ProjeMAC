@@ -111,7 +111,7 @@ fi
 
 # Libraries come from macOS alone; the build leaves the folders of Xcode in the search path
 BINARY="${DIST_DIR}/${APP_BUNDLE}/Contents/MacOS/${APP_NAME}"
-otool -l "${BINARY}" | awk '/LC_RPATH/ { found = 1 } found && $1 == "path" { print $2; found = 0 }' | sort -u | while read -r path; do
+otool -arch all -l "${BINARY}" | awk '/LC_RPATH/ { found = 1 } found && $1 == "path" { print $2; found = 0 }' | sort -u | while read -r path; do
   if [ "${path}" != /usr/lib/swift ]; then install_name_tool -delete_rpath "${path}" "${BINARY}"; fi
 done
 

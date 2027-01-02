@@ -160,7 +160,8 @@ for code in sorted(holidays.list_supported_countries(include_aliases=False)):
         elif not (last and last[1] == index and last[0] + datetime.timedelta(days=last[2] - 1) == day):
             merged.append([day, index, 1, until])
     packed = [[int(d.strftime("%Y%m%d")), i, n] + ([u] if u else []) for d, i, n, u in sorted(merged)]
-    if not packed:
+    # Ukraine has no days off under martial law (since 2022). It stays in the file, so that the app can say so.
+    if not packed and code != "UA":
         continue
     country = {"h": packed}
     if unconfirmed:

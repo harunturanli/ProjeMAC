@@ -86,6 +86,9 @@ public struct HolidayCatalog: Sendable {
             .sorted { ($0.firstDay, $0.name) < ($1.firstDay, $1.name) }
     }
 
+    /// The law of the country has no days off at the moment; that is not the same as missing data.
+    public func hasNoDaysOff(in code: String) -> Bool { file.countries[code]?.h.isEmpty == true }
+
     /// Years in which the country has holidays that are missing here because nobody has confirmed their dates.
     public func unconfirmedYears(in code: String, years: ClosedRange<Int>) -> [Int] {
         (file.countries[code]?.u ?? []).filter(years.contains)

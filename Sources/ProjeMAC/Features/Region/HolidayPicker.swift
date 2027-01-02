@@ -178,13 +178,20 @@ struct HolidayPicker: View {
         }
         .overlay {
             if catalog == nil, message == nil { ProgressView() } else if rows.isEmpty {
-                Text(catalog.map { $0.countries.contains(code) } == false
-                    ? L("Bu ülke için tatil verisi yok. Tatilleri çalışma takvimine kendiniz ekleyin.") : L("Bu yıllar için tatil bulunamadı."))
+                Text(catalog.map(emptyText) ?? L("Bu yıllar için tatil bulunamadı."))
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                     .padding()
             }
         }
+    }
+
+    private func emptyText(_ catalog: HolidayCatalog) -> String {
+        if !catalog.countries.contains(code) { return L("Bu ülke için tatil verisi yok. Tatilleri çalışma takvimine kendiniz ekleyin.") }
+        if code == "UA", catalog.hasNoDaysOff(in: code) {
+            return L("Ukrayna'da sıkıyönetim süresince resmi tatiller iş günü sayılıyor; bu yüzden eklenecek tatil yok. İş yeriniz tatil yapıyorsa o günleri çalışma takvimine kendiniz ekleyin.")
+        }
+        return L("Bu yıllar için tatil bulunamadı.")
     }
 
     private func dates(_ holiday: HolidayCatalog.Holiday) -> String {

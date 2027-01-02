@@ -120,12 +120,13 @@ struct FinalQAFixTests {
 
     // MARK: BUG-11
 
-    @Test("Verisi olmayan ülke de seçilebilir ve tatil uydurulmaz")
-    func countryWithoutData() throws {
+    @Test("Ukrayna'da tatil yokluğu eksik veri sayılmaz")
+    func countryWithoutDaysOff() throws {
         let catalog = try bundledHolidays()
-        #expect(ProjectSettingsView.countries.contains("UA"))
-        #expect(!catalog.countries.contains("UA"))
-        #expect(catalog.holidays(in: "UA", years: 2027...2027).isEmpty)
+        #expect(ProjectSettingsView.countries.contains("UA") && catalog.countries.contains("UA"))
+        #expect(catalog.hasNoDaysOff(in: "UA") && catalog.holidays(in: "UA", years: catalog.years).isEmpty)
+        #expect(catalog.countries.filter(catalog.hasNoDaysOff) == ["UA"])
+        #expect(!catalog.hasNoDaysOff(in: "AQ"))
     }
 
     // MARK: SEC-13

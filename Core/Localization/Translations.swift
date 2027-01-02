@@ -4314,6 +4314,11 @@ en: Already in the calendar
 de: Bereits im Kalender
 fr: Déjà dans le calendrier
 
+tr: Ukrayna'da sıkıyönetim süresince resmi tatiller iş günü sayılıyor; bu yüzden eklenecek tatil yok. İş yeriniz tatil yapıyorsa o günleri çalışma takvimine kendiniz ekleyin.
+en: Under martial law, public holidays in Ukraine are working days, so there is nothing to add. If your company takes them off, add those days to the working calendar yourself.
+de: Während des Kriegsrechts sind Feiertage in der Ukraine Arbeitstage, daher gibt es nichts hinzuzufügen. Wenn Ihr Betrieb an diesen Tagen schließt, tragen Sie sie selbst im Arbeitskalender ein.
+fr: Sous la loi martiale, les jours fériés sont des jours ouvrés en Ukraine : il n'y a donc rien à ajouter. Si votre entreprise les chôme, ajoutez-les vous-même au calendrier de travail.
+
 tr: Dosya okunuyor…
 en: Reading the file…
 de: Datei wird gelesen…

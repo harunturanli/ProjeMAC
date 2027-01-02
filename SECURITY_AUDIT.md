@@ -16,9 +16,9 @@ Aşağıdaki bölümlerdeki kanıtlar, denetimin yapıldığı `4a6ed7a` sürüm
 | Critical | 0 | 0 | 0 | 0 |
 | High | 0 | 2 | 0 | 0 |
 | Medium | 4 | 0 | 1 | 0 |
-| Low | 3 | 3 | 1 | 0 |
+| Low | 4 | 2 | 1 | 0 |
 | Informational | 2 | 0 | 2 | 0 |
-| **Toplam** | **9** | **5** | **4** | **0** |
+| **Toplam** | **10** | **4** | **4** | **0** |
 
 BLK-01, BLK-02 ve BLK-03: **Fixed** (`efc78c0`; yarım PNG `0533478`).
 
@@ -181,7 +181,7 @@ Tek süreçli, yerel bir SwiftUI/AppKit uygulaması. Her proje bir SQLite dosyas
 - **Doğrulama:** Kod incelemesi (paket kurulmadı)
 
 ### SEC-13 — İçe aktarılan dosyalarda boyut sınırı yok
-- **Durum:** Partially Fixed. `0533478`, `3226204`. Dosya boyutu ve yıl sınırları eklendi; tatil verisi önce diske iniyor. XML ve CSV hâlâ ana iş parçacığında işleniyor: sınıra yakın bir dosya pencereyi bir süre dondurabilir.
+- **Durum:** Fixed. `0533478`, `3226204`, `3c356cf`. Dosya boyutu ve yıl sınırları eklendi; tatil verisi önce diske iniyor. XML ve CSV arka planda okunup ayrıştırılıyor. Okunan görevlerin projeye eklenmesi pencerede yapılıyor; çok büyük dosyada bu adım kısa bir bekleme yaratabilir (ölçülmedi).
 - **Önem:** Low
 - **Bileşen:** `ProjectViewModel.swift` içe aktarma işlevleri, `ProjectDocument.swift`, `HolidayStore.swift`, `HolidayCatalog.swift`
 - **Kanıt:** XML, CSV, `.mproj` ve yedek tümüyle belleğe okunuyor; XML ve CSV ana iş parçacığında işleniyor. Tatil verisinde 20 MB sınırı indirme bittikten sonra uygulanıyor; `lastYear` için 900 milyar değeri kabul edildi.

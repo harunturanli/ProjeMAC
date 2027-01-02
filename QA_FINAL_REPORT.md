@@ -1,27 +1,27 @@
 # ProjeMAC – Nihai QA Raporu (düzeltmelerden sonra)
 
-Tarih: 2 Ocak 2027 · Kod: commit `7980138` (1.3.0 + düzeltmeler; 1.3.1 sürümünün kodu) · Ortam: macOS 27.3.1, Apple M1, 16 GB
+Tarih: 2 Ocak 2027 · Kod: commit `c7eca32` (1.3.0 + düzeltmeler) · Ortam: macOS 27.3.1, Apple M1, 16 GB
 
 ## 1. Yönetici özeti
 
 **Karar: CONDITIONAL GO.** P0 hatası kapandı: Tam Yedek Al çalışıyor ve yedek pencereden geri yüklenebiliyor. Koşul, Developer ID imzası ile notarization eksiğinin giderilmesi ya da bu riskin bilerek kabul edilmesi.
 
-- 12 hatanın **9'u düzeltildi**, 3'ü açık: biri P1 (BUG-09), ikisi P3 (BUG-10, BUG-11).
+- 12 hatanın **11'i düzeltildi**. Açık kalan tek hata BUG-09 (P1): Apple Developer hesabı gerektiriyor.
 - 5.000 görevde ekran donması 1,6–4,7 saniyeden 0,15–0,40 saniyeye indi.
-- **1.3.0'da bu hatalar var.** Düzeltmeler 1.3.1 ile geliyor.
+- **1.3.0'da bu hatalar var.** Dokuz düzeltme 1.3.1, BUG-10 ve BUG-11 1.3.2 ile geldi.
 
 ## 2. Test kapsamı ve başarı oranı
 
 | Durum | Sayı |
 |---|--:|
-| PASS | 130 |
-| FAIL | 3 |
+| PASS | 132 |
+| FAIL | 1 |
 | BLOCKED | 2 |
 | NOT TESTED | 7 |
 | **Toplam** | **142** |
 
-- Çalıştırılan testlerde başarı: **%97,7** (130/133).
-- Otomatik paketler çıkarılınca: %96,9 (94/97).
+- Çalıştırılan testlerde başarı: **%99,2** (132/133).
+- Otomatik paketler çıkarılınca: %99,0 (96/97).
 - Çalıştırılabilen kapsam: %93,7 (133/142).
 - Otomatik testlerin satır kapsamı: toplam %65,9; çekirdek yaklaşık %94, arayüz yaklaşık %54. Arayüzün kalanı canlı testlerle denendi, ama bunlar orana dahil değil.
 
@@ -37,7 +37,7 @@ Tarih: 2 Ocak 2027 · Kod: commit `7980138` (1.3.0 + düzeltmeler; 1.3.1 sürüm
 | Proje hesapları | 5 | 0 | 0 | 0 |
 | Veri | 6 | 0 | 0 | 0 |
 | Yaşam döngüsü | 6 | 0 | 0 | 0 |
-| Dil ve bölge | 5 | 1 | 0 | 0 |
+| Dil ve bölge | 6 | 0 | 0 | 0 |
 | Görünüm | 5 | 0 | 0 | 0 |
 | Çıktı ve içe aktarma | 8 | 0 | 1 | 0 |
 | Yedekleme | 6 | 0 | 0 | 0 |
@@ -47,17 +47,18 @@ Tarih: 2 Ocak 2027 · Kod: commit `7980138` (1.3.0 + düzeltmeler; 1.3.1 sürüm
 | Kurulum | 3 | 1 | 1 | 1 |
 | Uyumluluk | 3 | 0 | 0 | 0 |
 | Güvenlik regresyonu | 8 | 0 | 0 | 1 |
-| Kararlılık | 0 | 1 | 0 | 1 |
+| Kararlılık | 1 | 0 | 0 | 1 |
 
 ### Yöntem ve sınırları
 
-- **Otomatik:** projedeki 273 test; 9'u bu düzeltmeler için eklendi.
-- **Ek senaryolar (X-…):** düzeltilmiş kodda yeniden çalıştırıldı. İki fark kaldı: LOC-06 (BUG-11) ve CMP-02 (belgelenmiş davranış).
+- **Otomatik:** projedeki 274 test; 10'u bu düzeltmeler için eklendi.
+- **Ek senaryolar (X-…):** düzeltilmiş kodda yeniden çalıştırıldı. Tek fark CMP-02 (belgelenmiş davranış). Bu senaryolar 1.3.1 kodunda çalıştırıldı; 1.3.2 için yinelenmedi.
 - **Canlı (M, K, L, F, S, U…):** düzeltilmiş kaynağa test sürücüsü eklenmiş release derleme. Sürücü gerçek pencere, menü ve alanları kullanır, fare ve fiziksel klavye kullanmaz. Dosya seçme ve yazdırma pencereleri taklit edildi.
 - **Yayındaki ikili:** ilk açılış, çevrimdışı açılış, bozuk dosya, boşta yük ve paket denetimleri.
 - **Yeniden çalıştırılanlar:** otomatik paketler, menü, kısayol, form, yaşam döngüsü, veri, yedekleme, performans, çıktı, uyumluluk, ekran görüntüleri, derleme ve Gatekeeper.
 - **İlk turdan aktarılanlar:** gerçek güncelleme (UPD-02), DMG denetimi, kaldırma, yayındaki ikiliyle ilk açılış. Bu bölümlerin kodu değişmedi. Satır kapsamı da ilk turun ölçümü.
 - **Başarısız canlı koşular:** yaşam döngüsü, menü ve form testleri bazı koşularda başarısız oldu. Görülen iki neden test ortamındaydı: macOS önceki denemelerin pencerelerini geri açıyordu ve odak başka bir pencerede kalıyordu. İki neden giderilince üç test de geçti (yaşam döngüsü 16/16, form 12/12). Menü testinde kalan beş kısayol satırı yapay tuş kullanıyor; dördü gerçek tuş kodlarıyla geçti, ⇧⌘, KEY-05'te denenmedi olarak duruyor. Ayrıntı kaydı olmayan ilk iki başarısız koşunun nedeni aynı belirtilere dayanan bir çıkarımdır.
+- **1.3.2 turu:** otomatik testler, menü, form, yaşam döngüsü, yedekleme, 5.000 görev ve dört dilde ekran görüntüleri yinelendi. Ekran kilitliydi; macOS bu durumda hiçbir uygulamayı öne getirmediği için test sürücüsü anahtar pencereyi uygulama içinde belirledi. Kısayollar gerçek tuş kodlarıyla bu turda yinelenmedi.
 - Gerçek kullanıcı projeleri kullanılmadı; testler ayrı kimlik ve ayrı ev klasörüyle çalıştı. İlk turdaki yalıtım hatası (Aç penceresinin hatırladığı klasörün değişmesi) yinelenmedi.
 
 ## 3. Hata listesi
@@ -75,11 +76,11 @@ P0: yayını durdurur · P1: yayından önce çözülmeli · P2: sonraki sürüm
 | BUG-06 | P3 | Dil değişince bazı menü öğeleri eski dilde | Düzeltildi | Standart dosya öğeleri ve Ayarlar çevriliyor; macOS'in kendi öğeleri (Paylaş, Servisler…) yeniden açılınca değişiyor | `4a63d74` |
 | BUG-07 | P3 | Dil seçme penceresi açıkken çıkış reddediliyor | Düzeltildi | Pencere artık çıkışı engellemiyor | `22ecb5d` |
 | BUG-08 | P3 | Sıfır baytlık dosya uyarısız boş proje oluyor | Düzeltildi | Bozuk dosya uyarısı çıkıyor | `5bc3a46` |
-| BUG-10 | P3 | NSTableView yeniden giriş uyarısı | **Açık** | Uyarıyı SwiftUI'nin kendi listesi yazıyor (ör. ülke listesi); yığında ProjeMAC kodu yok. Listeyi değiştirme denemesi uyarıyı gidermedi ve geri alındı. Görünür bir etkisi bulunmadı | – |
-| BUG-11 | P3 | Ukrayna için tatil verisi yok | **Açık, etkisi azaltıldı** | Veri kaynağında yok; tarih uydurulmadı. Ülke seçilebiliyor ve ekran durumu açıklıyor | `8a5bd46` |
+| BUG-10 | P3 | NSTableView yeniden giriş uyarısı | Düzeltildi | macOS 27'de SwiftUI `List`, satırları ekrana sığmayınca bu uyarıyı yazıyor; en yalın listede de yeniden üretildi. Uygulamadaki beş liste aynı görünen `Table` ya da düz satırlarla değiştirildi | `c7eca32` |
+| BUG-11 | P3 | Ukrayna için tatil verisi yok | Düzeltildi | Eksik veri değilmiş: kaynak veri, sıkıyönetim yasasına dayanarak Ukrayna'da tatil günü göstermiyor. Ekran artık bunu yazıyor; 1.3.1'deki "veri yok" açıklaması yanlıştı | `a2032e3` |
 | BUG-12 | P3 | PDF'te son kilometre taşı kenardan taşıyor | Düzeltildi | Sağ kenara pay eklendi | `a2a21c9` |
 
-Kalıcı testler: `BackupTests` (`5947e5d`) ve `FinalQAFixTests` (`7980138`). BUG-03 ve BUG-07 yalnızca canlı denendi, otomatik testleri yok.
+Kalıcı testler: `BackupTests` (`5947e5d`) ve `FinalQAFixTests` (`7980138`). BUG-03, BUG-07 ve BUG-10 yalnızca canlı denendi, kalıcı otomatik testleri yok.
 
 Gözlem: otomatik testler tercihler klasöründe dört küçük boş dosya bırakıyor. Uygulamayı etkilemiyor.
 
@@ -87,42 +88,42 @@ Gözlem: otomatik testler tercihler klasöründe dört küçük boş dosya bıra
 
 | Test ID | Modül | Senaryo | Beklenen sonuç | Gerçekleşen sonuç | Durum | Öncelik | Kanıt veya açıklama |
 |---|---|---|---|---|---|---|---|
-| AUT-01 | Otomatik paket | Aşama 1 — Veritabanı Şeması ve Repository Testleri | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 273 test / 36 paket, 35 sn |
-| AUT-02 | Otomatik paket | Aşama 2 — Baseline Variance Testleri | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 273 test / 36 paket, 35 sn |
-| AUT-03 | Otomatik paket | Aşama 2 — CalendarCalculator Birim Testleri | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 273 test / 36 paket, 35 sn |
-| AUT-04 | Otomatik paket | Aşama 2 — SchedulingEngine (CPM, Bağımlılıklar, Çakışma, Performans) | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 273 test / 36 paket, 35 sn |
-| AUT-05 | Otomatik paket | Aşama 3 — Süre, Öncül Ayrıştırıcı ve Undo Testleri | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 273 test / 36 paket, 35 sn |
-| AUT-06 | Otomatik paket | Aşama 4 — MSPDI XML, CSV ve MPXJ Sidecar Testleri | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 273 test / 36 paket, 35 sn |
-| AUT-07 | Otomatik paket | Aşama 5 — Vektör PDF/PNG Baskı ve 2.000 Görev Performans Doğrulaması | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 273 test / 36 paket, 35 sn |
-| AUT-08 | Otomatik paket | Dashboard | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 273 test / 36 paket, 35 sn |
-| AUT-09 | Otomatik paket | Diller | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 273 test / 36 paket, 35 sn |
-| AUT-10 | Otomatik paket | Düğme etiketleri | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 273 test / 36 paket, 35 sn |
-| AUT-11 | Otomatik paket | Görünüm Modu | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 273 test / 36 paket, 35 sn |
-| AUT-12 | Otomatik paket | Güncelleme | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 273 test / 36 paket, 35 sn |
-| AUT-13 | Otomatik paket | Günlük Düzenleme | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 273 test / 36 paket, 35 sn |
-| AUT-14 | Otomatik paket | Güvenlik | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 273 test / 36 paket, 35 sn |
-| AUT-15 | Otomatik paket | Kaynak Dengeleme | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 273 test / 36 paket, 35 sn |
-| AUT-16 | Otomatik paket | Kaynak Düzenleme | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 273 test / 36 paket, 35 sn |
-| AUT-17 | Otomatik paket | Kişisel İzinler | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 273 test / 36 paket, 35 sn |
-| AUT-18 | Otomatik paket | MS Project XML Takvimi | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 273 test / 36 paket, 35 sn |
-| AUT-19 | Otomatik paket | MS Project XML İzinleri | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 273 test / 36 paket, 35 sn |
-| AUT-20 | Otomatik paket | Menü ve gezinme görünümü | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 273 test / 36 paket, 35 sn |
-| AUT-21 | Otomatik paket | Müşteri Anteti | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 273 test / 36 paket, 35 sn |
-| AUT-22 | Otomatik paket | Müşteri Çıktısı | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 273 test / 36 paket, 35 sn |
-| AUT-23 | Otomatik paket | Para Birimi Yazımı | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 273 test / 36 paket, 35 sn |
-| AUT-24 | Otomatik paket | Proje Ayarları | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 273 test / 36 paket, 35 sn |
-| AUT-25 | Otomatik paket | QA bulguları — Hesap ve dosya | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 273 test / 36 paket, 35 sn |
-| AUT-26 | Otomatik paket | QA bulguları — Proje | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 273 test / 36 paket, 35 sn |
-| AUT-27 | Otomatik paket | Regresyonlar — Ekran | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 273 test / 36 paket, 35 sn |
-| AUT-28 | Otomatik paket | Regresyonlar — İçe/Dışa Aktarma, Görev İşlemleri ve Hesaplama | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 273 test / 36 paket, 35 sn |
-| AUT-29 | Otomatik paket | Tam Yedek ve Geri Yükleme | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 273 test / 36 paket, 35 sn |
-| AUT-30 | Otomatik paket | Uçtan Uca Tüm Fonksiyon Denetimi | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 273 test / 36 paket, 35 sn |
-| AUT-31 | Otomatik paket | Veri Kaybı Regresyonları — Kaydet ve Yeniden Aç | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 273 test / 36 paket, 35 sn |
-| AUT-32 | Otomatik paket | Yeni Proje | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 273 test / 36 paket, 35 sn |
-| AUT-33 | Otomatik paket | Çalışma Takvimi | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 273 test / 36 paket, 35 sn |
-| AUT-34 | Otomatik paket | Çoklu Seçim ve Pano | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 273 test / 36 paket, 35 sn |
-| AUT-35 | Otomatik paket | Ülke Tatilleri ve Bölgesel Biçimler | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 273 test / 36 paket, 35 sn |
-| AUT-36 | Otomatik paket | Son QA düzeltmeleri | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 273 test / 36 paket, 35 sn |
+| AUT-01 | Otomatik paket | Aşama 1 — Veritabanı Şeması ve Repository Testleri | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 274 test / 36 paket, 35 sn |
+| AUT-02 | Otomatik paket | Aşama 2 — Baseline Variance Testleri | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 274 test / 36 paket, 35 sn |
+| AUT-03 | Otomatik paket | Aşama 2 — CalendarCalculator Birim Testleri | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 274 test / 36 paket, 35 sn |
+| AUT-04 | Otomatik paket | Aşama 2 — SchedulingEngine (CPM, Bağımlılıklar, Çakışma, Performans) | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 274 test / 36 paket, 35 sn |
+| AUT-05 | Otomatik paket | Aşama 3 — Süre, Öncül Ayrıştırıcı ve Undo Testleri | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 274 test / 36 paket, 35 sn |
+| AUT-06 | Otomatik paket | Aşama 4 — MSPDI XML, CSV ve MPXJ Sidecar Testleri | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 274 test / 36 paket, 35 sn |
+| AUT-07 | Otomatik paket | Aşama 5 — Vektör PDF/PNG Baskı ve 2.000 Görev Performans Doğrulaması | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 274 test / 36 paket, 35 sn |
+| AUT-08 | Otomatik paket | Dashboard | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 274 test / 36 paket, 35 sn |
+| AUT-09 | Otomatik paket | Diller | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 274 test / 36 paket, 35 sn |
+| AUT-10 | Otomatik paket | Düğme etiketleri | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 274 test / 36 paket, 35 sn |
+| AUT-11 | Otomatik paket | Görünüm Modu | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 274 test / 36 paket, 35 sn |
+| AUT-12 | Otomatik paket | Güncelleme | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 274 test / 36 paket, 35 sn |
+| AUT-13 | Otomatik paket | Günlük Düzenleme | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 274 test / 36 paket, 35 sn |
+| AUT-14 | Otomatik paket | Güvenlik | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 274 test / 36 paket, 35 sn |
+| AUT-15 | Otomatik paket | Kaynak Dengeleme | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 274 test / 36 paket, 35 sn |
+| AUT-16 | Otomatik paket | Kaynak Düzenleme | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 274 test / 36 paket, 35 sn |
+| AUT-17 | Otomatik paket | Kişisel İzinler | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 274 test / 36 paket, 35 sn |
+| AUT-18 | Otomatik paket | MS Project XML Takvimi | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 274 test / 36 paket, 35 sn |
+| AUT-19 | Otomatik paket | MS Project XML İzinleri | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 274 test / 36 paket, 35 sn |
+| AUT-20 | Otomatik paket | Menü ve gezinme görünümü | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 274 test / 36 paket, 35 sn |
+| AUT-21 | Otomatik paket | Müşteri Anteti | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 274 test / 36 paket, 35 sn |
+| AUT-22 | Otomatik paket | Müşteri Çıktısı | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 274 test / 36 paket, 35 sn |
+| AUT-23 | Otomatik paket | Para Birimi Yazımı | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 274 test / 36 paket, 35 sn |
+| AUT-24 | Otomatik paket | Proje Ayarları | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 274 test / 36 paket, 35 sn |
+| AUT-25 | Otomatik paket | QA bulguları — Hesap ve dosya | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 274 test / 36 paket, 35 sn |
+| AUT-26 | Otomatik paket | QA bulguları — Proje | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 274 test / 36 paket, 35 sn |
+| AUT-27 | Otomatik paket | Regresyonlar — Ekran | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 274 test / 36 paket, 35 sn |
+| AUT-28 | Otomatik paket | Regresyonlar — İçe/Dışa Aktarma, Görev İşlemleri ve Hesaplama | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 274 test / 36 paket, 35 sn |
+| AUT-29 | Otomatik paket | Tam Yedek ve Geri Yükleme | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 274 test / 36 paket, 35 sn |
+| AUT-30 | Otomatik paket | Uçtan Uca Tüm Fonksiyon Denetimi | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 274 test / 36 paket, 35 sn |
+| AUT-31 | Otomatik paket | Veri Kaybı Regresyonları — Kaydet ve Yeniden Aç | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 274 test / 36 paket, 35 sn |
+| AUT-32 | Otomatik paket | Yeni Proje | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 274 test / 36 paket, 35 sn |
+| AUT-33 | Otomatik paket | Çalışma Takvimi | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 274 test / 36 paket, 35 sn |
+| AUT-34 | Otomatik paket | Çoklu Seçim ve Pano | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 274 test / 36 paket, 35 sn |
+| AUT-35 | Otomatik paket | Ülke Tatilleri ve Bölgesel Biçimler | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 274 test / 36 paket, 35 sn |
+| AUT-36 | Otomatik paket | Son QA düzeltmeleri | Paketteki bütün testler geçer | Geçti | PASS | - | `swift test`, 274 test / 36 paket, 35 sn |
 | BLD-01 | Derleme | Debug ve release derleme, tür denetimi | Hatasız derlenir | Hatasız; release paketi de üretildi, imza bütünlüğü sağlam | PASS | - | `swift build`; Swift derleyicisi tür denetimini de yapar |
 | BLD-02 | Derleme | Lint | Kural ihlali yok | Çalıştırılmadı | NOT TESTED | - | Projede lint ayarı, bu Mac'te lint aracı yok |
 | MEN-01 | Menü | Boş projede göreve bağlı komutlar | Soluk görünür | Soluk | PASS | - | Canlı, M-01 |
@@ -176,7 +177,7 @@ Gözlem: otomatik testler tercihler klasöründe dört küçük boş dosya bıra
 | LOC-03 | Dil ve bölge | TR, US, DE, FR, CH, IN, JP, SA, GB biçimleri | Sayı, tarih, para doğru | Doğru | PASS | - | X-REG |
 | LOC-04 | Dil ve bölge | 257 bölgenin sayı biçimi | Yazılan geri okunur | Okundu | PASS | - | X-REG |
 | LOC-05 | Dil ve bölge | Türkiye 2027 tatilleri | Resmi tatiller doğru günlerde | Doğru | PASS | - | X-HOL, ekran görüntüsü |
-| LOC-06 | Dil ve bölge | Her ülkenin 2027 tatilleri | Yerleşimli her ülkede veri var | Ukrayna için veri yok. Ülke artık seçilebiliyor ve ekran bunu açıklayıp elle eklemeyi öneriyor | FAIL | P3 | BUG-11; 4 dilde ekran görüntüsü |
+| LOC-06 | Dil ve bölge | Her ülkenin 2027 tatilleri | Yerleşimli her ülkede veri ya da açıklama var | Ukrayna'da sıkıyönetim nedeniyle tatil günü olmadığı yazıyor | PASS | - | BUG-11 düzeltildi; ekran görüntüsü, FinalQAFixTests |
 | UI-01 | Görünüm | Açık ve koyu mod | Yazı ve düğmeler okunur | Okunur | PASS | - | Gantt, izleme, kaynak, dashboard; koyu: TR, DE |
 | UI-02 | Görünüm | 1900×1000 pencere | Taşma yok | Taşma yok | PASS | - | TR ekranları görüldü; EN, DE, FR'de bu boyutta yalnızca ekranın açıldığı denetlendi |
 | UI-03 | Görünüm | En küçük pencere (1024×708), Gantt ve dashboard | Taşma yok | Taşma yok; şeridin kalanı kaydırılarak açılıyor | PASS | - | 4 dil |
@@ -227,7 +228,7 @@ Gözlem: otomatik testler tercihler klasöründe dört küçük boş dosya bıra
 | SEC-R07 | Güvenlik regresyonu | SEC-14 yarım PNG | Reddedilir | Geçti | PASS | - | LetterheadTests |
 | SEC-R08 | Güvenlik regresyonu | SEC-15 yedek güncelleme denetimini kapatacaksa uyarı | Uyarı görünür | Ekranda denenmedi | NOT TESTED | - | Kodda koşul var, otomatik test yok |
 | SEC-R09 | Güvenlik regresyonu | SEC-02, SEC-16 hardened runtime ve kitaplık yolu | Açık; yalnızca sistem yolu | Açık; yalnızca `/usr/lib/swift` | PASS | - | `codesign`, `otool` |
-| STB-01 | Kararlılık | Çalışma sırasında AppKit uyarısı | Uyarı yok | Uyarı sürüyor. Çağrı yığınında ProjeMAC kodu yok; SwiftUI'nin kendi listesi yazıyor | FAIL | P3 | BUG-10; hata ayıklayıcıyla yığın alındı |
+| STB-01 | Kararlılık | Çalışma sırasında AppKit uyarısı | Uyarı yok | Uyarı çıkmıyor; sonradan dolan ve içeriği değişen listelerle denendi | PASS | - | BUG-10 düzeltildi; canlı günlükler |
 | ACC-01 | Kararlılık | VoiceOver ve yalnızca klavyeyle gezinme | Bütün düğmeler okunur | Ekran okuyucuyla denenmedi | NOT TESTED | - | Düğme etiketleri AUT paketinde denetleniyor |
 
 ## 5. Eksik testler
@@ -246,7 +247,7 @@ Gözlem: otomatik testler tercihler klasöründe dört küçük boş dosya bıra
 
 ## 6. Kalan güvenlik ve QA bulguları
 
-Güvenlik bulgularının ayrıntısı `SECURITY_AUDIT.md` içinde. 18 bulgunun 9'u kapalı, 5'i kısmen kapalı, 4'ü açık.
+Güvenlik bulgularının ayrıntısı `SECURITY_AUDIT.md` içinde. 18 bulgunun 10'u kapalı, 4'ü kısmen kapalı, 4'ü açık. Son tur SEC-13'ü kapattı; kalanların hepsi hesap, anahtar, GitHub ayarı ya da ayrı bir mimari karar gerektiriyor.
 
 | Konu | Bulgular | Önem | Yayına etkisi |
 |---|---|---|---|
@@ -255,12 +256,10 @@ Güvenlik bulgularının ayrıntısı `SECURITY_AUDIT.md` içinde. 18 bulgunun 9
 | App Sandbox yok | SEC-06 | Açık | Engel değil; ayrı mimari çalışma |
 | GitHub deposunun yayın korumaları | SEC-11 | Kısmen | Engel değil, ama SEC-01 açıkken güncellemelerin güveni bu hesaba dayanıyor: 2FA ve dal koruması önerilir |
 | MPP dönüştürücüsü | SEC-08, OUT-09 | Kısmen | Engel değil; dönüştürücü pakette yok. Eklenmeden önce derlenip denenmeli |
-| Büyük XML ve CSV ana iş parçacığında işleniyor | SEC-13 | Kısmen | Engel değil; sınıra yakın dosya pencereyi dondurabilir. BUG-02 düzeltmesi bunu kapsamıyor |
 | Geçmişte kişisel e-posta; kopyalanan görevde maliyet bilgisi | SEC-17, SEC-18 | Açık | Engel değil; ilki kullanıcının Git ayarı, ikincisi kabul edilen davranış |
-| SwiftUI uyarısı, Ukrayna tatilleri | BUG-10, BUG-11 | P3 | Engel değil |
 
 ## 7. Karar
 
 **CONDITIONAL GO**
 
-Kodda bilinen P0 ya da P2 hata kalmadı. Geniş dağıtım için tek koşul imza konusu. 1.3.0 kullananlar 1.3.1'e geçene kadar `.mproj` dosyalarını elle kopyalayarak yedek almalıdır.
+Kodda bilinen P0 ya da P2 hata kalmadı. Geniş dağıtım için tek koşul imza konusu. 1.3.0 kullananlar güncelleyene kadar `.mproj` dosyalarını elle kopyalayarak yedek almalıdır.

@@ -1,5 +1,11 @@
 # Sürüm Notları
 
+## 1.3.2
+
+- Büyük XML ve CSV dosyaları arka planda okunuyor; okuma sırasında pencere donmuyor.
+- Ukrayna için tatil listesinin neden boş olduğu doğru yazılıyor: sıkıyönetim süresince resmi tatiller iş günü sayılıyor.
+- Ülke, tatil, yedek ve kaynak listeleri, macOS 27'nin ileride çökmeye dönüşeceğini bildirdiği bir uyarıya artık yol açmıyor.
+
 ## 1.3.1
 
 - "Tam Yedek Al" düzeltildi: 1.3.0'da her seferinde "Yedek dosyası eksik ya da bozuk" diyor ve dosya oluşturmuyordu.

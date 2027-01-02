@@ -1,5 +1,17 @@
 # Sürüm Notları
 
+## 1.3.1
+
+- "Tam Yedek Al" düzeltildi: 1.3.0'da her seferinde "Yedek dosyası eksik ya da bozuk" diyor ve dosya oluşturmuyordu.
+- Binlerce görevli projelerde düzenleme, silme, geri alma ve kaydırma çok daha hızlı; ekran artık saniyelerce donmuyor.
+- Kaynak Sayfası dar pencerede kesilmiyor, yana kaydırılıyor.
+- Açılamayan proje dosyasında neden gösteriliyor. İçi boş dosya artık boş proje olarak açılmıyor, uyarı çıkıyor.
+- Yakınlaştırma kısayolu Türkçe Q klavyede çalışıyor: `⌘=`.
+- Dil değişince menü çubuğundaki Ayarlar, Çoğalt ve diğer standart dosya komutları da hemen çevriliyor.
+- İlk açılıştaki dil sorusu, bilgisayarı kapatmayı ya da oturumdan çıkmayı engellemiyor.
+- Tatil verisi olmayan ülkeler de seçilebiliyor ve durum açıkça yazılıyor.
+- PDF ve PNG çıktılarında son gündeki kilometre taşı sayfanın dışına taşmıyor.
+
 ## 1.3.0
 
 - Lisans değişti: bu sürümden itibaren PolyForm Noncommercial 1.0.0. Kaynak kod erişilebilir kalıyor, ticari kullanım yazılı izin gerektiriyor (hrn@trnl.net). 1.2.2 ve önceki sürümler MIT lisansıyla kalıyor.

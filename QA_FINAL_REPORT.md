@@ -1,6 +1,6 @@
 # ProjeMAC – Nihai QA Raporu (düzeltmelerden sonra)
 
-Tarih: 2 Ocak 2027 · Kod: commit `7980138` (1.3.0 + düzeltmeler, yalnızca yerel) · Ortam: macOS 27.3.1, Apple M1, 16 GB
+Tarih: 2 Ocak 2027 · Kod: commit `7980138` (1.3.0 + düzeltmeler; 1.3.1 sürümünün kodu) · Ortam: macOS 27.3.1, Apple M1, 16 GB
 
 ## 1. Yönetici özeti
 
@@ -8,7 +8,7 @@ Tarih: 2 Ocak 2027 · Kod: commit `7980138` (1.3.0 + düzeltmeler, yalnızca yer
 
 - 12 hatanın **9'u düzeltildi**, 3'ü açık: biri P1 (BUG-09), ikisi P3 (BUG-10, BUG-11).
 - 5.000 görevde ekran donması 1,6–4,7 saniyeden 0,15–0,40 saniyeye indi.
-- **Yayındaki 1.3.0'da bu hatalar hâlâ var.** Düzeltmeler yalnızca bu Mac'teki commit'lerde. Kullanıcılara ulaşması için yeni bir sürüm gerekiyor.
+- **1.3.0'da bu hatalar var.** Düzeltmeler 1.3.1 ile geliyor.
 
 ## 2. Test kapsamı ve başarı oranı
 
@@ -263,4 +263,4 @@ Güvenlik bulgularının ayrıntısı `SECURITY_AUDIT.md` içinde. 18 bulgunun 9
 
 **CONDITIONAL GO**
 
-Kodda bilinen P0 ya da P2 hata kalmadı. Geniş dağıtım için tek koşul imza konusu. Yayından önce ayrıca sürüm numarası ve sürüm notları 1.3.1 için güncellenmeli; bu görevde yapılmadı. 1.3.0 kullananlar yeni sürüme kadar `.mproj` dosyalarını elle kopyalayarak yedek almalıdır.
+Kodda bilinen P0 ya da P2 hata kalmadı. Geniş dağıtım için tek koşul imza konusu. 1.3.0 kullananlar 1.3.1'e geçene kadar `.mproj` dosyalarını elle kopyalayarak yedek almalıdır.

@@ -128,9 +128,7 @@ struct CalendarXMLTests {
 
         let target = ProjectViewModel(document: ProjectDocument())
         await settle(target)
-        try withTemporaryFile(export(source.activeCalendar), ext: "xml") { url in
-            try withOpenPanelReturning(url) { target.importMSPDIXMLDialog() }
-        }
+        try await importFile(export(source.activeCalendar), ext: "xml", into: target) { target.importMSPDIXMLDialog() }
         await settle(target)
         #expect(target.activeCalendar?.workingWeek == source.activeCalendar?.workingWeek)
         #expect(target.project.hoursPerDay == 7.5 && target.project.hoursPerWeek == 45)
@@ -145,9 +143,7 @@ struct CalendarXMLTests {
 
         target.loadTurkeyHolidays()
         await settle(target)
-        try withTemporaryFile(export(nil), ext: "xml") { url in
-            try withOpenPanelReturning(url) { target.importMSPDIXMLDialog() }
-        }
+        try await importFile(export(nil), ext: "xml", into: target) { target.importMSPDIXMLDialog() }
         await settle(target)
         #expect(target.calendarExceptions.count == 116 && target.tasks.count == 12, "Takvimsiz dosya mevcut takvimi korumalı")
     }

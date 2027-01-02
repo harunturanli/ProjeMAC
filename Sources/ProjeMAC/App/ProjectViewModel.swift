@@ -459,15 +459,37 @@ public final class ProjectViewModel: ObservableObject {
     public func importMSPDIXMLDialog() {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.xml]
-        if panel.runModal() == .OK, let url = panel.url {
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        showToast(L("Dosya okunuyor…"))
+        Task {
             do {
-                let bundle = try MSPDIXMLImporter.importXML(data: ImportFile.read(url, limit: ImportLimits.maxTextFile))
+                let bundle = try await Self.readXML(url)
                 guard applyImportedBundle(bundle) else { return }
                 showToast(L("XML içe aktarıldı (\(bundle.tasks.count) görev).\(calendarNote(bundle))"))
             } catch {
                 showToast(L("XML içe aktarma hatası: \(UserMessage.text(for: error))"))
             }
         }
+    }
+
+    // Large files take a while, so they are read off the main thread.
+    private nonisolated static func readXML(_ url: URL) async throws -> ImportedProjectBundle {
+        try MSPDIXMLImporter.importXML(data: ImportFile.read(url, limit: ImportLimits.maxTextFile))
+    }
+
+    /// Nil when the character encoding is not known
+    private nonisolated static func readCSV(_ url: URL, into project: Project) async throws
+        -> (tasks: [TaskItem], dependencies: [TaskDependency], problems: [String])? {
+        guard let raw = SpreadsheetIO.decode(try ImportFile.read(url, limit: ImportLimits.maxTextFile)) else { return nil }
+        return SpreadsheetIO.importTasks(
+            fromCSV: raw,
+            projectId: project.id,
+            projectStart: project.startDate,
+            hoursPerDay: project.hoursPerDay,
+            hasHeader: true,
+            mapping: SpreadsheetIO.detectMapping(inCSV: raw)
+                ?? SpreadsheetColumnMapping(nameColumn: 0, durationColumn: 1, wbsColumn: nil, predecessorsColumn: 2)
+        )
     }
 
     public func importMPPDialog() {
@@ -651,21 +673,14 @@ public final class ProjectViewModel: ObservableObject {
 
     public func importCSVDialog() {
         let panel = NSOpenPanel()
-        if panel.runModal() == .OK, let url = panel.url {
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        showToast(L("Dosya okunuyor…"))
+        Task {
             do {
-                guard let raw = SpreadsheetIO.decode(try ImportFile.read(url, limit: ImportLimits.maxTextFile)) else {
+                guard let imported = try await Self.readCSV(url, into: project) else {
                     showToast(L("CSV okunamadı: dosyanın karakter kodlaması tanınmıyor."))
                     return
                 }
-                let imported = SpreadsheetIO.importTasks(
-                    fromCSV: raw,
-                    projectId: project.id,
-                    projectStart: project.startDate,
-                    hoursPerDay: project.hoursPerDay,
-                    hasHeader: true,
-                    mapping: SpreadsheetIO.detectMapping(inCSV: raw)
-                        ?? SpreadsheetColumnMapping(nameColumn: 0, durationColumn: 1, wbsColumn: nil, predecessorsColumn: 2)
-                )
                 guard !imported.tasks.isEmpty else {
                     showToast(L("Dosyada görev bulunamadı; proje değiştirilmedi."))
                     return

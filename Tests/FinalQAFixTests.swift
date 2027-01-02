@@ -128,6 +128,24 @@ struct FinalQAFixTests {
         #expect(catalog.holidays(in: "UA", years: 2027...2027).isEmpty)
     }
 
+    // MARK: SEC-13
+
+    @Test("XML ve CSV okunurken pencere beklemez")
+    func importsInBackground() async throws {
+        let vm = await makeViewModel()
+        let before = vm.tasks, lines = (1...5_000).map { "G\($0);1g;" }.joined(separator: "\n")
+        try await importFile(Data("Ad;Süre;Öncüller\n\(lines)".utf8), ext: "csv", into: vm) {
+            vm.importCSVDialog()
+            #expect(vm.tasks == before && vm.toastMessage == L("Dosya okunuyor…"))
+        }
+        #expect(vm.tasks.count == before.count + 5_000)
+        try await importFile(Data("<Project><Tasks/></Project>".utf8), ext: "xml", into: vm) {
+            vm.importMSPDIXMLDialog()
+            #expect(vm.toastMessage == L("Dosya okunuyor…"))
+        }
+        #expect(vm.tasks.count == before.count + 5_000)
+    }
+
     // MARK: BUG-12
 
     @Test("PNG'de son güne denk gelen kilometre taşı sayfanın içinde kalır")

@@ -235,7 +235,7 @@ struct QAFindingsProjectTests {
         let vm = await project(2)
         for text in ["<html/>", "<Project><Tasks/></Project>"] {
             vm.toastMessage = nil
-            try withTemporaryFile(Data(text.utf8), ext: "xml") { url in try withOpenPanelReturning(url) { vm.importMSPDIXMLDialog() } }
+            try await importFile(Data(text.utf8), ext: "xml", into: vm) { vm.importMSPDIXMLDialog() }
             #expect(vm.tasks.count == 2 && vm.toastMessage != nil && !vm.undoManager.canUndo)
         }
     }
@@ -269,7 +269,7 @@ struct QAFindingsProjectTests {
         let vm = await project(1)
         vm.captureBaseline0()
         let xml = MSPDIXMLExporter.exportXML(project: vm.project, tasks: vm.tasks, dependencies: [], resources: [], assignments: [])
-        try withTemporaryFile(Data(xml.utf8), ext: "xml") { url in try withOpenPanelReturning(url) { vm.importMSPDIXMLDialog() } }
+        try await importFile(Data(xml.utf8), ext: "xml", into: vm) { vm.importMSPDIXMLDialog() }
         await settle(vm)
         #expect(vm.baselineTasks.isEmpty)
         #expect(try reopen(vm).baselineTasks.isEmpty)

@@ -83,6 +83,17 @@ func withTemporaryFile(_ data: Data, ext: String, _ body: (URL) throws -> Void) 
     try body(url)
 }
 
+/// Chooses a file with this content in an import command and waits until it has been read.
+@MainActor
+func importFile(_ data: Data, ext: String, into vm: ProjectViewModel, _ command: () -> Void) async throws {
+    let url = FileManager.default.temporaryDirectory.appendingPathComponent("ProjeMAC-Test-\(UUID().uuidString).\(ext)")
+    defer { try? FileManager.default.removeItem(at: url) }
+    try data.write(to: url)
+    try withOpenPanelReturning(url, command)
+    for _ in 0..<1_000 where vm.toastMessage == L("Dosya okunuyor…") { try await Task.sleep(for: .milliseconds(10)) }
+    try #require(vm.toastMessage != L("Dosya okunuyor…"))
+}
+
 func sampleDocument() -> ProjectDocument {
     ProjectDocument(creating: { try ProjectTemplateFactory.seedStarterProject(in: $0) })
 }

@@ -87,9 +87,7 @@ struct DataPersistenceTests {
             resources: [ResourceItem(id: "R", projectId: "x", name: "R")],
             assignments: [ResourceAssignment(taskId: "A", resourceId: "R")]
         )
-        try withTemporaryFile(Data(xml.utf8), ext: "xml") { url in
-            try withOpenPanelReturning(url) { vm.importMSPDIXMLDialog() }
-        }
+        try await importFile(Data(xml.utf8), ext: "xml", into: vm) { vm.importMSPDIXMLDialog() }
         await settle(vm)
         #expect(vm.tasks.map(\.name) == ["A", "B"])
         #expect(vm.dependencies.count == 1)
@@ -133,9 +131,7 @@ struct DataPersistenceTests {
             tasks: [TaskItem(id: "A", projectId: "x", name: "A", startDate: Fixture.monday, endDate: Fixture.monday)],
             dependencies: [], resources: [], assignments: []
         )
-        try withTemporaryFile(Data(xml.utf8), ext: "xml") { url in
-            try withOpenPanelReturning(url) { vm.importMSPDIXMLDialog() }
-        }
+        try await importFile(Data(xml.utf8), ext: "xml", into: vm) { vm.importMSPDIXMLDialog() }
         await settle(vm)
         #expect(try reopen(vm).tasks.map(\.name) == ["A"])
         vm.performUndo()
@@ -150,9 +146,7 @@ struct DataPersistenceTests {
     @Test("CSV'den gelen bağımlılıklar dosyaya yazılır")
     func csvImportPersistsDependencies() async throws {
         let vm = await makeViewModel()
-        try withTemporaryFile(Data("Ad;Süre;Öncüller\nX;1g;\nY;2g;1".utf8), ext: "csv") { url in
-            try withOpenPanelReturning(url) { vm.importCSVDialog() }
-        }
+        try await importFile(Data("Ad;Süre;Öncüller\nX;1g;\nY;2g;1".utf8), ext: "csv", into: vm) { vm.importCSVDialog() }
         await settle(vm)
         let saved = try reopen(vm)
         #expect(saved.tasks.count == 6)

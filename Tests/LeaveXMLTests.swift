@@ -128,10 +128,12 @@ struct LeaveXMLTests {
         let old = try #require(target.resources.first)
         target.updateLeaves(of: old.id, [leave("Eski izin", "01.03")])
         await settle(target)
-        try withTemporaryFile(Data(), ext: "xml") { url in
+        var file = Data()
+        try withTemporaryFile(file, ext: "xml") { url in
             try withSavePanelReturning(url) { source.exportMSPDIXMLDialog() }
-            try withOpenPanelReturning(url) { target.importMSPDIXMLDialog() }
+            file = try Data(contentsOf: url)
         }
+        try await importFile(file, ext: "xml", into: target) { target.importMSPDIXMLDialog() }
         await settle(target)
         #expect(target.resourceLeaves.map(\.name) == ["Yıllık izin"] && target.overloads.map(target.describe) == source.overloads.map(source.describe))
         #expect(target.calendarExceptions.isEmpty)

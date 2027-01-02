@@ -52,9 +52,7 @@ struct RegressionTests {
         await settle(vm)
         let original = vm.tasks
         let csv = SpreadsheetIO.exportCSV(project: vm.project, tasks: vm.tasks, dependencies: vm.dependencies)
-        try withTemporaryFile(csv, ext: "csv") { url in
-            try withOpenPanelReturning(url) { vm.importCSVDialog() }
-        }
+        try await importFile(csv, ext: "csv", into: vm) { vm.importCSVDialog() }
         await settle(vm)
         #expect(vm.tasks.count == 8)
         #expect(vm.tasks.suffix(4).map(\.name) == original.map(\.name))

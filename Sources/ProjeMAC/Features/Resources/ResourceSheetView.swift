@@ -80,24 +80,34 @@ struct ResourceSheetView: View {
 
             Divider()
 
-            List {
-                HStack(spacing: 10) {
-                    Text(L("Kaynak Adı")).frame(maxWidth: .infinity, alignment: .leading)
-                    Text(L("Tür")).frame(width: 92, alignment: .leading)
-                    Text(L("Kapasite %")).frame(width: 70, alignment: .trailing)
-                    Text(L("Ücret (\(vm.project.currencyCode))")).frame(width: 120, alignment: .trailing)
-                    Text(L("Kullanım Başı")).frame(width: 84, alignment: .trailing)
-                    Text(L("İzin")).frame(width: leaveWidth)
-                    Text(L("Atama")).frame(width: 44, alignment: .trailing)
-                    Text(L("Çalışma")).frame(width: 62, alignment: .trailing)
-                    Text(L("Maliyet")).frame(width: 84, alignment: .trailing)
-                    Text("").frame(width: 20)
-                }
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
+            // Not a List, see RowList
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    HStack(spacing: 10) {
+                        Text(L("Kaynak Adı")).frame(maxWidth: .infinity, alignment: .leading)
+                        Text(L("Tür")).frame(width: 92, alignment: .leading)
+                        Text(L("Kapasite %")).frame(width: 70, alignment: .trailing)
+                        Text(L("Ücret (\(vm.project.currencyCode))")).frame(width: 120, alignment: .trailing)
+                        Text(L("Kullanım Başı")).frame(width: 84, alignment: .trailing)
+                        Text(L("İzin")).frame(width: leaveWidth)
+                        Text(L("Atama")).frame(width: 44, alignment: .trailing)
+                        Text(L("Çalışma")).frame(width: 62, alignment: .trailing)
+                        Text(L("Maliyet")).frame(width: 84, alignment: .trailing)
+                        Text("").frame(width: 20)
+                    }
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .padding(.vertical, 5)
 
-                ForEach(vm.resources) { row($0) }
+                    ForEach(vm.resources) { resource in
+                        Divider()
+                        row(resource).padding(.vertical, 3)
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 6)
             }
+            .background(Color(nsColor: .controlBackgroundColor))
             .overlay {
                 if vm.resources.isEmpty {
                     ContentUnavailableView(

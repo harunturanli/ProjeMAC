@@ -172,7 +172,7 @@ private struct BackupView: View {
                 Spacer()
                 Button(L("Proje Ekle…"), action: addFiles)
             }
-            List(projects) { project in
+            RowList(items: projects) { project in
                 Toggle(isOn: Binding(
                     get: { !excluded.contains(project.id) },
                     set: { if $0 { excluded.remove(project.id) } else { excluded.insert(project.id) } }
@@ -292,6 +292,11 @@ private struct RestoreView: View {
         }
     }
 
+    private struct Numbered: Identifiable {
+        let id: Int
+        let project: (entry: BackupManifest.Entry, data: Data)
+    }
+
     private func overview(_ contents: BackupArchive.Contents) -> some View {
         let manifest = contents.manifest
         let date = manifest.createdAt.formatted(Date.FormatStyle(date: .long, time: .shortened, locale: AppLanguage.current.locale))
@@ -299,7 +304,8 @@ private struct RestoreView: View {
             Text(L("Yedeğin İçeriği")).font(.headline)
             Text(L("\(date) tarihinde ProjeMAC \(manifest.appVersion) (derleme \(manifest.appBuild)) ile alındı. Dosya sağlam.")).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            List(Array(contents.projects.enumerated()), id: \.offset) { _, project in
+            RowList(items: contents.projects.enumerated().map { Numbered(id: $0.offset, project: $0.element) }) { item in
+                let project = item.project
                 VStack(alignment: .leading, spacing: 1) {
                     Text(project.entry.name)
                     Text(L("\(project.entry.taskCount ?? 0) görev") + (project.entry.folder.map { " · \($0)" } ?? ""))

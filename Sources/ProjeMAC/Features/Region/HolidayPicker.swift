@@ -72,7 +72,7 @@ struct HolidayPicker: View {
             }
             .padding(20)
             HStack(alignment: .top, spacing: 16) {
-                CountryList(codes: catalog == nil ? [] : ProjectSettingsView.countries, selection: $country).frame(width: 220)
+                CountryList(codes: ProjectSettingsView.countries, selection: $country).frame(width: 220)
                 VStack(alignment: .leading, spacing: 10) {
                     yearPickers
                     list(rows)
@@ -154,7 +154,7 @@ struct HolidayPicker: View {
     }
 
     private func list(_ rows: [Row]) -> some View {
-        List(rows) { row in
+        RowList(items: rows) { row in
             let holiday = row.holiday
             Toggle(isOn: Binding(
                 get: { !row.missing.isEmpty && !excluded.contains(row.id) },

@@ -23,7 +23,8 @@ struct CountryList: View {
 
     private var entries: [Entry] {
         let wanted = Self.plain(search.trimmingCharacters(in: .whitespaces))
-        return codes
+        let none = noneTitle.map { [Entry(id: "", name: $0, keywords: "")] } ?? []
+        return (search.isEmpty ? none : []) + codes
             .map { code in
                 let names = AppLanguage.allCases.map { CountryProfile.name(code, in: $0) }
                 return Entry(id: code, name: CountryProfile.name(code), keywords: Self.plain((names + [code]).joined(separator: "\n")))
@@ -37,11 +38,13 @@ struct CountryList: View {
         VStack(spacing: 8) {
             TextField(L("Ülke Ara"), text: $search).textFieldStyle(.roundedBorder)
             ScrollViewReader { scroll in
-                List(selection: Binding<String?>(get: { selection ?? "" }, set: { if let code = $0 { choose(code) } })) {
-                    if let noneTitle, search.isEmpty { Text(noneTitle).tag("") }
-                    ForEach(entries) { Text($0.name).tag($0.id) }
+                // Not a List, see RowList
+                Table(entries, selection: Binding<String?>(get: { selection ?? "" }, set: { if let code = $0 { choose(code) } })) {
+                    TableColumn("") { Text($0.name) }
                 }
-                .onAppear { scroll.scrollTo(selection ?? "", anchor: .center) }
+                .tableColumnHeaders(.hidden)
+                .alternatingRowBackgrounds(.disabled)
+                .onAppear { if let selection { scroll.scrollTo(selection, anchor: .center) } }
             }
             .overlay { if entries.isEmpty { Text(L("Ülke bulunamadı.")).foregroundStyle(.secondary) } }
         }
